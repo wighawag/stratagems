@@ -5,7 +5,7 @@
 	"private": true,
 	"type": "module",
 	"lan": {
-		"pnpmDepsHash": "sha256-miJ8wXpHKBebigWacs7YlcnJXE2T6p/dN1Il1pVBsZo=",
+		"pnpmDepsHash": "sha256-ulyZtQA90Q8v/GvWvj5hCZ/m55tmY4OIZniEv+YT1g8=",
 		"solc": {
 			"version": "0.8.24+commit.e11b9ed9",
 			"hash": "sha256-EbBUtVJz7FX2qz9EXrDrLIOiP+1D0QB500rD6r5u2LE="
