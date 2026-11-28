@@ -165,7 +165,7 @@ importers:
         specifier: ^0.2.0
         version: 0.2.0
       '@etherkit/burner-wallet':
-        specifier: ^0.2.3
+        specifier: ^0.2.4
         version: 0.2.4(typescript@6.0.3)(viem@2.55.19(typescript@6.0.3)(zod@4.4.3))(zod@4.4.3)
       '@etherkit/tx-observer':
         specifier: 0.3.0
