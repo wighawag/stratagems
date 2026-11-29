@@ -32,9 +32,9 @@
 		data-testid="offline-world-failed"
 	>
 		<AlertCircleIcon class="mt-0.5 size-5 shrink-0 text-destructive" />
-		<div>
+		<div class="min-w-0">
 			<p class="font-semibold">The offline world did not start.</p>
-			<p class="mt-1 text-sm text-muted-foreground">
+			<p class="mt-1 text-sm wrap-anywhere text-muted-foreground">
 				{error}
 			</p>
 			{#if exits.tryAgain || exits.leaveTheTable}
