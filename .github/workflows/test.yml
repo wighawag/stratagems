@@ -52,6 +52,10 @@ jobs:
       - name: Web check
         run: pnpm --filter ./web check
 
+      # The client project runs in a browser (vitest browser mode).
+      - name: Install Chromium for the web unit tests
+        run: pnpm --filter ./web exec playwright install --with-deps chromium
+
       - name: Web unit tests
         run: pnpm --filter ./web test:unit
 
