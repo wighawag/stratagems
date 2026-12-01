@@ -40,7 +40,7 @@
 -->
 <script lang="ts">
 	import {onMount, untrack} from 'svelte';
-	import {replaceState} from '$app/navigation';
+	import {goto} from '$app/navigation';
 	import {page} from '$app/state';
 	import {isContinueRequested, withContinue} from '#lib/game/lobby/arrival.js';
 	import DefaultHead from '../../lib/metadata/DefaultHead.svelte';
@@ -81,12 +81,15 @@
 	$effect(() => {
 		if ($offlineLobby.step !== 'Sat') return;
 		const next = withContinue(location.href);
-		// Driven by the step only: the state is carried, not watched.
+		// Driven by the step only: the state is carried, not watched. Kit 3's
+		// shallow `goto` (its deprecated `replaceState`'s replacement) awaits the
+		// router before rewriting the entry, which nothing here waits for.
 		if (next)
-			replaceState(
-				next,
-				untrack(() => page.state),
-			);
+			void goto(next, {
+				shallow: true,
+				replace: true,
+				state: untrack(() => page.state),
+			});
 	});
 
 	/** Asking before a new game throws the saved one away: UI state only. */
