@@ -1,6 +1,6 @@
 import {describe, it, expect} from 'vitest';
-import {stakeEverySeat, resolvePlayedSeats} from '$lib/game/offline';
-import {tableOf, type Table} from '$lib/game/lobby/seats';
+import {stakeEverySeat, resolvePlayedSeats} from '#lib/game/offline/index.js';
+import {tableOf, type Table} from '#lib/game/lobby/seats.js';
 
 /**
  * THE TABLE WALK AN OFFLINE WORLD STAKES WITH, and the played seats it resolves

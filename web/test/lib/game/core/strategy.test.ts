@@ -6,8 +6,8 @@ import {
 	seededRandom,
 	type PlayedTurnStorage,
 	type Strategy,
-} from '$lib/game/core/strategy';
-import type {SubmissionStorageFormat} from '$lib/game/core/commit-reveal/storage';
+} from '#lib/game/core/strategy.js';
+import type {SubmissionStorageFormat} from '#lib/game/core/commit-reveal/storage.js';
 
 /**
  * A PLAYED SEAT'S STRATEGY, ITS RANDOM SOURCE AND ITS STORED TURN, without a

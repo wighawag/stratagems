@@ -1,6 +1,6 @@
 import {afterEach, describe, expect, it} from 'vitest';
-import {attachKeys} from '$lib/game/render/keys';
-import type {ControlIntent} from '$lib/game/render/intents';
+import {attachKeys} from '#lib/game/render/keys.js';
+import type {ControlIntent} from '#lib/game/render/intents.js';
 
 /**
  * The DOM half, against real elements and real keyboard events.

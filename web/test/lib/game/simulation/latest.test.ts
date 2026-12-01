@@ -1,6 +1,6 @@
 import {describe, expect, it} from 'vitest';
 import {get, writable} from 'svelte/store';
-import {latestResult, type LatestResult} from '$lib/game/simulation/latest';
+import {latestResult, type LatestResult} from '#lib/game/simulation/latest.js';
 
 /** A run whose answers the test releases by hand, in any order. */
 function controlledRun<I, R>() {

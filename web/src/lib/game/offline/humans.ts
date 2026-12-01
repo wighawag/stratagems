@@ -1,13 +1,13 @@
-import type {EmbeddedWorld} from '$lib/embedded';
-import type {EmbeddedWallet} from '$lib/embedded/wallet';
-import type {DeploymentsStore} from '$lib/deployments-store';
-import type {Context} from '$lib/context/types';
-import {connectTheWorld} from '$lib/offline-world';
-import {authoriseTheBrowsersKey} from '$lib/ui/delegation/authorise-here';
+import type {EmbeddedWorld} from '#lib/embedded/index.js';
+import type {EmbeddedWallet} from '#lib/embedded/wallet.js';
+import type {DeploymentsStore} from '#lib/deployments-store.js';
+import type {Context} from '#lib/context/types.js';
+import {connectTheWorld} from '#lib/offline-world.js';
+import {authoriseTheBrowsersKey} from '#lib/ui/delegation/authorise-here.js';
 import {
 	createLocalRevealer,
 	type LocalRevealer,
-} from '$lib/game/core/local-revealer';
+} from '#lib/game/core/local-revealer.js';
 import {
 	createHotseat,
 	createHotseatChainReader,
@@ -15,8 +15,8 @@ import {
 	signedInAs,
 	type Hotseat,
 	type HotseatHuman,
-} from '$lib/game/lobby/hotseat';
-import {localRevealerKey} from '$lib/game/lobby/seats';
+} from '#lib/game/lobby/hotseat.js';
+import {localRevealerKey} from '#lib/game/lobby/seats.js';
 import {worldChain} from './chain';
 
 /** A person at this device: their seat, and their account's index in the world's wallet. */
@@ -88,7 +88,7 @@ async function authoriseWhenReady(context: Context): Promise<void> {
  * that is otherwise ready.
  *
  * AND IT CONNECTS ITSELF, which an online world may not do and is the only
- * honest behaviour here (`connectTheWorld`, `$lib/offline-world`): a world that
+ * honest behaviour here (`connectTheWorld`, `#lib/offline-world.js`): a world that
  * brought its own wallet has already answered which wallet, which account and
  * whether this site may see it. NOT FATAL IF IT FAILS: the world, the chain and
  * the deploy are all fine without a connection; what the player loses is the
@@ -193,7 +193,7 @@ export async function seatTheHumans(params: {
 /**
  * THE HANDOVER, when there are several people here: whose turn it is, read
  * from the chain, and the screen that covers the game while the device
- * changes hands. See `$lib/game/lobby/hotseat`. Undefined with one person, or
+ * changes hands. See `#lib/game/lobby/hotseat.js`. Undefined with one person, or
  * without the wallet or the revealer a handover needs.
  */
 export function handOverBetweenThem(params: {

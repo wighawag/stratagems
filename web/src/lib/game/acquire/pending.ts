@@ -25,8 +25,8 @@
  * Pure and taking a snapshot, so the whole rule is testable without a chain, a
  * browser or an app context.
  */
-import type {OnchainOperation} from '$lib/account/AccountData';
-import {getMainTxHash, getOperationStatusInfo} from '$lib/view/operation';
+import type {OnchainOperation} from '#lib/account/AccountData.js';
+import {getMainTxHash, getOperationStatusInfo} from '#lib/view/operation.js';
 
 export type PendingAcquisition = {
 	/** The operation's id in the ledger. */

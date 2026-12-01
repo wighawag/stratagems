@@ -1,5 +1,5 @@
 <!--
-	THE GAME'S OWN OPTIONS AT A TABLE (`$lib/game/lobby/table`'s
+	THE GAME'S OWN OPTIONS AT A TABLE (`#lib/game/lobby/table.js`'s
 	`TableOptions`), asked one field at a time: a select for a field with
 	choices, a number otherwise. One component for both lobbies that create a
 	table, the online one (`routes/lobby`) and the offline world's
@@ -9,7 +9,7 @@
 	when the table is created (`encodeTableOptions`), not while it is typed.
 -->
 <script lang="ts">
-	import type {TableOptionField} from '$lib/game/lobby/table';
+	import type {TableOptionField} from '#lib/game/lobby/table.js';
 
 	interface Props {
 		fields: readonly TableOptionField[];

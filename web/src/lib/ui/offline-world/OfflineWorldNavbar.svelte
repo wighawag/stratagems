@@ -29,9 +29,9 @@
 	 * every route subtree, and the world's own context is provided INSIDE the
 	 * route (svelte's `setContext` shadows one subtree). So a chrome rendered up
 	 * there cannot see the world it would describe - unless the facts live in a
-	 * module, which they do and must: `$lib/offline` keeps the world app-scoped
+	 * module, which they do and must: `#lib/offline.js` keeps the world app-scoped
 	 * because a world is state and a route-scoped one would be thrown away by the
-	 * router, and `$lib/offline-lobby` keeps the lobby app-scoped so it does not
+	 * router, and `#lib/offline-lobby.js` keeps the lobby app-scoped so it does not
 	 * forget a choice mid-decision. This file is why that was the right shape and
 	 * not merely a convenient one.
 	 *
@@ -43,13 +43,13 @@
 	 * back) and nothing else. The route is showing a lobby or a spinner then, and
 	 * both say what they are.
 	 */
-	import {route} from '$lib';
-	import {offlineWorld} from '$lib/offline';
-	import {offlineLobby} from '$lib/offline-lobby';
-	import {offlineWorldExits} from '$lib/offline-exits';
+	import {route} from '#lib';
+	import {offlineWorld} from '#lib/offline.js';
+	import {offlineLobby} from '#lib/offline-lobby.js';
+	import {offlineWorldExits} from '#lib/offline-exits.js';
 
 	/**
-	 * Which exits this world offers, decided in `$lib/offline-exits`: leaving the
+	 * Which exits this world offers, decided in `#lib/offline-exits.js`: leaving the
 	 * table once it is `Ready` AND once its boot `Failed` (Home would only boot
 	 * the same failing world again), with the seat count only when it is known.
 	 */

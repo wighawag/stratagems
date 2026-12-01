@@ -38,7 +38,7 @@ import {derived} from 'svelte/store';
 import {defineSchema, map} from 'synqable';
 import type {PersistedSubmission, SubmissionStorage} from '../submission';
 import type {PlayerIdentity} from '../seams';
-import type {AccountDataStore} from '$lib/account/AccountData';
+import type {AccountDataStore} from '#lib/account/AccountData.js';
 
 /**
  * How one game writes its actions. A WIRE once the game has users: bigint has

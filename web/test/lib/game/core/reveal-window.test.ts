@@ -5,7 +5,7 @@ import {
 	actionsOpenableInRevealPhase,
 	chunksOpenableInRevealPhase,
 	receiptPollingInterval,
-} from '$lib/game/core/reveal-window';
+} from '#lib/game/core/reveal-window.js';
 
 describe('receiptPollingInterval', () => {
 	it('sizes the poll from the phase rather than from an absolute idea of fast', () => {
