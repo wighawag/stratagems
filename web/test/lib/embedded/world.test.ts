@@ -1,7 +1,7 @@
 import {describe, it, expect, afterEach} from 'vitest';
 import {createContext} from '#lib/context/index.js';
 import {createEmbeddedWorld, type EmbeddedWorld} from '#lib/embedded/index.js';
-import buildTimeDeployments from '#lib/deployments';
+import buildTimeDeployments from '#lib/deployments.js';
 import {
 	config,
 	extensions,
