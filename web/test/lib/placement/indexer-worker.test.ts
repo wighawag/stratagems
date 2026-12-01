@@ -1,7 +1,7 @@
 import {describe, expect, it} from 'vitest';
-import {mintChainId} from '$lib/embedded/chain-id';
-import {boardWorker} from '$lib/placement/indexer/board';
-import type {ContractsInfo} from '$lib/placement/indexer/source';
+import {mintChainId} from '#lib/embedded/chain-id.js';
+import {boardWorker} from '#lib/placement/indexer/board.js';
+import type {ContractsInfo} from '#lib/placement/indexer/source.js';
 
 /**
  * WHICH WORKER FOLDS THE REFERENCE GAME'S BOARD. jolly-roger's

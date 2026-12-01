@@ -24,7 +24,7 @@
  * Persisting it would be a fourth store beside the world's chain and its
  * records, which nothing keeps coherent with them, and its record would be a
  * wire. A reload therefore loses what it held, and `holds` is how the handover
- * (`$lib/game/lobby/hotseat`) finds out and reveals as that person itself.
+ * (`#lib/game/lobby/hotseat.js`) finds out and reveals as that person itself.
  *
  * WHAT IT HOLDS IS CALLDATA THAT OPENS A COMMITMENT: what hotseat hides is the
  * shared SCREEN, and nothing here is ever rendered.

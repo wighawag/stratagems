@@ -12,15 +12,15 @@ import {
 	createPlacementCommitReveal,
 	type CommitRevealDeps,
 	type Placement,
-} from '$lib/placement/commit-reveal';
+} from '#lib/placement/commit-reveal.js';
 import {
 	chunkDueNext,
 	NO_FURTHER_ACTIONS,
-} from '$lib/game/core/commit-reveal/chain';
-import {sendMove as sendPlacementTransaction} from '$lib/game/core/commit-reveal/send';
-import {SignerOutOfFundsError} from '$lib/game/core/commit-reveal/errors';
-import {onchainIdentity} from '$lib/game/identity';
-import type {PlacementConfig} from '$lib/placement/config';
+} from '#lib/game/core/commit-reveal/chain.js';
+import {sendMove as sendPlacementTransaction} from '#lib/game/core/commit-reveal/send.js';
+import {SignerOutOfFundsError} from '#lib/game/core/commit-reveal/errors.js';
+import {onchainIdentity} from '#lib/game/identity.js';
+import type {PlacementConfig} from '#lib/placement/config.js';
 
 /**
  * The boundary, tested as a boundary.
@@ -315,7 +315,7 @@ function adapterRecording(options?: {
  *
  * The contract keys every player by a `uint256` and never by an address, so
  * the identity has to be widened on its way into the call. That is
- * `onchainIdentity` in `$lib/game/identity`, and it is the client half of the
+ * `onchainIdentity` in `#lib/game/identity.js`, and it is the client half of the
  * same one-line seam the alias is: `with/nft-identity` changes it, and every
  * site that spelled the conversion out itself would be a shared file that
  * branch has to edit.

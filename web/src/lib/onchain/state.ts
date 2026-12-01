@@ -1,7 +1,7 @@
 /**
  * The onchain-state seam.
  *
- * The template defines the CONTRACT here (see `$lib/game/core/seams`) and ships
+ * The template defines the CONTRACT here (see `#lib/game/core/seams.js`) and ships
  * one implementation of it: a poller that reads the game contract on an
  * interval, scoped to what the camera can see. That is what a game with a large
  * world and cheap reads wants.
@@ -12,25 +12,25 @@
  * and the rest of the app does not notice: the view layer, the RPC-health
  * banner and the refresh connector only ever see the contract.
  */
-import type {TypedPublicClient} from '$lib/core/connection/types';
-import {createPollingStore} from '$lib/core/connection/polling-store';
-import type {CameraWatcher} from '$lib/game/render/camera';
-import type {ChainTimeStore} from '$lib/game/core/chain-time';
-import type {CycleInfoStore} from '$lib/game/core/cycle';
-import type {OnchainStateStore} from '$lib/game/core/seams';
+import type {TypedPublicClient} from '#lib/core/connection/types.js';
+import {createPollingStore} from '#lib/core/connection/polling-store.js';
+import type {CameraWatcher} from '#lib/game/render/camera.js';
+import type {ChainTimeStore} from '#lib/game/core/chain-time.js';
+import type {CycleInfoStore} from '#lib/game/core/cycle.js';
+import type {OnchainStateStore} from '#lib/game/core/seams.js';
 import {
 	refreshDuringReveal,
 	settleBoardWhenCycleStarts,
 	type BoardCycleState,
 	type PlayWindow,
-} from '$lib/game/core/refresh';
+} from '#lib/game/core/refresh.js';
 import {derived, type Readable} from 'svelte/store';
 
 export type {
 	OnchainStateStore,
 	OnchainStateValue,
 	OnchainStateStatus,
-} from '$lib/game/core/seams';
+} from '#lib/game/core/seams.js';
 
 /**
  * Reads state for a set of zones.

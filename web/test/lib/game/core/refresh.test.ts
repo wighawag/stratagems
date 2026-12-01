@@ -5,7 +5,7 @@ import {
 	settleBoardWhenCycleStarts,
 	type BoardCycleState,
 	type PlayWindow,
-} from '$lib/game/core/refresh';
+} from '#lib/game/core/refresh.js';
 
 /**
  * The two places the board refreshes itself beyond the poller's own interval,

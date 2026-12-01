@@ -4,7 +4,7 @@
  *
  * Reading it, and settling it shown the chunks or without them, is the same in
  * every game on the base, so it is the framework's
- * (`$lib/game/core/commit-reveal/missed-reveal`). What this game decides is
+ * (`#lib/game/core/commit-reveal/missed-reveal.js`). What this game decides is
  * what a missed placement costs when the chunks are shown: what it would have
  * cost to reveal, which is what `UsingGameInternal` forfeits.
  */
@@ -13,9 +13,9 @@ import {
 	createMissedReveal as createBaseMissedReveal,
 	type MissedRevealDeps,
 	type MissedRevealStore,
-} from '$lib/game/core/commit-reveal/missed-reveal';
-import type {PersistedSubmission} from '$lib/game/core/submission';
-import {onchainIdentity, type GameIdentity} from '$lib/game/identity';
+} from '#lib/game/core/commit-reveal/missed-reveal.js';
+import type {PersistedSubmission} from '#lib/game/core/submission.js';
+import {onchainIdentity, type GameIdentity} from '#lib/game/identity.js';
 import {costOfPlacements, type PlacementConfig} from './config';
 import {
 	gameContract,
@@ -28,7 +28,7 @@ export {
 	type MissedRevealDeps,
 	type MissedRevealState,
 	type MissedRevealStore,
-} from '$lib/game/core/commit-reveal/missed-reveal';
+} from '#lib/game/core/commit-reveal/missed-reveal.js';
 
 export function createMissedReveal(params: {
 	deps: MissedRevealDeps;

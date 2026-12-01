@@ -1,7 +1,7 @@
 import {describe, expect, it} from 'vitest';
 import {get, writable} from 'svelte/store';
-import {createReserve, type ReserveDeps} from '$lib/placement/reserve';
-import type {PlacementConfig} from '$lib/placement/config';
+import {createReserve, type ReserveDeps} from '#lib/placement/reserve.js';
+import type {PlacementConfig} from '#lib/placement/config.js';
 
 /**
  * WHAT IS AT STAKE, read correctly.
@@ -14,7 +14,7 @@ import type {PlacementConfig} from '$lib/placement/config';
  *
  * The identity has to arrive as the thing the contract keys by, which is a
  * `uint256` and not an address (`IGame.sol`, and `onchainIdentity` in
- * `$lib/game/identity`). And an identity of ZERO is a real identity: `0n` is a
+ * `#lib/game/identity.js`). And an identity of ZERO is a real identity: `0n` is a
  * legitimate token id and it is falsy, so an emptiness test written as
  * `if (!player)` reports "no stake" for one player in every game whose
  * identity is a number, forever, with nothing logged.

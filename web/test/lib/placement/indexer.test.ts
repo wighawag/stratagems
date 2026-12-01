@@ -20,7 +20,7 @@ import {
 } from '@etherfold/processor-entities';
 import {graphqlQueryHandler} from '@etherfold/graphql/worker';
 import {indexInProcess} from 'template-commit-reveal-contracts/utils/indexer.js';
-import {createEmbeddedWorld, type EmbeddedWorld} from '$lib/embedded';
+import {createEmbeddedWorld, type EmbeddedWorld} from '#lib/embedded/index.js';
 import {
 	config,
 	extensions,
@@ -30,20 +30,20 @@ import {
 	offlineIdentityOf,
 	playedByTheWorld,
 	stakeForOfflinePlayer,
-} from '$lib/offline';
+} from '#lib/offline.js';
 import {
 	SEATS_BY_DEFAULT,
 	seatsPlayedByTheWorld,
 	tableOf,
-} from '$lib/game/lobby/seats';
-import {costOfPlacements, resolvePlacementConfig} from '$lib/placement/config';
-import {buildPlacementChain} from '$lib/placement/commit-reveal';
-import {createOfflinePlayers, turnFor} from '$lib/offline-players';
-import {cellID, zoneOfCell} from '$lib/placement/cells';
-import {placementProcessor} from '$lib/placement/indexer/processor';
-import {readBoard, type Part} from '$lib/placement/indexer/queries';
-import {indexingSource, STREAM_FINALITY} from '$lib/placement/indexer/source';
-import {createIndexedBoard} from '$lib/placement/indexer/board';
+} from '#lib/game/lobby/seats.js';
+import {costOfPlacements, resolvePlacementConfig} from '#lib/placement/config.js';
+import {buildPlacementChain} from '#lib/placement/commit-reveal.js';
+import {createOfflinePlayers, turnFor} from '#lib/offline-players.js';
+import {cellID, zoneOfCell} from '#lib/placement/cells.js';
+import {placementProcessor} from '#lib/placement/indexer/processor.js';
+import {readBoard, type Part} from '#lib/placement/indexer/queries.js';
+import {indexingSource, STREAM_FINALITY} from '#lib/placement/indexer/source.js';
+import {createIndexedBoard} from '#lib/placement/indexer/board.js';
 
 /**
  * THE REFERENCE GAME'S INDEXER, held to the contract.

@@ -3,7 +3,7 @@ import {
 	bondForWholeChunks,
 	resolveCommitRevealConfig,
 	signerStipend,
-} from '$lib/game/core/commit-reveal/config';
+} from '#lib/game/core/commit-reveal/config.js';
 
 /**
  * The base's half of a game's config, read off `linkedData` with no game in

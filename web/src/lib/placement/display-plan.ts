@@ -21,8 +21,8 @@
  * committed there is nothing left to undo.
  */
 import {derived, type Readable} from 'svelte/store';
-import type {SubmissionState} from '$lib/game/core/submission';
-import {heldTurnUntilBoardReleases} from '$lib/game/core/handover';
+import type {SubmissionState} from '#lib/game/core/submission.js';
+import {heldTurnUntilBoardReleases} from '#lib/game/core/handover.js';
 import type {Placement} from './commit-reveal';
 import type {LocalPlan} from './view';
 

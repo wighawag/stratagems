@@ -5,9 +5,9 @@ import {
 	approveIfShort,
 	opensAWallet,
 	stipendFor,
-} from '$lib/game/acquire';
-import {availablePaymentMethods, paymentMethods} from '$lib/core/funding';
-import {consentBullets} from '$lib/ui/delegation/grant';
+} from '#lib/game/acquire/index.js';
+import {availablePaymentMethods, paymentMethods} from '#lib/core/funding/index.js';
+import {consentBullets} from '#lib/ui/delegation/grant.js';
 
 /**
  * What the player is shown before their wallet opens.

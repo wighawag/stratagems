@@ -221,7 +221,7 @@ describe('the identity boundary', () => {
 		expect(
 			offenders.map((i) => `${i.file}:${i.line} ${i.generic}<${i.arg}`),
 			`these name the identity concretely instead of using ${ALIAS} from ` +
-				`$lib/game/identity. Every one of them is a file that ` +
+				`#lib/game/identity.js. Every one of them is a file that ` +
 				`with/nft-identity would have to edit and conflict on forever. ` +
 				`Import the alias and pass that instead.`,
 		).toEqual([]);

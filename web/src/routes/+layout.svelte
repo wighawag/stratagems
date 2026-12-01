@@ -10,36 +10,36 @@
 		sendingIndicator,
 		blockExplorer,
 		faucet,
-	} from '$lib';
+	} from '#lib';
 	import {
 		provideRoute,
 		provideENS,
 		provideBlockExplorer,
 		provideFaucet,
 		provideDocumentLocation,
-	} from '$lib/core/capabilities';
-	import Notifications from '$lib/core/notifications/Notifications.svelte';
-	import VersionAndInstallNotfications from '$lib/core/service-worker/VersionAndInstallNotfications.svelte';
-	import NavigationProgress from '$lib/components/NavigationProgress.svelte';
+	} from '#lib/core/capabilities/index.js';
+	import Notifications from '#lib/core/notifications/Notifications.svelte';
+	import VersionAndInstallNotfications from '#lib/core/service-worker/VersionAndInstallNotfications.svelte';
+	import NavigationProgress from '#lib/components/NavigationProgress.svelte';
 
-	import {fatalOf, openContext} from '$lib/context/index.js';
-	import Context from '$lib/context/Context.svelte';
-	import TableGate from '$lib/context/TableGate.svelte';
-	import {url} from '$lib/kit/paths';
-	import InitError from '$lib/context/InitError.svelte';
-	import Navbar from '$lib/ui/navbar/navbar.svelte';
-	import SurfaceNavbar from '$lib/ui/navbar/SurfaceNavbar.svelte';
-	import SendingIndicator from '$lib/ui/in-flight/SendingIndicator.svelte';
-	import {sendingIndicatorSlot} from '$lib/ui/in-flight/sending';
-	import {createENSService} from '$lib/core/ens';
+	import {fatalOf, openContext} from '#lib/context/index.js';
+	import Context from '#lib/context/Context.svelte';
+	import TableGate from '#lib/context/TableGate.svelte';
+	import {url} from '#lib/kit/paths.js';
+	import InitError from '#lib/context/InitError.svelte';
+	import Navbar from '#lib/ui/navbar/navbar.svelte';
+	import SurfaceNavbar from '#lib/ui/navbar/SurfaceNavbar.svelte';
+	import SendingIndicator from '#lib/ui/in-flight/SendingIndicator.svelte';
+	import {sendingIndicatorSlot} from '#lib/ui/in-flight/sending.js';
+	import {createENSService} from '#lib/core/ens/index.js';
 	import {PUBLIC_ENS_NODE_URL} from '$env/static/public';
-	import {Toaster} from '$lib/shadcn/ui/sonner';
-	import AcrossPages from '$lib/context/AcrossPages.svelte';
-	import AppShell from '$lib/core/ui/AppShell.svelte';
-	import {chromeFor} from '$lib/ui/chrome';
-	import {theme} from '$lib/theme';
-	import {LAYERS} from '$lib/core/ui/layers';
-	import KitNavigation from '$lib/kit/KitNavigation.svelte';
+	import {Toaster} from '#lib/shadcn/ui/sonner/index.js';
+	import AcrossPages from '#lib/context/AcrossPages.svelte';
+	import AppShell from '#lib/core/ui/AppShell.svelte';
+	import {chromeFor} from '#lib/ui/chrome.js';
+	import {theme} from '#lib/theme.js';
+	import {LAYERS} from '#lib/core/ui/layers.js';
+	import KitNavigation from '#lib/kit/KitNavigation.svelte';
 	import {ModeWatcher} from 'mode-watcher';
 	import {navigating, page} from '$app/state';
 	import {onMount} from 'svelte';
@@ -56,7 +56,7 @@
 	// prerenders instead of waiting behind a splash. Readiness arrives through
 	// the stores. See ADR-0002 (`work` branch). The one exception is a TABLE
 	// (`?game=`, which only a browser sees): its context waits for the table to
-	// be resolved, behind `TableGate` (see `$lib/context/table-gate.ts`).
+	// be resolved, behind `TableGate` (see `#lib/context/table-gate.js`).
 	const opening = openContext();
 	const context = $derived(
 		$opening.step === 'Ready' ? $opening.context : undefined,
@@ -64,7 +64,7 @@
 
 	// WHICH CHROME THIS SURFACE GETS, which is the app's unless the page being
 	// shown declared its own. The decision is `chromeFor`'s and nothing is decided
-	// here: see `$lib/ui/chrome` for the test that settles it (whether the
+	// here: see `#lib/ui/chrome.js` for the test that settles it (whether the
 	// chrome's claims are still TRUE of what the player is looking at) and why a
 	// declaration lives on the route's page data rather than in this file.
 	const surface = $derived(chromeFor(page.data));

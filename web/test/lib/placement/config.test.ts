@@ -1,6 +1,6 @@
 import {describe, it, expect} from 'vitest';
-import {bondFor, resolvePlacementConfig} from '$lib/placement/config';
-import type {TypedDeployments} from '$lib/core/connection/types';
+import {bondFor, resolvePlacementConfig} from '#lib/placement/config.js';
+import type {TypedDeployments} from '#lib/core/connection/types.js';
 
 /**
  * THE CHUNK SIZE COMES OFF THE DEPLOYMENT, and this is what says so.
@@ -47,7 +47,7 @@ function deploymentsDeclaring(game: Record<string, unknown>): TypedDeployments {
 describe('the gas budget the client sizes a stipend from', () => {
 	/**
 	 * WHOSE NUMBERS THEY ARE IS THE POINT. These used to be constants in
-	 * `$lib/placement/config`, which is inherited down the template tree while
+	 * `#lib/placement/config.js`, which is inherited down the template tree while
 	 * contracts are not, so a descendant budgeted with gas measured against a
 	 * game it does not run - in a file whose text did not differ at all. They are
 	 * declared by the deploy now, and `contracts/test/js/GasBudget.test.ts` is

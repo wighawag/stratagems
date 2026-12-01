@@ -15,7 +15,7 @@ import {
  * old world, and concluded offline had no configuration. So `/offline/` with a
  * saved world offers continuing it or a new one, and `/offline/?continue` (what
  * the route rewrites its URL to once a table is settled) resumes it. The rule is
- * `$lib/game/lobby/arrival`'s, and its cases are unit tests; this is the screen.
+ * `#lib/game/lobby/arrival.js`'s, and its cases are unit tests; this is the screen.
  *
  * WRITTEN AGAINST THE BYTE-IDENTICAL SURFACE ONLY (the lobby's presses, the
  * world's bar and navbar), so every game runs it unchanged. The proof that

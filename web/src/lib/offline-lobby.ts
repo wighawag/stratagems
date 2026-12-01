@@ -3,20 +3,20 @@ import {
 	type LobbyStore,
 	type LobbyTables,
 	type TableChoice,
-} from '$lib/game/lobby/lobby';
-import type {AiLevel} from '$lib/game/core/strategy';
-import type {TableLobby} from '$lib/game/lobby/table';
-import {createWorldClaim, letGoOfWorld} from '$lib/embedded/claim';
-import * as app from '$app-specific';
-import * as offline from '$lib/offline';
-import {CHAIN_ID_STORAGE_KEY, startOfflineWorld} from '$lib/offline';
+} from '#lib/game/lobby/lobby.js';
+import type {AiLevel} from '#lib/game/core/strategy.js';
+import type {TableLobby} from '#lib/game/lobby/table.js';
+import {createWorldClaim, letGoOfWorld} from '#lib/embedded/claim.js';
+import * as app from '#app-specific';
+import * as offline from '#lib/offline.js';
+import {CHAIN_ID_STORAGE_KEY, startOfflineWorld} from '#lib/offline.js';
 
 /**
  * THE OFFLINE WORLD'S LOBBY: the framework's lobby, wired to this world.
  *
  * WHAT IS LEFT HERE IS THE WIRING AND THE WORDS, and that split is the point.
  * How many seats there may be, what a seat is, when the question may be asked
- * and why it cannot be asked again are `$lib/game/lobby/*`'s, because they are
+ * and why it cannot be asked again are `#lib/game/lobby/*`'s, because they are
  * true of any game whose membership is settled before it boots. What is THIS
  * world's is the two ends the framework cannot know: which world to start, and
  * where this browser remembers it.
@@ -49,7 +49,7 @@ const HUMANS_STORAGE_KEY = 'offline-world:humans';
 
 /**
  * THE MOST PEOPLE AT THIS DEVICE THIS GAME'S WORLD CAN PLAY, which its own
- * `$lib/offline` says by exporting `LOCAL_HUMANS_AT_MOST` (its world is what
+ * `#lib/offline.js` says by exporting `LOCAL_HUMANS_AT_MOST` (its world is what
  * gives each of them an account, a stake and a turn). READ OFF THE MODULE
  * rather than imported by name, as `context/index.ts` reads a game's `lobby`:
  * a game whose world has no hotseat declares nothing, and this file stays one
@@ -71,7 +71,7 @@ const LOCAL_HUMANS_AT_MOST =
 const LEVELS_STORAGE_KEY = 'offline-world:levels';
 
 /**
- * THE LEVELS THIS GAME'S WORLD SEATS MAY PLAY AT, which its `$lib/offline`
+ * THE LEVELS THIS GAME'S WORLD SEATS MAY PLAY AT, which its `#lib/offline.js`
  * says by exporting `AI_LEVELS` (its world is what plays them, with the game's
  * own strategy). Read off the module for the reason `LOCAL_HUMANS_AT_MOST` is:
  * a game whose world offers none declares nothing, and this file stays one git
@@ -83,7 +83,7 @@ const AI_LEVELS: readonly AiLevel[] =
 		: [];
 
 /**
- * THE LEVEL A WORLD SEAT STARTS AT in a fresh choice, which its `$lib/offline`
+ * THE LEVEL A WORLD SEAT STARTS AT in a fresh choice, which its `#lib/offline.js`
  * says by exporting `AI_DEFAULT_LEVEL`; read off the module like `AI_LEVELS`,
  * and `random` when it declares none.
  */
@@ -96,22 +96,22 @@ const AI_DEFAULT_LEVEL: string | undefined =
  * A TABLE OR THE WORLD, and what a table was created with: wires like the
  * seats key, beside it. The mode is written on every boot, the world's
  * included, so a world from before tables (which has none) is read as the
- * world once and then says so. See `$lib/game/lobby/lobby`.
+ * world once and then says so. See `#lib/game/lobby/lobby.js`.
  */
 const MODE_STORAGE_KEY = 'offline-world:mode';
 const CYCLES_STORAGE_KEY = 'offline-world:cycles';
 const GAME_OPTIONS_STORAGE_KEY = 'offline-world:game-options';
 
 /**
- * THE GAME'S TABLES, if it has any: the `lobby` its `$app-specific` module
- * exports (`$lib/context/index` reads it the same way), off the module so a
+ * THE GAME'S TABLES, if it has any: the `lobby` its `#app-specific` module
+ * exports (`#lib/context/index.js` reads it the same way), off the module so a
  * game with none declares nothing.
  */
 const GAME_LOBBY: TableLobby | undefined =
 	'lobby' in app ? (app as unknown as {lobby?: TableLobby}).lobby : undefined;
 
 /**
- * HOW THIS GAME'S WORLD SETS A TABLE UP, which its `$lib/offline` says by
+ * HOW THIS GAME'S WORLD SETS A TABLE UP, which its `#lib/offline.js` says by
  * exporting `startOfflineTable` beside `startOfflineWorld` (how a seat is
  * staked at a table is the game's, as what a world stakes is). Read off the
  * module for the reason `LOCAL_HUMANS_AT_MOST` is.
@@ -137,7 +137,7 @@ const START_OFFLINE_TABLE:
 		: undefined;
 
 /**
- * Where the world remembers its table's address (`$lib/offline`'s, which
+ * Where the world remembers its table's address (`#lib/offline.js`'s, which
  * writes it), forgotten with the world. Read off the module: a game whose
  * world has no tables has no such record.
  */
@@ -169,7 +169,7 @@ let booting: ReturnType<typeof startOfflineWorld> | undefined;
  * chooser would write its seat count over the world it cannot play, which is the
  * record the holder's next restore reads; so a tab that cannot have the world is
  * refused before the lobby offers it anything. The rule and the take-over are
- * `$lib/embedded/claim`'s; this is only which world, and what letting it go waits
+ * `#lib/embedded/claim.js`'s; this is only which world, and what letting it go waits
  * for.
  */
 export const offlineWorldClaim = createWorldClaim({
@@ -189,7 +189,7 @@ const tables: LobbyTables | undefined =
 
 const lobby: LobbyStore = createLobby({
 	// Both halves of "is there a world here" are this file's to answer, because
-	// the chain id is what the world keys everything by. See `$lib/offline`,
+	// the chain id is what the world keys everything by. See `#lib/offline.js`,
 	// which is what writes it.
 	gameAlreadyHere: () =>
 		typeof localStorage !== 'undefined' &&
@@ -227,7 +227,7 @@ const lobby: LobbyStore = createLobby({
  * refused it never reaches the chooser or the boot. Everything else is the
  * framework's lobby unchanged.
  *
- * THE ARRIVAL IS THE ROUTE'S TO SAY, from its URL (`$lib/game/lobby/arrival`):
+ * THE ARRIVAL IS THE ROUTE'S TO SAY, from its URL (`#lib/game/lobby/arrival.js`):
  * a visit that asks to continue (a reload) boots the world here, any other
  * offers continuing it or a new one. Required here rather than defaulted, so a
  * caller cannot forget which of the two it is.
@@ -257,7 +257,7 @@ export async function takeTheWorldOver(): Promise<void> {
  *
  * Said out loud rather than done invisibly, and this is the whole reason the
  * sentence exists. Offline, registering this browser's key is a question with
- * one answer, so the world answers it (`$lib/ui/delegation/authorise-here`). Online it
+ * one answer, so the world answers it (`#lib/ui/delegation/authorise-here.js`). Online it
  * is a real transaction the player signs and pays for, and it is the step that
  * makes every later move promptless. A player who met it for the first time on a
  * real chain, having never been told it exists, would meet it as an unexplained

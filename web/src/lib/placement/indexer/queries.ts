@@ -3,7 +3,7 @@
  * GraphQL over the schema etherfold builds from `./processor.ts`'s entities,
  * and the code that turns the answers into the board the game draws.
  *
- * Two PARTS, each one question, for `$lib/indexer`'s follower:
+ * Two PARTS, each one question, for `#lib/indexer/index.js`'s follower:
  *
  *   cells          every cell, its total stake and its claimant count  (`cell`)
  *   advancedCycle  the last re-anchoring push's cycle and time, if any (`advancedCycle`)
@@ -16,9 +16,9 @@ import {
 	type Execute,
 	type StateFollowerSpec,
 	type StateRead,
-} from '$lib/indexer';
-import type {CycleAnchor} from '$lib/indexer';
-import type {Cell} from '$lib/placement/state';
+} from '#lib/indexer/index.js';
+import type {CycleAnchor} from '#lib/indexer/index.js';
+import type {Cell} from '#lib/placement/state.js';
 import {SINGLETON} from './processor';
 
 /** What the indexed state holds, as the game computes with it. */
@@ -139,7 +139,7 @@ export async function readBoard(
 	};
 }
 
-/** The board, for `$lib/indexer`'s follower. No part depends on who plays. */
+/** The board, for `#lib/indexer/index.js`'s follower. No part depends on who plays. */
 export const boardFollower: StateFollowerSpec<Part, IndexedBoard> = {
 	parts: PARTS,
 	partOf: {cell: 'cells', claim: 'cells', advancedCycle: 'advancedCycle'},

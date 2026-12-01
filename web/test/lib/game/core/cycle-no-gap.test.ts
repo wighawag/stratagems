@@ -4,7 +4,7 @@ import {
 	predictCycle,
 	type CycleConfig,
 	type CycleReading,
-} from '$lib/game/core/cycle';
+} from '#lib/game/core/cycle.js';
 
 /**
  * A CYCLE IS A COMMIT PHASE FOLLOWED BY A REVEAL PHASE AND NOTHING ELSE.
