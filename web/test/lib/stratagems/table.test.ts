@@ -17,7 +17,7 @@ import {
 } from '#lib/stratagems/table.js';
 import {createStakeAcquisition} from '#lib/stratagems/stake.js';
 import {resolveStratagemsConfig} from '#lib/stratagems/game-config.js';
-import generated from '#lib/deployments';
+import generated from '#lib/deployments.js';
 
 const deployments = generated as unknown as TypedDeployments;
 const TABLE = '0x00000000000000000000000000000000000ab1e5' as const;
