@@ -2,7 +2,7 @@
 
 The framework does not care how a game draws itself. It owns the camera, the gestures and the view state; a game owns the pixels. This note says what the seam is, which of the three styles to fill it with, and what you have to write in each case.
 
-The seam is `GameRenderer<TSurface>` in `$lib/game/core/seams`:
+The seam is `GameRenderer<TSurface>` in `#lib/game/core/seams.js`:
 
 ```ts
 type GameRenderer<TSurface> = {

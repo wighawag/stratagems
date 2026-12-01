@@ -1,12 +1,12 @@
 import {describe, expect, it, vi} from 'vitest';
 import {get, writable} from 'svelte/store';
 import {Color} from 'stratagems-common';
-import type {GameIdentity} from '$lib/game/identity';
+import type {GameIdentity} from '#lib/game/identity.js';
 import {
 	createWinnings,
 	positionsToPoke,
 	sharesOwed,
-} from '$lib/stratagems/winnings';
+} from '#lib/stratagems/winnings.js';
 import {
 	type Played,
 	ALICE,

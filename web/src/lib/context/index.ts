@@ -9,7 +9,7 @@
  *   the less it differs the better.
  * - The game's half is the commit-reveal framework wired to one game. It is
  *   what a descendant of this template rewrites, and it is reached through the
- *   `$app-specific` alias (see svelte.config.js), so a game keeps it beside its own
+ *   `#app-specific` alias (see svelte.config.js), so a game keeps it beside its own
  *   code and points the alias there.
  *
  * The core builds the game rather than the other way round, because the order
@@ -19,29 +19,29 @@
 import {derived, readable, type Readable} from 'svelte/store';
 import type {EIP1193Provider} from 'viem';
 import {createCoreContext, type ConnectionFactory} from './core.js';
-import * as app from '$app-specific';
-import {createAppContext, SIGNER_GRANT} from '$app-specific';
+import * as app from '#app-specific';
+import {createAppContext, SIGNER_GRANT} from '#app-specific';
 import type {Context} from './types.js';
-import type {PlayerIdentity, RevealScheduler} from '$lib/game/core/seams';
-import {params} from '$lib';
-import {deployments} from '$lib/deployments-store';
-import {establishRemoteConnection} from '$lib/core/connection/remote';
-import type {DeploymentsStore} from '$lib/core/connection/types';
+import type {PlayerIdentity, RevealScheduler} from '#lib/game/core/seams.js';
+import {params} from '#lib';
+import {deployments} from '#lib/deployments-store.js';
+import {establishRemoteConnection} from '#lib/core/connection/remote.js';
+import type {DeploymentsStore} from '#lib/core/connection/types.js';
 import {
 	tableFromParam,
 	type ResolvedTable,
 	type TableLobby,
-} from '$lib/game/lobby/table';
+} from '#lib/game/lobby/table.js';
 import {
 	createContextOpening,
 	tableReaderFor,
 	type ContextOpeningStore,
 } from './table-gate.js';
-import {resolveURLForThisPage} from '$lib/core/env/same-host';
+import {resolveURLForThisPage} from '#lib/core/env/same-host.js';
 import {PUBLIC_NODE_URL} from '$env/static/public';
 
 /**
- * THE GAME'S TABLES, if it has any: the `lobby` its `$app-specific` module
+ * THE GAME'S TABLES, if it has any: the `lobby` its `#app-specific` module
  * exports. Optional, read off the module rather than imported by name, so a
  * game with no tables declares nothing and compiles unedited.
  */

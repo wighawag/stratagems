@@ -6,38 +6,38 @@ import deployGems from 'stratagems-contracts/deploy/010_deploy_gems.js';
 import deployGenerator from 'stratagems-contracts/deploy/011_deploy_gems_generator.js';
 import deployGame from 'stratagems-contracts/deploy/020_deploy_game.js';
 import deployTables from 'stratagems-contracts/deploy/021_deploy_tables.js';
-import {expectedContractNames, type EmbeddedWorld} from '$lib/embedded';
+import {expectedContractNames, type EmbeddedWorld} from '#lib/embedded/index.js';
 import {
 	createOfflineBoot,
 	openOfflineWorld,
 	type OfflineBootStatus,
-} from '$lib/offline-world';
-import {createContext, lobby as gameLobby} from '$lib/context/index';
-import type {Context} from '$lib/context/types';
-import {createOfflinePlayers, type OfflinePlayer} from '$lib/offline-players';
+} from '#lib/offline-world.js';
+import {createContext, lobby as gameLobby} from '#lib/context/index.js';
+import type {Context} from '#lib/context/types.js';
+import {createOfflinePlayers, type OfflinePlayer} from '#lib/offline-players.js';
 import {createPublicClient, custom} from 'viem';
-import type {TableChoice} from '$lib/game/lobby/lobby';
-import {offlineSeatLabels} from '$lib/game/lobby/offline-table';
-import {settleOnceEnded} from '$lib/stratagems/table-end';
-import type {BoardBounds} from '$lib/stratagems/strategy';
-import {createPlayedTurnStore, RANDOM_LEVEL} from '$lib/game/core/strategy';
-import {createBytecodeSandbox} from '$lib/game/simulation';
+import type {TableChoice} from '#lib/game/lobby/lobby.js';
+import {offlineSeatLabels} from '#lib/game/lobby/offline-table.js';
+import {settleOnceEnded} from '#lib/stratagems/table-end.js';
+import type {BoardBounds} from '#lib/stratagems/strategy.js';
+import {createPlayedTurnStore, RANDOM_LEVEL} from '#lib/game/core/strategy.js';
+import {createBytecodeSandbox} from '#lib/game/simulation/index.js';
 import {
 	createStratagemsStrategy,
 	STRATAGEMS_LEVELS,
 	type DecisionMeasure,
 	type StratagemsSimulator,
-} from '$lib/stratagems/strategy';
-import {STRATAGEMS_STORAGE} from '$lib/stratagems/submission-storage';
-import {defaultColorOf} from '$lib/stratagems/faction';
-import type {StoredCell} from '$lib/stratagems/preview';
+} from '#lib/stratagems/strategy.js';
+import {STRATAGEMS_STORAGE} from '#lib/stratagems/submission-storage.js';
+import {defaultColorOf} from '#lib/stratagems/faction.js';
+import type {StoredCell} from '#lib/stratagems/preview.js';
 import {
 	MOST_SEATS,
 	humansAtThisDevice,
 	seatsPlayedByTheWorld,
 	type Table,
-} from '$lib/game/lobby/seats';
-import {showHotseat} from '$lib/game/lobby/hotseat';
+} from '#lib/game/lobby/seats.js';
+import {showHotseat} from '#lib/game/lobby/hotseat.js';
 import {
 	createOfflineWallet,
 	giveGas,
@@ -51,13 +51,13 @@ import {
 	theWorldsGame,
 	type TableAt,
 	type WorldNodeProvider,
-} from '$lib/game/offline';
-import {forgetPreviousWorldIndex} from '$lib/game/offline/world-index';
-import {resolveStratagemsConfig} from '$lib/stratagems/game-config';
-import {INDEXER_PREFIX} from '$lib/stratagems/board/prefix';
+} from '#lib/game/offline/index.js';
+import {forgetPreviousWorldIndex} from '#lib/game/offline/world-index.js';
+import {resolveStratagemsConfig} from '#lib/stratagems/game-config.js';
+import {INDEXER_PREFIX} from '#lib/stratagems/board/prefix.js';
 
 /**
- * STRATAGEMS' OFFLINE WORLD: the composition, which is the half `$lib/embedded`
+ * STRATAGEMS' OFFLINE WORLD: the composition, which is the half `#lib/embedded/index.js`
  * deliberately does not have (which scripts, what the deployment declares, what
  * each seat is given).
  *
@@ -87,14 +87,14 @@ import {INDEXER_PREFIX} from '$lib/stratagems/board/prefix';
  *    by the world after sign-in and given gas like every seat, since offline it
  *    also pushes the manual cycle.
  * 4. **Who else is in it**: the table the lobby laid out, played by
- *    `$lib/offline-players`, which tops a seat up from the distributor rather
+ *    `#lib/offline-players.js`, which tops a seat up from the distributor rather
  *    than freezing the board when its gems run out (P5).
  * 5. **Hotseat** (step H2): several people at this device, as many as the
  *    lobby was told when the world was created (`LOCAL_HUMANS_AT_MOST` is the
  *    cap), each their own account in the world's wallet, staked, authorised and
  *    their browser key funded like the one human's; a local revealer sends their
  *    reveals, and the framework's handover passes the device between them
- *    (`$lib/game/lobby/hotseat`). The composition is the template's world's.
+ *    (`#lib/game/lobby/hotseat.js`). The composition is the template's world's.
  * 6. **A table** (step OT2): the lobby's default, a game for the seats chosen,
  *    on the world's chain and the world's clock (`021_deploy_tables.ts` runs
  *    the Manual cycle under `offline`), created by the first person's account,
@@ -102,12 +102,12 @@ import {INDEXER_PREFIX} from '$lib/stratagems/board/prefix';
  *    table's stake (nobody in the world's `Stratagems`), started by the tab,
  *    and settled by the tab once it has ended (`settleOnceEnded`). The
  *    framework does the creating, finding again and starting, who creates it
- *    and how its panel names the seats (`$lib/game/lobby/offline-table`, the
+ *    and how its panel names the seats (`#lib/game/lobby/offline-table.js`, the
  *    boot's shared half since step OT3); what is here is stratagems' stake
  *    and its board.
  *
  * THE WORLD'S BOARD IS INDEXED IN THIS TAB, by its own worker and into a
- * database of its own kept across reloads (`$lib/indexer/worker-choice`, P8). Its
+ * database of its own kept across reloads (`#lib/indexer/worker-choice.js`, P8). Its
  * index is deleted when a new world replaces it (see `forgetPreviousWorldIndex`).
  */
 
@@ -128,12 +128,12 @@ const BENEFICIARY_ADDRESS =
 
 /**
  * Where the id of the world in this browser is kept. EXPORTED because the lobby
- * forgets it to end a world (`$lib/offline-lobby`).
+ * forgets it to end a world (`#lib/offline-lobby.js`).
  */
 export const CHAIN_ID_STORAGE_KEY = 'offline-world:chain-id';
 /**
  * Where the address of the world's TABLE is kept, when the world is a table
- * (`$lib/game/lobby/offline-table`): the framework's key, written as soon as
+ * (`#lib/game/lobby/offline-table.js`): the framework's key, written as soon as
  * the table is created, checked against the chain on every boot after, and
  * forgotten with the world by the lobby, which reads it off this module. A
  * WIRE since step OT1.
@@ -145,14 +145,14 @@ const PLAY_MONEY = 10n ** 24n;
  * HOTSEAT: how many people at this device this world can play, each their own
  * account in the world's wallet. Every seat may be one (H2-2: how many is
  * chosen when the world is created; this is only the cap). Read by the
- * byte-identical lobby off this module (`$lib/offline-lobby`).
+ * byte-identical lobby off this module (`#lib/offline-lobby.js`).
  */
 export const LOCAL_HUMANS_AT_MOST = MOST_SEATS;
 
 /**
  * THE LEVELS A WORLD SEAT MAY PLAY AT, chosen per seat at the lobby (step A2):
  * `random` (today's derived turn, the default) and `greedy`
- * (`$lib/stratagems/strategy`). Read by the byte-identical lobby off this
+ * (`#lib/stratagems/strategy.js`). Read by the byte-identical lobby off this
  * module, as `LOCAL_HUMANS_AT_MOST` is.
  */
 export const AI_LEVELS = STRATAGEMS_LEVELS;
@@ -161,7 +161,7 @@ export const AI_LEVELS = STRATAGEMS_LEVELS;
  * Where a played seat's decided turn is kept, beside this world's other keys:
  * a storage that lost it has lost the chain id too, and so the world. A WIRE
  * from its first build (step A2), like the record it holds
- * (`$lib/game/core/strategy`).
+ * (`#lib/game/core/strategy.js`).
  */
 export const PLAYED_TURNS_STORAGE_KEY = 'offline-world:played-turns';
 
@@ -212,14 +212,14 @@ export type OfflineWorldStatus = OfflineBootStatus<{
 
 /**
  * THE WORLD'S OWN WALLET, announced at provisioning: the world switches its
- * accounts in hotseat (`$lib/game/offline`'s `createOfflineWallet`).
+ * accounts in hotseat (`#lib/game/offline/index.js`'s `createOfflineWallet`).
  */
 const wallet = createOfflineWallet();
 
 /**
  * APP-SCOPED AND LAZY: nothing happens at import time (the app prerenders), and
  * a world is STATE, so it outlives any route that shows it
- * (`$lib/offline-world`'s `createOfflineBoot`).
+ * (`#lib/offline-world.js`'s `createOfflineBoot`).
  */
 const boot = createOfflineBoot(
 	(booting, table: Table, at: TableAt | undefined) =>
@@ -240,7 +240,7 @@ export function startOfflineWorld(params: {
  * A TABLE IN THIS WORLD (step OT2): a game for the seats chosen, created by the
  * first person's account, every seat staked at it, started by the tab, ended
  * after `cycles` and settled by the tab. Read by the byte-identical lobby off
- * this module (`$lib/offline-lobby`): exporting it is what offers a table
+ * this module (`#lib/offline-lobby.js`): exporting it is what offers a table
  * offline, and a game with online tables must
  * (`test/offline-tables-boundary.test.ts`). The world's own `Stratagems` is
  * deployed beside it, and nobody is staked there.
@@ -256,7 +256,7 @@ export function startOfflineTable(
 
 /**
  * STRATAGEMS' WORLD, composed of the steps every commit-reveal game's world
- * takes (`$lib/game/offline`) around what is stratagems': its deployment, its
+ * takes (`#lib/game/offline/index.js`) around what is stratagems': its deployment, its
  * stake, its contract's name, its board at a table, the keys it funds, its
  * index and its table settled by the tab.
  */
@@ -292,7 +292,7 @@ async function buildOfflineWorld(
 		onStep: booting,
 	});
 	// THE INDEX OF A WORLD THE LOBBY FORGOT, deleted now that another starts
-	// (`$lib/game/offline/world-index`).
+	// (`#lib/game/offline/world-index.js`).
 	forgetPreviousWorldIndex({
 		prefix: INDEXER_PREFIX,
 		chainId: world.deployments.get().chain.id,
@@ -524,7 +524,7 @@ async function provisionOfflinePlayer(params: {
 
 /**
  * GIVE EVERY SEAT AT THE TABLE SOMETHING TO LOSE: stratagems' stake at each
- * seat of `$lib/game/offline`'s walk (`stakeEverySeat`). Exported because it
+ * seat of `#lib/game/offline/index.js`'s walk (`stakeEverySeat`). Exported because it
  * is the half of provisioning that runs in node, and the world test calls
  * exactly this (and counts the waited-for members off `getAttendance`).
  */

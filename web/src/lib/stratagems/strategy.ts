@@ -36,7 +36,7 @@
  * simulation. Nothing of the page.
  */
 import {bigIntIDToXY, xyToBigIntID} from 'stratagems-common';
-import type {AiLevel, SeededRandom, Strategy} from '$lib/game/core/strategy';
+import type {AiLevel, SeededRandom, Strategy} from '#lib/game/core/strategy.js';
 import type {Move} from './moves';
 import type {StoredCell} from './preview';
 

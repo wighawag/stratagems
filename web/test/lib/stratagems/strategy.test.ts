@@ -6,17 +6,17 @@
 import {describe, expect, it} from 'vitest';
 import {zeroAddress} from 'viem';
 import {Color, bigIntIDToXY, xyToBigIntID} from 'stratagems-common';
-import {seededRandom} from '$lib/game/core/strategy';
-import {valueAtEnd} from '$lib/stratagems/score';
-import type {BoardState} from '$lib/stratagems/board/indexed-board';
-import type {StoredCell} from '$lib/stratagems/preview';
+import {seededRandom} from '#lib/game/core/strategy.js';
+import {valueAtEnd} from '#lib/stratagems/score.js';
+import type {BoardState} from '#lib/stratagems/board/indexed-board.js';
+import type {StoredCell} from '#lib/stratagems/preview.js';
 import {
 	candidateCells,
 	createStratagemsStrategy,
 	netGemsOfMove,
 	positionsToRead,
 	type StoredBoard,
-} from '$lib/stratagems/strategy';
+} from '#lib/stratagems/strategy.js';
 import {
 	ALICE,
 	at,

@@ -1,13 +1,13 @@
 // No `.svelte.` infix, so this runs in the `server` project: node, no DOM.
 import {afterEach, describe, expect, it, vi} from 'vitest';
 import {get, writable, type Readable} from 'svelte/store';
-import type {CycleConfig} from '$lib/game/core/cycle';
-import type {OnchainStateStatus} from '$lib/game/core/seams';
-import {createIndexedState} from '$lib/indexer/indexed-state';
-import type {StateFollowerSpec, StateRead} from '$lib/indexer/follower';
+import type {CycleConfig} from '#lib/game/core/cycle.js';
+import type {OnchainStateStatus} from '#lib/game/core/seams.js';
+import {createIndexedState} from '#lib/indexer/indexed-state.js';
+import type {StateFollowerSpec, StateRead} from '#lib/indexer/follower.js';
 
 /**
- * THE GAME'S INDEXED STATE (`$lib/indexer/indexed-state.ts`), held to its
+ * THE GAME'S INDEXED STATE (`#lib/indexer/indexed-state.js`), held to its
  * seam with the indexer itself faked: what the tab does with a port, a
  * progress readable and the follower's reads, and when. The worker, its fold
  * and GraphQL are etherfold's (and `./follower.ts`'s, tested beside this), and

@@ -1,5 +1,5 @@
 import {describe, it, expect} from 'vitest';
-import {walletShortOfStake} from '$lib/stratagems/stake';
+import {walletShortOfStake} from '#lib/stratagems/stake.js';
 
 const GEM = 10n ** 18n;
 

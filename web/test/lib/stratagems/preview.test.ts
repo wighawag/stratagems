@@ -1,16 +1,16 @@
 import {describe, expect, it} from 'vitest';
 import {get, writable} from 'svelte/store';
 import {Color} from 'stratagems-common';
-import type {OnchainStateValue} from '$lib/game/core/seams';
-import type {BoardState} from '$lib/stratagems/board/indexed-board';
+import type {OnchainStateValue} from '#lib/game/core/seams.js';
+import type {BoardState} from '#lib/stratagems/board/indexed-board.js';
 import {
 	createMovesPreview,
 	touchedBy,
 	withPreview,
 	type SimulateMoves,
 	type StoredCell,
-} from '$lib/stratagems/preview';
-import {mergeBoardView, type LocalPlan} from '$lib/stratagems/view';
+} from '#lib/stratagems/preview.js';
+import {mergeBoardView, type LocalPlan} from '#lib/stratagems/view.js';
 import {resolveMoves} from './simulation';
 import {ALICE, BOB, MAX_LIFE, at, boardAfter} from './board';
 

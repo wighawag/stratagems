@@ -1,6 +1,6 @@
 import {describe, expect, it} from 'vitest';
-import {mintChainId} from '$lib/embedded/chain-id';
-import {boardWorker} from '$lib/stratagems/board/indexed-board';
+import {mintChainId} from '#lib/embedded/chain-id.js';
+import {boardWorker} from '#lib/stratagems/board/indexed-board.js';
 
 /**
  * WHICH WORKER FOLDS STRATAGEMS' BOARD. jolly-roger's `worker-choice.ts`

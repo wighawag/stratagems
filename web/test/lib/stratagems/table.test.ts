@@ -3,7 +3,7 @@
  * work/plans/join-template-commit-reveal.md, PL2-1 and PL2-5).
  */
 import {describe, expect, it} from 'vitest';
-import type {TypedDeployments} from '$lib/deployments-store';
+import type {TypedDeployments} from '#lib/deployments-store.js';
 import {indexingSource} from 'stratagems-indexer';
 import {
 	decodeStratagemsOptions,
@@ -14,10 +14,10 @@ import {
 	stratagemsLobby,
 	tableBoardOf,
 	tableStakeOf,
-} from '$lib/stratagems/table';
-import {createStakeAcquisition} from '$lib/stratagems/stake';
-import {resolveStratagemsConfig} from '$lib/stratagems/game-config';
-import generated from '$lib/deployments';
+} from '#lib/stratagems/table.js';
+import {createStakeAcquisition} from '#lib/stratagems/stake.js';
+import {resolveStratagemsConfig} from '#lib/stratagems/game-config.js';
+import generated from '#lib/deployments';
 
 const deployments = generated as unknown as TypedDeployments;
 const TABLE = '0x00000000000000000000000000000000000ab1e5' as const;

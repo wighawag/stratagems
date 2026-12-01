@@ -11,7 +11,7 @@ import {
 	settleOnceEnded,
 	type TableEnd,
 	type TableEndState,
-} from '$lib/stratagems/table-end';
+} from '#lib/stratagems/table-end.js';
 import {ALICE, BOB} from './board';
 
 const lower = (a: string) => a.toLowerCase() as `0x${string}`;

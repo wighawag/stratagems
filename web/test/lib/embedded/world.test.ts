@@ -1,7 +1,7 @@
 import {describe, it, expect, afterEach} from 'vitest';
-import {createContext} from '$lib/context/index';
-import {createEmbeddedWorld, type EmbeddedWorld} from '$lib/embedded';
-import buildTimeDeployments from '$lib/deployments';
+import {createContext} from '#lib/context/index.js';
+import {createEmbeddedWorld, type EmbeddedWorld} from '#lib/embedded/index.js';
+import buildTimeDeployments from '#lib/deployments';
 import {config, extensions} from 'stratagems-contracts/rocketh/config.js';
 import {
 	OFFLINE_DEPLOYMENT,
@@ -10,29 +10,29 @@ import {
 	stakeForEveryoneInTheWorld,
 	stakeForOfflinePlayer,
 	tableBoardAt,
-} from '$lib/offline';
+} from '#lib/offline.js';
 import {
 	MOST_SEATS,
 	SEATS_BY_DEFAULT,
 	seatsPlayedByTheWorld,
 	tableOf,
-} from '$lib/game/lobby/seats';
-import {resolveStratagemsConfig} from '$lib/stratagems/game-config';
+} from '#lib/game/lobby/seats.js';
+import {resolveStratagemsConfig} from '#lib/stratagems/game-config.js';
 import {createPublicClient, createWalletClient, custom} from 'viem';
 import {privateKeyToAccount} from 'viem/accounts';
-import {lobby as gameLobby} from '$lib/context/index';
-import {TABLE_SEATS} from '$lib/game/lobby/lobby';
+import {lobby as gameLobby} from '#lib/context/index.js';
+import {TABLE_SEATS} from '#lib/game/lobby/lobby.js';
 import {
 	openOfflineTable,
 	startOfflineTableOnce,
 	type OfflineTableCreator,
-} from '$lib/game/lobby/offline-table';
-import {readRoster} from '$lib/game/lobby/table';
+} from '#lib/game/lobby/offline-table.js';
+import {readRoster} from '#lib/game/lobby/table.js';
 import {
 	encodeStratagemsOptions,
 	DEFAULT_TABLE_GAP_PERCENT,
 	DEFAULT_TABLE_STAKE_GEMS,
-} from '$lib/stratagems/table';
+} from '#lib/stratagems/table.js';
 
 // No `.svelte.` infix, so this runs in the `server` project: node, no DOM, and
 // webevm's core runs there, so a WHOLE WORLD (a chain, stratagems' real deploy,
@@ -44,14 +44,14 @@ import {
 // every gas figure untouched, every seat at the table staked and waited for
 // (counted off `getAttendance`, not the table), and a restore that does not
 // restake. The context half is the template's: the world's chain id differs
-// from the generated `$lib/deployments`', so a context that fell back to the
+// from the generated `#lib/deployments`', so a context that fell back to the
 // build-time chain fails every assertion.
 
 const CHAIN_ID = 9007199254740123;
 const DEPLOYER_ADDRESS = '0xf39Fd6e51aad88F6F4ce6aB8827279cffFb92266';
 const BENEFICIARY_ADDRESS = '0x70997970C51812dc3A010C7d01b50e0d17dc79C8';
 // The human: neither payer, nor any seat the world plays (those are hardhat's
-// development accounts from the third on, `$lib/game/lobby/seats`), as the
+// development accounts from the third on, `#lib/game/lobby/seats.js`), as the
 // world's generated wallet is not.
 const HUMAN = '0x00000000000000000000000000000000000a11ce' as const;
 /** A second person at this device (hotseat), as the wallet's second account. */

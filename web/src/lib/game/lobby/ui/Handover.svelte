@@ -3,13 +3,13 @@
 	changes hands, rendered by the offline route IN PLACE of the game, so the
 	previous person's components and their state are not mounted under it.
 
-	Renders `$lib/game/lobby/hotseat`'s state and decides nothing: whose turn it
+	Renders `#lib/game/lobby/hotseat.js`'s state and decides nothing: whose turn it
 	is comes from the chain, and the one press is the store's `begin`.
 -->
 <script lang="ts">
-	import {Button} from '$lib/shadcn/ui/button';
-	import {Spinner} from '$lib/shadcn/ui/spinner';
-	import type {HotseatState} from '$lib/game/lobby/hotseat';
+	import {Button} from '#lib/shadcn/ui/button/index.js';
+	import {Spinner} from '#lib/shadcn/ui/spinner/index.js';
+	import type {HotseatState} from '#lib/game/lobby/hotseat.js';
 
 	interface Props {
 		current: HotseatState;

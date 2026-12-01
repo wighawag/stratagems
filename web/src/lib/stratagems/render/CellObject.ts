@@ -7,7 +7,7 @@
  *
  * Rebuilt on every change of its cell or of the zoom class: a cell has a
  * handful of sprites, and only changed cells are touched (the template's
- * stateful style, `$lib/game/render/stateful.ts`).
+ * stateful style, `#lib/game/render/stateful.js`).
  */
 import {Container, Graphics, Sprite, type Texture} from 'pixi.js';
 import type {CellView} from '../view';

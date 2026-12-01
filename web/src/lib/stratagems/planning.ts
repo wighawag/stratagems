@@ -28,9 +28,9 @@ import {
 	cellAtCycle,
 	type ContractCell,
 } from 'stratagems-common';
-import type {SubmissionState, SubmissionStore} from '$lib/game/core/submission';
-import type {OnchainStateStore, OnchainStateValue} from '$lib/game/core/seams';
-import type {GameIdentity} from '$lib/game/identity';
+import type {SubmissionState, SubmissionStore} from '#lib/game/core/submission.js';
+import type {OnchainStateStore, OnchainStateValue} from '#lib/game/core/seams.js';
+import type {GameIdentity} from '#lib/game/identity.js';
 import type {BoardState} from './board/indexed-board';
 import type {Move} from './moves';
 import {MAX_MOVES_PER_TURN} from './game-config';

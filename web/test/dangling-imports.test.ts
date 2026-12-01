@@ -63,7 +63,7 @@ describe('every import names a path that exists', () => {
 			// fixture is about the SHAPE rather than about whose game is whose.
 			writeFileSync(
 				join(root, 'web/src/arrived.ts'),
-				"import {x} from '$lib/a-game-this-repo-replaced/commit-reveal';\nexport const b = x;\n",
+				"import {x} from '#lib/a-game-this-repo-replaced/commit-reveal';\nexport const b = x;\n",
 			);
 			// The 2026-09-09 shape: a DYNAMIC import of something the merge deleted,
 			// beside a static one that is fine, so this also asserts it does not
@@ -71,13 +71,13 @@ describe('every import names a path that exists', () => {
 			writeFileSync(
 				join(root, 'web/src/stranded.ts'),
 				"import {a} from './thing/here';\n" +
-					"export const load = () => import('$lib/game/render/pixi/PixiCanvas.svelte');\n" +
+					"export const load = () => import('#lib/game/render/pixi/PixiCanvas.svelte');\n" +
 					'export const c = a;\n',
 			);
 			const dangling = findDanglingImports({root});
 			expect(dangling.map((d) => d.specifier)).toEqual([
-				'$lib/a-game-this-repo-replaced/commit-reveal',
-				'$lib/game/render/pixi/PixiCanvas.svelte',
+				'#lib/a-game-this-repo-replaced/commit-reveal',
+				'#lib/game/render/pixi/PixiCanvas.svelte',
 			]);
 		} finally {
 			rmSync(root, {recursive: true, force: true});

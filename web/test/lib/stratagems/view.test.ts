@@ -1,5 +1,5 @@
 import {describe, it, expect} from 'vitest';
-import {mergeBoardView, type CellView} from '$lib/stratagems/view';
+import {mergeBoardView, type CellView} from '#lib/stratagems/view.js';
 import {
 	ALICE,
 	BOB,

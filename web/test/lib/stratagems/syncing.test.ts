@@ -1,6 +1,6 @@
 import {describe, expect, it} from 'vitest';
 import type {HostProgress} from '@etherfold/browser';
-import {describeSyncing} from '$lib/stratagems/syncing';
+import {describeSyncing} from '#lib/stratagems/syncing.js';
 
 const progress = (fields: Partial<HostProgress>) =>
 	({
@@ -53,7 +53,7 @@ describe('the syncing indicator', () => {
 
 describe('the word over the board while it loads', () => {
 	it("says the indexer's word until the board is loaded, then nothing", async () => {
-		const {boardLoadingWord} = await import('$lib/stratagems/syncing');
+		const {boardLoadingWord} = await import('#lib/stratagems/syncing.js');
 		expect(
 			boardLoadingWord({
 				loaded: false,
@@ -71,7 +71,7 @@ describe('the word over the board while it loads', () => {
 	});
 
 	it('says the board is loading when the indexer has nothing to say yet', async () => {
-		const {boardLoadingWord} = await import('$lib/stratagems/syncing');
+		const {boardLoadingWord} = await import('#lib/stratagems/syncing.js');
 		expect(boardLoadingWord({loaded: false, syncing: undefined})).toEqual({
 			label: 'Loading the board...',
 			failed: false,
@@ -79,7 +79,7 @@ describe('the word over the board while it loads', () => {
 	});
 
 	it('keeps a failure red', async () => {
-		const {boardLoadingWord} = await import('$lib/stratagems/syncing');
+		const {boardLoadingWord} = await import('#lib/stratagems/syncing.js');
 		expect(
 			boardLoadingWord({
 				loaded: false,

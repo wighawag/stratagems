@@ -1,7 +1,7 @@
-import {chromeBar} from '$lib/core/ui/chrome';
-import type {SurfaceChrome} from '$lib/ui/chrome';
-import OfflineWorldNavbar from '$lib/ui/offline-world/OfflineWorldNavbar.svelte';
-import OfflineWorldBar from '$lib/ui/offline-world/OfflineWorldBar.svelte';
+import {chromeBar} from '#lib/core/ui/chrome.js';
+import type {SurfaceChrome} from '#lib/ui/chrome.js';
+import OfflineWorldNavbar from '#lib/ui/offline-world/OfflineWorldNavbar.svelte';
+import OfflineWorldBar from '#lib/ui/offline-world/OfflineWorldBar.svelte';
 
 /**
  * THE OFFLINE WORLD'S CHROME: what goes above a page this world OWNS.
@@ -10,7 +10,7 @@ import OfflineWorldBar from '$lib/ui/offline-world/OfflineWorldBar.svelte';
  *
  * The mechanism is jolly-roger's and the test it turns on is not "embedded versus
  * full screen", it is whether the chrome's CLAIMS REMAIN TRUE of the surface the
- * player is looking at (`$lib/ui/chrome`, and ADR-0009 there). This surface is
+ * player is looking at (`#lib/ui/chrome.js`, and ADR-0009 there). This surface is
  * the case where they are false. The world generated its own wallet, so the
  * account the app's navbar would show is not the player's; there is nothing to
  * connect to, so "connected" reports a state with one possible value; and the

@@ -1,6 +1,6 @@
 import {describe, it, expect} from 'vitest';
-import {describeFocus} from '$lib/stratagems/hud/focus-card';
-import type {BoardView, CellView} from '$lib/stratagems/view';
+import {describeFocus} from '#lib/stratagems/hud/focus-card.js';
+import type {BoardView, CellView} from '#lib/stratagems/view.js';
 import {EVIL_OWNER_ADDRESS, xyToBigIntID} from 'stratagems-common';
 
 const MAX = 7;

@@ -8,8 +8,8 @@
  */
 import {describe, expect, it} from 'vitest';
 import {stratagemsProcessor} from 'stratagems-indexer';
-import {stampedCycleNumber} from '$lib/indexer/cycle-stamp';
-import type {CycleConfig} from '$lib/game/core/cycle';
+import {stampedCycleNumber} from '#lib/indexer/cycle-stamp.js';
+import type {CycleConfig} from '#lib/game/core/cycle.js';
 
 type Row = {cycleNumber: number; anchoredAt: number};
 

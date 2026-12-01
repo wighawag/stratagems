@@ -1,6 +1,6 @@
 /**
  * STRATAGEMS' TABLES: where its factory is, and what a table's deployment
- * record is (`$lib/game/lobby/table`'s `TableLobby`, exported as `lobby` by
+ * record is (`#lib/game/lobby/table.js`'s `TableLobby`, exported as `lobby` by
  * `./game.ts`). Step L2 of work/plans/join-template-commit-reveal.md, PL2-5.
  *
  * A table is the world's record with `Stratagems` at the table's address: the
@@ -20,14 +20,14 @@
  * AND WHERE ITS HISTORY STARTS (step T2): both contracts the indexer folds
  * (`Stratagems` and `GemsGenerator`, here `NoRewards`) start at the block the
  * table was created in, which the page resolved before composing it
- * (`$lib/context`'s table gate). Etherfold starts at the source's EARLIEST
+ * (`#lib/context/index.js`'s table gate). Etherfold starts at the source's EARLIEST
  * `startBlock`, so leaving `NoRewards` at its own deployment would fold every
  * block since anyway.
  *
  * Everything else (the tokens, the distributor) is the world's.
  */
-import type {TypedDeployments} from '$lib/deployments-store';
-import type {TableLobby, TableOptions} from '$lib/game/lobby/table';
+import type {TypedDeployments} from '#lib/deployments-store.js';
+import type {TableLobby, TableOptions} from '#lib/game/lobby/table.js';
 
 type Contract = {
 	address: `0x${string}`;

@@ -1,8 +1,8 @@
 import {describe, it, expect, vi} from 'vitest';
 import {render} from 'vitest-browser-svelte';
-import OfflineWorldFailed from '$lib/ui/offline-world/OfflineWorldFailed.svelte';
-import OfflineWorldNavbar from '$lib/ui/offline-world/OfflineWorldNavbar.svelte';
-import {offlineWorldExits} from '$lib/offline-exits';
+import OfflineWorldFailed from '#lib/ui/offline-world/OfflineWorldFailed.svelte';
+import OfflineWorldNavbar from '#lib/ui/offline-world/OfflineWorldNavbar.svelte';
+import {offlineWorldExits} from '#lib/offline-exits.js';
 
 /**
  * A FAILED OFFLINE BOOT OFFERS A WAY OUT, rendered in a real browser.
@@ -15,17 +15,17 @@ import {offlineWorldExits} from '$lib/offline-exits';
  */
 const mocks = vi.hoisted(() => ({left: 0}));
 
-// The navbar's Home link only needs a path; the real `$lib` composes the app.
-vi.mock('$lib', () => ({route: (path: string) => path}));
+// The navbar's Home link only needs a path; the real `#lib` composes the app.
+vi.mock('#lib', () => ({route: (path: string) => path}));
 
-vi.mock('$lib/offline', async () => {
+vi.mock('#lib/offline.js', async () => {
 	const {readable} = await import('svelte/store');
 	return {
 		offlineWorld: readable({step: 'Failed', error: 'could not deploy'}),
 	};
 });
 
-vi.mock('$lib/offline-lobby', async () => {
+vi.mock('#lib/offline-lobby.js', async () => {
 	const {readable} = await import('svelte/store');
 	return {
 		offlineLobby: {

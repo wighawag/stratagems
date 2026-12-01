@@ -11,21 +11,21 @@ import {stakeWords, walletShortOfStake} from '../stake';
 
 /** The stake's words, which are the game's (`../stake.ts`). */
 export type StakeWords = ReturnType<typeof stakeWords>;
-import type {Context} from '$lib/context/types';
-import type {SubmissionState} from '$lib/game/core/submission';
+import type {Context} from '#lib/context/types.js';
+import type {SubmissionState} from '#lib/game/core/submission.js';
 
-import {opensAWallet, type AcquisitionState} from '$lib/game/acquire';
+import {opensAWallet, type AcquisitionState} from '#lib/game/acquire/index.js';
 import type {Move} from '../moves';
-import type {ReserveState} from '$lib/game/core/commit-reveal/reserve';
+import type {ReserveState} from '#lib/game/core/commit-reveal/reserve.js';
 import {
 	blocksCommitting,
 	type MissedRevealState,
-} from '$lib/game/core/commit-reveal/missed-reveal';
-import type {RecoveryState} from '$lib/game/core/recovery';
-import {SignerOutOfFundsError} from '$lib/game/core/commit-reveal/errors';
+} from '#lib/game/core/commit-reveal/missed-reveal.js';
+import type {RecoveryState} from '#lib/game/core/recovery.js';
+import {SignerOutOfFundsError} from '#lib/game/core/commit-reveal/errors.js';
 import type {SetupNeeded} from '../context';
-import type {CyclePhase} from '$lib/game/core/cycle-phase';
-import type {ScheduledReveal} from '$lib/fuzd';
+import type {CyclePhase} from '#lib/game/core/cycle-phase.js';
+import type {ScheduledReveal} from '#lib/fuzd/index.js';
 
 export type HudModel = {
 	phaseLabel: string;
@@ -468,7 +468,7 @@ export function describeRecovery(
  *
  * The reference game's own (`placement/ui/hud.ts` on template-commit-reveal
  * `with/fuzd`), word for word: it lives in that game's HUD rather than in
- * `$lib/fuzd`, and stratagems omits that game, so it is written here again.
+ * `#lib/fuzd/index.js`, and stratagems omits that game, so it is written here again.
  */
 export function describeRevealSchedule(
 	reveal: ScheduledReveal | undefined,

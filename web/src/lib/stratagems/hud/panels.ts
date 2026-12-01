@@ -7,7 +7,7 @@
  */
 import {formatUnits} from 'viem';
 import {bigIntIDToXY, EVIL_OWNER_ADDRESS} from 'stratagems-common';
-import type {ViewStateValue} from '$lib/game/core/seams';
+import type {ViewStateValue} from '#lib/game/core/seams.js';
 import type {SelectedCell} from '../planning';
 import type {BoardView} from '../view';
 import type {WinningsState} from '../winnings';

@@ -1,8 +1,8 @@
 /**
- * AN OFFLINE WORLD OF A COMMIT-REVEAL GAME, as steps a game's `$lib/offline`
+ * AN OFFLINE WORLD OF A COMMIT-REVEAL GAME, as steps a game's `#lib/offline.js`
  * composes (K2-5, jolly-roger's plan `template-tree-features.md`).
  *
- * jolly-roger's `$lib/offline-world` opens the world, keeps its boot and
+ * jolly-roger's `#lib/offline-world.js` opens the world, keeps its boot and
  * connects its wallet: what every app's world does. This is what every
  * commit-reveal game's world does on top of it, and what each one had copied
  * into its `offline.ts`: the world's wallet and gas, the walk of the table that

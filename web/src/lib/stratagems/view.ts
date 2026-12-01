@@ -18,7 +18,7 @@ import {
 	effectiveDelta,
 	type ContractCell,
 } from 'stratagems-common';
-import type {ViewMerge} from '$lib/view';
+import type {ViewMerge} from '#lib/view/index.js';
 import type {BoardState} from './board/indexed-board';
 import type {Move} from './moves';
 import type {MovesPreview} from './preview';

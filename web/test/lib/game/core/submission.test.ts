@@ -5,21 +5,21 @@ import {
 	type PersistedSubmission,
 	type SubmissionState,
 	type SubmissionStorage,
-} from '$lib/game/core/submission';
+} from '#lib/game/core/submission.js';
 import {
 	calculateCycleInfo,
 	type CycleConfig,
 	type CycleInfo,
 	type CycleInfoStore,
-} from '$lib/game/core/cycle';
+} from '#lib/game/core/cycle.js';
 import type {
 	CommitmentStatus,
 	CommitOutcome,
 	CommitRevealAdapter,
 	RevealOutcome,
 	RevealScheduler,
-} from '$lib/game/core/seams';
-import type {LiveCommitment} from '$lib/game/core/recovery';
+} from '#lib/game/core/seams.js';
+import type {LiveCommitment} from '#lib/game/core/recovery.js';
 
 const config: CycleConfig = {
 	commitPhaseDuration: 40,

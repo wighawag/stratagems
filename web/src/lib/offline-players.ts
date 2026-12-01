@@ -1,35 +1,35 @@
 import {encodePacked, keccak256, parseAbi} from 'viem';
 import {xyToBigIntID} from 'stratagems-common';
-import type {DeploymentsStore} from '$lib/deployments-store';
-import type {EIP1193ProviderLike} from '$lib/embedded';
+import type {DeploymentsStore} from '#lib/deployments-store.js';
+import type {EIP1193ProviderLike} from '#lib/embedded/index.js';
 import {
 	createPlayedKeys,
 	createSerialisedLoop,
 	type SerialisedLoop,
-} from '$lib/game/core/played';
-import {playedSeatSecret} from '$lib/game/core/secret';
+} from '#lib/game/core/played.js';
+import {playedSeatSecret} from '#lib/game/core/secret.js';
 import {
 	decidePlayedTurn,
 	RANDOM_LEVEL,
 	seededRandom,
 	type PlayedTurnStore,
 	type Strategy,
-} from '$lib/game/core/strategy';
-import {createCycleReader} from '$lib/game/core/commit-reveal/cycle';
+} from '#lib/game/core/strategy.js';
+import {createCycleReader} from '#lib/game/core/commit-reveal/cycle.js';
 import {
 	buildCommitmentChain,
 	chunkDueNext,
-} from '$lib/game/core/commit-reveal/chain';
+} from '#lib/game/core/commit-reveal/chain.js';
 import {
 	bondFor,
 	costOfMoves,
 	type StratagemsConfig,
-} from '$lib/stratagems/game-config';
-import {MOVE_ENCODING, type Move} from '$lib/stratagems/moves';
-import {defaultColorOf} from '$lib/stratagems/faction';
-import {testGemsDistributor} from '$lib/stratagems/test-gems';
-import {PLAYED_TURN_SPREAD, type BoardBounds} from '$lib/stratagems/strategy';
-import {LOBBY_ABI} from '$lib/game/lobby/table';
+} from '#lib/stratagems/game-config.js';
+import {MOVE_ENCODING, type Move} from '#lib/stratagems/moves.js';
+import {defaultColorOf} from '#lib/stratagems/faction.js';
+import {testGemsDistributor} from '#lib/stratagems/test-gems.js';
+import {PLAYED_TURN_SPREAD, type BoardBounds} from '#lib/stratagems/strategy.js';
+import {LOBBY_ABI} from '#lib/game/lobby/table.js';
 
 /**
  * THE OTHER PLAYERS IN STRATAGEMS' OFFLINE WORLD, because a commit-reveal game
@@ -44,7 +44,7 @@ import {LOBBY_ABI} from '$lib/game/lobby/table';
  * memory (the secret and the turn are DERIVED from chain, game, identity and
  * cycle, so a reload reconstructs them and a commitment is never stranded). All
  * of that holds here unchanged, and the machinery is the framework's
- * (`$lib/game/core/played`, `$lib/game/core/secret`).
+ * (`#lib/game/core/played.js`, `#lib/game/core/secret.js`).
  *
  * WHAT IS STRATAGEMS' HERE, and differs from the template's:
  *
@@ -64,7 +64,7 @@ import {LOBBY_ABI} from '$lib/game/lobby/table';
  *   cycle moving.
  *
  * - A SEAT AT ANOTHER LEVEL (step A2: `greedy`) asks stratagems' strategy
- *   (`$lib/stratagems/strategy`, through `$lib/game/core/strategy`) once per
+ *   (`#lib/stratagems/strategy.js`, through `#lib/game/core/strategy.js`) once per
  *   cycle, in the commit phase, and STORES the turn before it commits it (A1-4):
  *   a turn that read the board cannot be derived again once the board moved.
  *   The derived turn stays a candidate beside the stored one, so a lost record

@@ -1,6 +1,6 @@
 /**
  * STRATAGEMS' BOARD, as the framework's state seam (`OnchainStateStore`): its
- * etherfold processor, hosted by the framework (`$lib/indexer`, `with/indexer`),
+ * etherfold processor, hosted by the framework (`#lib/indexer/index.js`, `with/indexer`),
  * not the template's poller.
  *
  * What is stratagems' here is the answer to each of `createIndexedState`'s
@@ -41,9 +41,9 @@ import {
 	type IndexedStateStore,
 	type IndexerWorker,
 	type StateFollowerSpec,
-} from '$lib/indexer';
-import {isEmbeddedChainId} from '$lib/embedded/chain-id';
-import type {CycleConfig} from '$lib/game/core/cycle';
+} from '#lib/indexer/index.js';
+import {isEmbeddedChainId} from '#lib/embedded/chain-id.js';
+import type {CycleConfig} from '#lib/game/core/cycle.js';
 import {INDEXER_PREFIX} from './prefix';
 
 /** The indexed state, as of one block, and the cycle the chain was in then. */
@@ -110,7 +110,7 @@ export function createIndexedBoard(params: {
 	snapshotURI?: string;
 	/** Whether to look for a published snapshot at all (not at a table). Default true. */
 	publish?: boolean;
-	/** A path of the app as served (`$lib/kit/paths`' `url`). */
+	/** A path of the app as served (`#lib/kit/paths.js`' `url`). */
 	appPath: (path: string) => string;
 	/**
 	 * Start only while this is truthy: the app's `chainFetchGate`, which the
@@ -151,7 +151,7 @@ export function createIndexedBoard(params: {
 		follower: boardFollower,
 		player: params.player,
 		gate: params.gate,
-		// The stamp's anchor (`$lib/indexer`'s `CycleAnchor`): the cycle the last
+		// The stamp's anchor (`#lib/indexer/index.js`'s `CycleAnchor`): the cycle the last
 		// re-anchoring push opened and when, which a table
 		// (`TimedWithEarlyAdvance`) counts whole cycles from and an offline
 		// world (Manual) reads as the cycle; the world (Timed) never has one.

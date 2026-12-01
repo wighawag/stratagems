@@ -1,12 +1,12 @@
 import {describe, expect, it} from 'vitest';
 import {get, writable} from 'svelte/store';
 import {Color} from 'stratagems-common';
-import type {GameIdentity} from '$lib/game/identity';
+import type {GameIdentity} from '#lib/game/identity.js';
 import {
 	createLeaderboard,
 	leaderboardOf,
 	pointsLabel,
-} from '$lib/stratagems/leaderboard';
+} from '#lib/stratagems/leaderboard.js';
 import {
 	ALICE,
 	BOB,

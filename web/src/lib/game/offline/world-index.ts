@@ -1,4 +1,4 @@
-import {deleteWorldIndex} from '$lib/indexer';
+import {deleteWorldIndex} from '#lib/indexer/index.js';
 
 /**
  * Which world's index this browser holds, so that the index of a world the
@@ -24,7 +24,7 @@ export function forgetPreviousWorldIndex(params: {
 	chainId: number;
 	/** Defaults to `localStorage`. */
 	storage?: Pick<Storage, 'getItem' | 'setItem'>;
-	/** Defaults to `$lib/indexer`'s `deleteWorldIndex` (tests replace it). */
+	/** Defaults to `#lib/indexer/index.js`'s `deleteWorldIndex` (tests replace it). */
 	deleteIndex?: (prefix: string, chainId: number) => Promise<void>;
 }): void {
 	const storage = params.storage ?? localStorage;

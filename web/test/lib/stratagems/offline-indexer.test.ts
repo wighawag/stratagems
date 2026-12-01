@@ -48,8 +48,8 @@ import {
 	createEmbeddedWorld,
 	expectedContractNames,
 	type EmbeddedWorld,
-} from '$lib/embedded';
-import {createBytecodeSandbox} from '$lib/game/simulation';
+} from '#lib/embedded/index.js';
+import {createBytecodeSandbox} from '#lib/game/simulation/index.js';
 import {createNode} from 'webevm';
 
 // hardhat's well-known development keys: deployer, tokensBeneficiary, a player
@@ -257,7 +257,7 @@ describe('the offline world, folded by etherfold', () => {
 		expect(data.owners[position]?.toLowerCase()).toBe(player.toLowerCase());
 		expect(data.cells[position]?.color).toBe(1);
 		// P7: the cycle the last re-anchoring push opened, which a manual board is
-		// stamped with (`$lib/indexer/cycle-stamp`): two pushes from the first
+		// stamped with (`#lib/indexer/cycle-stamp.js`): two pushes from the first
 		// cycle, 2, of which only the second opens a commit phase (PL2-6)
 		expect(data.advancedCycle?.cycleNumber).toBe(3);
 		expect(typeof data.advancedCycle?.anchoredAt).toBe('number');

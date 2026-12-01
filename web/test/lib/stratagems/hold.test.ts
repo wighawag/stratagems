@@ -1,10 +1,10 @@
 import {describe, it, expect} from 'vitest';
 import {get, writable} from 'svelte/store';
-import type {SubmissionState} from '$lib/game/core/submission';
-import {holdPlanUntilBoardReleases} from '$lib/stratagems/hold';
-import type {Move} from '$lib/stratagems/moves';
-import type {LocalPlan} from '$lib/stratagems/view';
-import type {MovesPreview} from '$lib/stratagems/preview';
+import type {SubmissionState} from '#lib/game/core/submission.js';
+import {holdPlanUntilBoardReleases} from '#lib/stratagems/hold.js';
+import type {Move} from '#lib/stratagems/moves.js';
+import type {LocalPlan} from '#lib/stratagems/view.js';
+import type {MovesPreview} from '#lib/stratagems/preview.js';
 
 const PLAYER = '0x00000000000000000000000000000000000a11ce' as const;
 const MOVES: Move[] = [{position: 7n, color: 2}];

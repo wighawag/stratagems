@@ -3,8 +3,8 @@
 
 	THE ROUTE IS THE CHOOSING AND NOTHING ELSE. Booting a chain, running this
 	game's own deploy scripts on it, declaring the manual cycle policy and
-	handing the player their stake all live in `$lib/offline`, which is in turn
-	composition over `$lib/embedded`. Nothing world-building belongs in a route:
+	handing the player their stake all live in `#lib/offline.js`, which is in turn
+	composition over `#lib/embedded/index.js`. Nothing world-building belongs in a route:
 	a descendant of this template deletes the routes it inherits, and would throw
 	it away.
 
@@ -17,20 +17,20 @@
 	THE LOBBY IS THE SAME STORY ONE STEP EARLIER. How many seats are at the
 	table is a decision, and it has to be taken before the world boots, because
 	what enrols a player is being given this game's stake while the world is
-	being built. All of that reasoning is `$lib/game/lobby`'s, wired to this world
-	by `$lib/offline-lobby`, and none of it is here: this file renders a number, a set of choices and two presses. It
+	being built. All of that reasoning is `#lib/game/lobby`'s, wired to this world
+	by `#lib/offline-lobby.js`, and none of it is here: this file renders a number, a set of choices and two presses. It
 	knows nothing about what a seat HOLDS, which is what keeps it one git object
 	across every branch of this template.
 
 	ARRIVING IS ASKED, RELOADING IS NOT. A visit to a browser that holds a game
 	is offered continuing it or a new one; `?continue` resumes it without asking,
 	and this route rewrites its URL to that, in place, once a table is settled.
-	The rule is `$lib/game/lobby/arrival`'s; this reads the URL and rewrites it.
+	The rule is `#lib/game/lobby/arrival.js`'s; this reads the URL and rewrites it.
 
 	AND SO IS THE CHROME, which is what `+page.ts` beside this file declares. The
 	strip that used to be the first element below carried this world's facts and an
 	apology for the navbar above it; both are now the CHROME of this surface
-	(`$lib/offline-chrome`), rendered by the layout in the slots the app's navbar
+	(`#lib/offline-chrome.js`), rendered by the layout in the slots the app's navbar
 	and bars occupy everywhere else. Two things follow, and the second is the point.
 	The apology is gone because it is no longer true: what is above this page is
 	this world's own bar, not the app's. And the board below is now the whole
@@ -42,32 +42,32 @@
 	import {onMount, untrack} from 'svelte';
 	import {replaceState} from '$app/navigation';
 	import {page} from '$app/state';
-	import {isContinueRequested, withContinue} from '$lib/game/lobby/arrival';
+	import {isContinueRequested, withContinue} from '#lib/game/lobby/arrival.js';
 	import DefaultHead from '../../lib/metadata/DefaultHead.svelte';
-	import Context from '$lib/context/Context.svelte';
-	import {Spinner} from '$lib/shadcn/ui/spinner';
-	import {offlineWorld} from '$lib/offline';
-	import {FEWEST_TABLE_CYCLES, MOST_TABLE_CYCLES} from '$lib/game/lobby/table';
-	import TableOptionFields from '$lib/game/lobby/ui/TableOptionFields.svelte';
+	import Context from '#lib/context/Context.svelte';
+	import {Spinner} from '#lib/shadcn/ui/spinner/index.js';
+	import {offlineWorld} from '#lib/offline.js';
+	import {FEWEST_TABLE_CYCLES, MOST_TABLE_CYCLES} from '#lib/game/lobby/table.js';
+	import TableOptionFields from '#lib/game/lobby/ui/TableOptionFields.svelte';
 	import {
 		THE_KEY_THIS_BROWSER_PLAYS_WITH,
 		offlineLobby,
 		offlineWorldClaim,
 		takeTheWorldOver,
-	} from '$lib/offline-lobby';
-	import {route} from '$lib';
-	import WorldInAnotherTab from '$lib/ui/embedded-chain/WorldInAnotherTab.svelte';
-	import {Button} from '$lib/shadcn/ui/button';
-	import InWorld from '$lib/context/InWorld.svelte';
+	} from '#lib/offline-lobby.js';
+	import {route} from '#lib';
+	import WorldInAnotherTab from '#lib/ui/embedded-chain/WorldInAnotherTab.svelte';
+	import {Button} from '#lib/shadcn/ui/button/index.js';
+	import InWorld from '#lib/context/InWorld.svelte';
 	import Play from '../play/+page.svelte';
-	import {hotseat} from '$lib/game/lobby/hotseat';
-	import Handover from '$lib/game/lobby/ui/Handover.svelte';
-	import OfflineWorldFailed from '$lib/ui/offline-world/OfflineWorldFailed.svelte';
-	import {offlineWorldExits, tryTheWorldAgain} from '$lib/offline-exits';
+	import {hotseat} from '#lib/game/lobby/hotseat.js';
+	import Handover from '#lib/game/lobby/ui/Handover.svelte';
+	import OfflineWorldFailed from '#lib/ui/offline-world/OfflineWorldFailed.svelte';
+	import {offlineWorldExits, tryTheWorldAgain} from '#lib/offline-exits.js';
 
 	// ARRIVING OR RELOADING, said by the URL: `?continue` resumes the world
 	// here, any other visit to a browser that holds one is offered the choice.
-	// The rule is `$lib/game/lobby/arrival`'s; this reads the URL and, once a
+	// The rule is `#lib/game/lobby/arrival.js`'s; this reads the URL and, once a
 	// table is settled (continued, or sat down at), rewrites it IN PLACE to ask
 	// to continue, so every reload after it resumes without asking.
 	onMount(() => {
@@ -118,8 +118,8 @@
 <!-- ONE TAB PER WORLD, AND IT IS DECIDED ABOVE THE WORLD. While another tab has
      this world, or while this tab is handing it to one, the world's branch must
      not render: unmounting it is what stops its context and its seats before the
-     world is let go of. The rule is `$lib/embedded/claim`'s and the lobby takes
-     the claim (`$lib/offline-lobby`); this renders the answer, in this game's
+     world is let go of. The rule is `#lib/embedded/claim.js`'s and the lobby takes
+     the claim (`#lib/offline-lobby.js`); this renders the answer, in this game's
      word: a player knows it as a world, where the component's default, "test
      chain", is a demo's (jolly-roger QA F8). -->
 {#if $offlineWorldClaim.step === 'Refused' || $offlineWorldClaim.step === 'Waiting' || $offlineWorldClaim.step === 'LettingGo'}
@@ -141,9 +141,9 @@
 	     the context provided here - which is why this surface supplies its own
 	     instead of asking the app's to describe a world it cannot reach. What goes
 	     up there, and why an account, a connection state and a credits figure are
-	     ABSENT rather than blank, is `$lib/offline-chrome`; the mechanism and the
+	     ABSENT rather than blank, is `#lib/offline-chrome.js`; the mechanism and the
 	     test that decides which case a surface is in are jolly-roger's
-	     `$lib/ui/chrome` and its ADR-0009.
+	     `#lib/ui/chrome.js` and its ADR-0009.
 
 	     NO CONNECTION FLOW, AND THAT IS THE POINT RATHER THAN AN OMISSION. A
 	     flow exists to relay a wallet's questions - which wallet, which account,
@@ -351,7 +351,7 @@
 	</div>
 {:else if $offlineWorld.step === 'Failed'}
 	<!-- A FAILED BOOT OFFERS THE WAYS OUT: trying the same world again, and
-	     leaving the table for a new one. Which of them is `$lib/offline-exits`'s
+	     leaving the table for a new one. Which of them is `#lib/offline-exits.js`'s
 	     decision; Home alone would only boot the same failing world again. -->
 	<OfflineWorldFailed
 		error={$offlineWorld.error}

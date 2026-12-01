@@ -4,8 +4,8 @@
  * GEMS IN THE RESERVE: a commitment bonds them, a missed reveal forfeits them
  * (one gem per committed move when the chunks are shown, the whole bond when
  * not), and each placement puts one on its cell. The reserve is the base's
- * (`$lib/game/core/commit-reveal/reserve`); the stake is acquired through the
- * template's rail (`$lib/game/acquire`) with `addToReserveAndFund`.
+ * (`#lib/game/core/commit-reveal/reserve.js`); the stake is acquired through the
+ * template's rail (`#lib/game/acquire/index.js`) with `addToReserveAndFund`.
  *
  * ONE TRANSACTION, as the template's: `addToReserveAndFund` moves the gems from
  * the paying wallet into the player's reserve AND forwards the stipend to the
@@ -25,9 +25,9 @@
  */
 import type {Abi} from 'viem';
 import {formatUnits, zeroAddress} from 'viem';
-import type {TypedDeployments} from '$lib/core/connection/types';
-import {acquisitionTotal, type Acquisition} from '$lib/game/acquire';
-import {onchainIdentity} from '$lib/game/identity';
+import type {TypedDeployments} from '#lib/core/connection/types.js';
+import {acquisitionTotal, type Acquisition} from '#lib/game/acquire/index.js';
+import {onchainIdentity} from '#lib/game/identity.js';
 import type {StratagemsConfig} from './game-config';
 
 /**

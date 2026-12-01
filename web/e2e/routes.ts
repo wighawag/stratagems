@@ -39,11 +39,11 @@ function labelAsPlayer(label: string): string {
  * contract (as /contracts lists it), one of that contract's view functions and
  * the write the contracts page's suites send. The values are a node's own: here
  * the greetings demo and its GreetingsRegistry. The app names the same page in
- * `MAIN_PAGE` of its `$app-specific` module; a node changes both.
+ * `MAIN_PAGE` of its `#app-specific` module; a node changes both.
  */
 export const MAIN_PAGE = {
 	// Here the main page is the game, at `/play/` (`MAIN_PAGE` of the game's
-	// `$app-specific` module), and the home page's link to it is "Online". It
+	// `#app-specific` module), and the home page's link to it is "Online". It
 	// renders a canvas and no heading, so there is no `heading`: this
 	// template's own `home.e2e.ts` looks for the canvas instead.
 	route: '/play/',

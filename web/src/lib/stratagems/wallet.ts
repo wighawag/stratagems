@@ -11,7 +11,7 @@
  */
 import {get} from 'svelte/store';
 import type {Abi} from 'viem';
-import type {CoreServices} from '$lib/context/core';
+import type {CoreServices} from '#lib/context/core.js';
 
 export type WalletDeps = Pick<
 	CoreServices,

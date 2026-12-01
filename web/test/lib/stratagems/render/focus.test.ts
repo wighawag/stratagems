@@ -1,7 +1,7 @@
 import {describe, it, expect} from 'vitest';
 import {get} from 'svelte/store';
-import {createFocus} from '$lib/stratagems/render/focus';
-import {HOVER_GRACE_MS} from '$lib/stratagems/render/look';
+import {createFocus} from '#lib/stratagems/render/focus.js';
+import {HOVER_GRACE_MS} from '#lib/stratagems/render/look.js';
 
 describe('the focus', () => {
 	it('follows the hovered gem, keeping it through a short gap', () => {

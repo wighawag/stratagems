@@ -1,17 +1,17 @@
 import {describe, expect, it, vi} from 'vitest';
 import {get, writable} from 'svelte/store';
 import type {AsyncStorage, WatchableStorage} from 'synqable';
-import {createAccountData} from '$lib/account/AccountData';
+import {createAccountData} from '#lib/account/AccountData.js';
 import {
 	SUBMISSION_FIELDS,
 	createAccountDataSubmissionStorage,
 	type SubmissionStorageFormat,
-} from '$lib/game/core/commit-reveal/storage';
-import {currentIdentityStorage} from '$lib/game/core/commit-reveal-game';
-import {createSubmission} from '$lib/game/core/submission';
-import {calculateCycleInfo, type CycleInfoStore} from '$lib/game/core/cycle';
-import type {LiveCommitment} from '$lib/game/core/recovery';
-import type {CommitRevealAdapter} from '$lib/game/core/seams';
+} from '#lib/game/core/commit-reveal/storage.js';
+import {currentIdentityStorage} from '#lib/game/core/commit-reveal-game.js';
+import {createSubmission} from '#lib/game/core/submission.js';
+import {calculateCycleInfo, type CycleInfoStore} from '#lib/game/core/cycle.js';
+import type {LiveCommitment} from '#lib/game/core/recovery.js';
+import type {CommitRevealAdapter} from '#lib/game/core/seams.js';
 import {
 	ALICE,
 	BOB,

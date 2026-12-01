@@ -8,13 +8,13 @@
  * submission, the delegation, the reveal service's slot, an indexer), so a
  * table is the app composed with a deployment record whose game is at the
  * table's address: `?game=<address>` on any page. Which record that is, is the
- * GAME's answer ({@link TableLobby}, exported as `lobby` by its `$app-specific`
+ * GAME's answer ({@link TableLobby}, exported as `lobby` by its `#app-specific`
  * module): the names of its lobby implementation and its factory are its own.
  *
  * THE ONE THING MORE IS WHERE IT STARTS. A record's `startBlock` is where a
  * reader of its history begins, and a table's is the block it was created in,
  * not its implementation's deployment: so the page RESOLVES the table before
- * composing its context ({@link resolveTable}, run by `$lib/context`'s gate),
+ * composing its context ({@link resolveTable}, run by `#lib/context/index.js`'s gate),
  * which also checks that the address is a clone of this game's own
  * implementation, since a stake there approves it.
  *
@@ -32,11 +32,11 @@
  */
 import {derived, get, writable, type Readable} from 'svelte/store';
 import {parseAbi, parseEventLogs, isAddress} from 'viem';
-import type {CoreServices} from '$lib/context/core';
-import type {TypedDeployments} from '$lib/deployments-store';
-import {sendMove} from '$lib/game/core/commit-reveal/send';
-import {InsufficientFundsError} from '$lib/core/transaction';
-import type {CycleConfig} from '$lib/game/core/cycle';
+import type {CoreServices} from '#lib/context/core.js';
+import type {TypedDeployments} from '#lib/deployments-store.js';
+import {sendMove} from '#lib/game/core/commit-reveal/send.js';
+import {InsufficientFundsError} from '#lib/core/transaction/index.js';
+import type {CycleConfig} from '#lib/game/core/cycle.js';
 import {tableAtRoster, type TableSeat} from './seats';
 
 /** The lobby's routes, as `ICommitRevealLobby` declares them. */
@@ -83,7 +83,7 @@ export function clampTableCycles(cycles: unknown): number {
 
 /**
  * A GAME'S TABLES: where its factory is, and the deployment record of one of
- * its tables. Exported as `lobby` by the game's `$app-specific` module; a game
+ * its tables. Exported as `lobby` by the game's `#app-specific` module; a game
  * with no tables exports nothing, and has none.
  */
 export type TableLobby = {
@@ -603,7 +603,7 @@ export function createTableStore(params: {
 	table: `0x${string}`;
 	/**
 	 * This browser's identity as the contract keys it, which is what a member
-	 * is (`$lib/game/identity`'s `onchainIdentity` of the game's active
+	 * is (`#lib/game/identity.js`'s `onchainIdentity` of the game's active
 	 * identity). The creator is an ACCOUNT, compared with `deps.account`.
 	 */
 	you: Readable<bigint | undefined>;

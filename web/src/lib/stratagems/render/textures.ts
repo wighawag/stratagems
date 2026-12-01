@@ -9,7 +9,7 @@
  * shrinking one.
  *
  * Smooth art: every texture is filtered linearly, overriding the pixi host's
- * `nearest` default (`$lib/game/render/pixi/assets.ts`), which is for pixel art.
+ * `nearest` default (`#lib/game/render/pixi/assets.js`), which is for pixel art.
  * NO FILTERS anywhere (P9-7): pixi's Canvas renderer, the fallback when WebGL
  * cannot start, skips them, so softness is baked into the textures here.
  */

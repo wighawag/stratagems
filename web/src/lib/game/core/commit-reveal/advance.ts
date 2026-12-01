@@ -2,7 +2,7 @@
  * The base's half of pushing the cycle on.
  *
  * The framework owns WHEN an advance is worth sending and what the conditions
- * are (`$lib/game/core/advance`); this file is the call: the base's
+ * are (`#lib/game/core/advance.js`); this file is the call: the base's
  * `getAttendance` read into the framework's shape, and `advanceCycle` sent the
  * way every other move is sent. Which contract is the game's, passed in.
  *
@@ -16,7 +16,7 @@
  * of.
  */
 import {get} from 'svelte/store';
-import type {CoreServices} from '$lib/context/core';
+import type {CoreServices} from '#lib/context/core.js';
 import type {Attendance} from '../advance';
 import type {CommitRevealContract} from './contract';
 import {sendMove, type MoveDeps} from './send';
