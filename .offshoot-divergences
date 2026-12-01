@@ -48,21 +48,20 @@ contracts/test/js/utils/index.ts                       the game's test harness: 
 contracts/tsconfig.json                                compiles js/ beside the two generated indexes (the deploy's helpers)
 
 # The web package's configuration
-web/package.json                                       webevm for the offline world and the simulation sandbox; pixi is off main (with/pixi-js)
+web/package.json                                       webevm for the offline world and the simulation sandbox, and `#app-specific` pointing at the reference game (src/lib/placement/game.ts); pixi is off main (with/pixi-js)
 web/.gitignore                                         the sprite pipeline's output, generated in with/pixi-js and ignored here
-web/svelte.config.js                                   `$app-specific` points at the reference game (src/lib/placement/game.ts)
 web/playwright.config.ts                               two workers feeding the node, and the workers note's contention story corrected
 web/src/web-config.json                                the template calls itself Commit Reveal
 
 # The framework composed around the game
 web/src/lib/index.ts                                   the table (?game=) kept on every link, so the whole app stays at it
-web/src/lib/context/AcrossPages.svelte                 the game's diagnostics started for the session, through $app-specific, with ?debug
+web/src/lib/context/AcrossPages.svelte                 the game's diagnostics started for the session, through #app-specific, with ?debug
 web/src/lib/context/core.ts                            the table's context, the local revealer, the delegation pair from the connection
 web/src/lib/context/index.ts                           a table resolved before its page is composed, the local revealer, the offline table's context
 web/src/lib/context/types.ts                           the lobby's and the submission's types in the context
 web/src/lib/account/connectors.ts                      the connector takes any state seam, so the game's board (a poller or an indexer) sits in its list
 web/src/lib/onchain/state.ts                           the game's onchain state: the poller on the cycle's length, uncached block numbers, the reveal-log range
-web/src/lib/offline.ts                                 the reference game's offline world, composed on $lib/game/offline's steps and the stem's opener: its seats, a greedy world seat, its deploy and stake
+web/src/lib/offline.ts                                 the reference game's offline world, composed on #lib/game/offline's steps and the stem's opener: its seats, a greedy world seat, its deploy and stake
 web/src/lib/view/index.ts                              the game's view of the onchain state through the seams, in place of the greetings
 web/src/lib/ui/chrome.ts                               `round` is a descendant's word, `cycle` the template's (CONTEXT.md)
 web/src/lib/ui/delegation/registration.ts              cycle, not epoch
