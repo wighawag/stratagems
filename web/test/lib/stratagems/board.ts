@@ -7,7 +7,10 @@
 import {readable, writable} from 'svelte/store';
 import {xyToBigIntID} from 'stratagems-common';
 import {zeroAddress} from 'viem';
-import type {OnchainStateStore, OnchainStateValue} from '#lib/game/core/seams.js';
+import type {
+	OnchainStateStore,
+	OnchainStateValue,
+} from '#lib/game/core/seams.js';
 import type {BoardState} from '#lib/stratagems/board/indexed-board.js';
 import {
 	createMovesPreview,

@@ -28,7 +28,10 @@ import {
 import {MOVE_ENCODING, type Move} from '#lib/stratagems/moves.js';
 import {defaultColorOf} from '#lib/stratagems/faction.js';
 import {testGemsDistributor} from '#lib/stratagems/test-gems.js';
-import {PLAYED_TURN_SPREAD, type BoardBounds} from '#lib/stratagems/strategy.js';
+import {
+	PLAYED_TURN_SPREAD,
+	type BoardBounds,
+} from '#lib/stratagems/strategy.js';
 import {LOBBY_ABI} from '#lib/game/lobby/table.js';
 
 /**

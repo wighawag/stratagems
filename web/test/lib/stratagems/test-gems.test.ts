@@ -1,7 +1,10 @@
 import {describe, expect, it, vi} from 'vitest';
 import {get} from 'svelte/store';
 import type {TypedDeployments} from '#lib/core/connection/types.js';
-import {createTestGems, testGemsDistributor} from '#lib/stratagems/test-gems.js';
+import {
+	createTestGems,
+	testGemsDistributor,
+} from '#lib/stratagems/test-gems.js';
 
 const DISTRIBUTOR = {
 	address: '0x000000000000000000000000000000000000d157' as const,

@@ -31,7 +31,10 @@ import {
 	xyToBigIntID,
 } from 'stratagems-common';
 import type {Abi} from 'viem';
-import type {OnchainStateStore, OnchainStateValue} from '#lib/game/core/seams.js';
+import type {
+	OnchainStateStore,
+	OnchainStateValue,
+} from '#lib/game/core/seams.js';
 import type {GameIdentity} from '#lib/game/identity.js';
 import type {BoardState} from './board/indexed-board';
 import {errorMessage, type WalletActionState, type WalletSend} from './wallet';

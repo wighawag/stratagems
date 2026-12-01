@@ -6,7 +6,10 @@ import deployGems from 'stratagems-contracts/deploy/010_deploy_gems.js';
 import deployGenerator from 'stratagems-contracts/deploy/011_deploy_gems_generator.js';
 import deployGame from 'stratagems-contracts/deploy/020_deploy_game.js';
 import deployTables from 'stratagems-contracts/deploy/021_deploy_tables.js';
-import {expectedContractNames, type EmbeddedWorld} from '#lib/embedded/index.js';
+import {
+	expectedContractNames,
+	type EmbeddedWorld,
+} from '#lib/embedded/index.js';
 import {
 	createOfflineBoot,
 	openOfflineWorld,
@@ -14,7 +17,10 @@ import {
 } from '#lib/offline-world.js';
 import {createContext, lobby as gameLobby} from '#lib/context/index.js';
 import type {Context} from '#lib/context/types.js';
-import {createOfflinePlayers, type OfflinePlayer} from '#lib/offline-players.js';
+import {
+	createOfflinePlayers,
+	type OfflinePlayer,
+} from '#lib/offline-players.js';
 import {createPublicClient, custom} from 'viem';
 import type {TableChoice} from '#lib/game/lobby/lobby.js';
 import {offlineSeatLabels} from '#lib/game/lobby/offline-table.js';

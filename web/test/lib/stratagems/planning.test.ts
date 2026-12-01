@@ -1,7 +1,10 @@
 import {describe, expect, it} from 'vitest';
 import {get, writable, type Readable, type Writable} from 'svelte/store';
 import {Color} from 'stratagems-common';
-import type {SubmissionState, SubmissionStore} from '#lib/game/core/submission.js';
+import type {
+	SubmissionState,
+	SubmissionStore,
+} from '#lib/game/core/submission.js';
 import type {GameIdentity} from '#lib/game/identity.js';
 import type {Move} from '#lib/stratagems/moves.js';
 import {
