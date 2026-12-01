@@ -48,7 +48,10 @@ describe('a game with online tables offers them offline', () => {
 		{timeout: 30_000},
 		async () => {
 			const app = (await import('#app-specific')) as Record<string, unknown>;
-			const offline = (await import('#lib/offline.js')) as Record<string, unknown>;
+			const offline = (await import('#lib/offline.js')) as Record<
+				string,
+				unknown
+			>;
 			const hasTables = 'lobby' in app && app.lobby !== undefined;
 			const offersThem = typeof offline.startOfflineTable === 'function';
 

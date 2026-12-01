@@ -23,7 +23,7 @@ These paths are the reference game's, in `template-commit-reveal`. A game built 
 - the rule is `_placementOutcome` in `contracts/src/game/internal/UsingGameInternal.sol`, between `_loadPlayerCell` and `_applyPlacement`; the per-zone index stays in apply, which is why the order-independence argument written beside it is unchanged;
 - the route is `contracts/src/game/routes/GameSimulation.sol` (`resolvePlacements`), deployed as `Game_Implementation_Router_Simulation_Route`;
 - `contracts/test/js/Simulation.test.ts` compares its answers with what the reveal does;
-- the client is `#lib/placement/preview.ts`: it loads each planned cell as the player sees it, runs the route in the sandbox, and the view draws what the cell will hold.
+- the client is `#lib/placement/preview.js`: it loads each planned cell as the player sees it, runs the route in the sandbox, and the view draws what the cell will hold.
 
 ## The second pattern: the unchanged resolution over storage of its own
 

@@ -49,11 +49,10 @@ contracts/.prettierrc                     stratagems' contracts and tests are fo
 contracts/zellij.kdl                      the contracts' own panes: the tests and node:local
 
 # The web app
-web/package.json                          stratagems-web: its dependencies (pixi, Sentry, common/, the indexer) and scripts
+web/package.json                          stratagems-web: its dependencies (pixi, Sentry, common/, the indexer) and scripts, and `#app-specific` naming stratagems' game.ts, not the reference game's
 web/.env                                  ldenv reads the root .env too, and stratagems' snapshot service
 web/.gitignore                            also ignores the indexed states and the processor bundle, generated from common/ and the indexer
 web/.prettierignore                       also ignores the indexed states, the processor bundle and robots.txt
-web/svelte.config.js                      the $app-specific alias names stratagems' game.ts, not the reference game's
 web/vite.plugins.ts                       Sentry error reports when a token is set, the worker and build settings, and the processor bundle served in dev, in the file whose job is to differ
 web/src/routes/play/+page.svelte          the online game's page: stratagems' board and HUD
 web/src/lib/offline.ts                    the offline world on the template's steps ($lib/game/offline): stratagems' contracts and stake, its board at a table, its funded keys, its index forgotten, its tables settled

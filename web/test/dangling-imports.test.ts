@@ -54,6 +54,14 @@ describe('every import names a path that exists', () => {
 		const root = mkdtempSync(join(tmpdir(), 'dangling-imports-'));
 		try {
 			mkdirSync(join(root, 'web/src/thing'), {recursive: true});
+			// The subpath imports the check resolves `#lib` through, as this
+			// repo's web/package.json declares them.
+			writeFileSync(
+				join(root, 'web/package.json'),
+				JSON.stringify({
+					imports: {'#lib': './src/lib/index.js', '#lib/*': './src/lib/*'},
+				}),
+			);
 			writeFileSync(
 				join(root, 'web/src/thing/here.ts'),
 				'export const a = 1;\n',
