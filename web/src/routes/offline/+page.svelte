@@ -47,7 +47,10 @@
 	import Context from '#lib/context/Context.svelte';
 	import {Spinner} from '#lib/shadcn/ui/spinner/index.js';
 	import {offlineWorld} from '#lib/offline.js';
-	import {FEWEST_TABLE_CYCLES, MOST_TABLE_CYCLES} from '#lib/game/lobby/table.js';
+	import {
+		FEWEST_TABLE_CYCLES,
+		MOST_TABLE_CYCLES,
+	} from '#lib/game/lobby/table.js';
 	import TableOptionFields from '#lib/game/lobby/ui/TableOptionFields.svelte';
 	import {
 		THE_KEY_THIS_BROWSER_PLAYS_WITH,
