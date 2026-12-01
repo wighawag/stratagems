@@ -21,9 +21,10 @@ import {
 	type Readable,
 	type Writable,
 } from 'svelte/store';
-// dynamic, not static: the framework's own tests mock `$env/static/public` with
-// the framework's names only (test/lib/context/fatal.test.ts)
-import {env} from '$env/dynamic/public';
+// Declared in `./context.env.ts`; the framework's own tests mock
+// `#lib/kit/env.js` over the real module (test/lib/context/fatal.test.ts), so
+// these two read their .env values there too.
+import * as env from '#lib/kit/env.js';
 import type {EIP1193Provider} from 'viem';
 import type {CoreServices} from '#lib/context/core.js';
 import {url} from '#lib/kit/paths.js';
