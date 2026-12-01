@@ -2,7 +2,10 @@ import {describe, expect, it} from 'vitest';
 import {get, writable, type Writable} from 'svelte/store';
 import {createPlanning} from '#lib/placement/planning.js';
 import type {Placement} from '#lib/placement/commit-reveal.js';
-import type {SubmissionState, SubmissionStore} from '#lib/game/core/submission.js';
+import type {
+	SubmissionState,
+	SubmissionStore,
+} from '#lib/game/core/submission.js';
 import type {GameIdentity} from '#lib/game/identity.js';
 
 /**
