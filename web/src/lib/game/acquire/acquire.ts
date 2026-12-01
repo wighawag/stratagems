@@ -38,14 +38,14 @@
 import {derived, get, readable, writable, type Readable} from 'svelte/store';
 import {logs} from 'named-logs';
 import {parseAbi, type Abi} from 'viem';
-import type {Context} from '$lib/context/types';
-import {isRegistered} from '$lib/onchain/delegation';
+import type {Context} from '#lib/context/types.js';
+import {isRegistered} from '#lib/onchain/delegation.js';
 import {
 	InsufficientFundsError,
 	isUserRejectionError,
 	txErrorSummary,
-} from '$lib/core/transaction';
-import {createBalanceStore} from '$lib/core/connection/balance';
+} from '#lib/core/transaction/index.js';
+import {createBalanceStore} from '#lib/core/connection/balance.js';
 import {
 	availablePaymentMethods,
 	paymentMethods,
@@ -53,16 +53,16 @@ import {
 	NO_PAYMENT_METHOD_EXPLANATION,
 	type PaymentMethod,
 	type PaymentMethodId,
-} from '$lib/core/funding';
-import {effectiveGasPrice} from '$lib/core/connection/gasFee';
-import {registrationRequest} from '$lib/ui/delegation/registration';
+} from '#lib/core/funding/index.js';
+import {effectiveGasPrice} from '#lib/core/connection/gasFee.js';
+import {registrationRequest} from '#lib/ui/delegation/registration.js';
 import {
 	delegationAccountOf,
 	fetchDelegation,
 	signsWithoutPrompt,
 	submitRegistration,
-} from '$lib/ui/delegation/register-delegate';
-import {consentBullets, type SignerGrant} from '$lib/ui/delegation/grant';
+} from '#lib/ui/delegation/register-delegate.js';
+import {consentBullets, type SignerGrant} from '#lib/ui/delegation/grant.js';
 import {findPendingAcquisition, type PendingAcquisition} from './pending';
 
 /**
@@ -629,7 +629,7 @@ export function createAcquisition(params: {
 	 * the payer to be the owner, because the owner is an argument rather than
 	 * `msg.sender`.
 	 *
-	 * The SET is computed by `$lib/core/funding`, which the top-up flow already
+	 * The SET is computed by `#lib/core/funding/index.js`, which the top-up flow already
 	 * uses and which is tested on its own. Reusing it rather than writing a
 	 * second rule here is what keeps the two from disagreeing about whether an
 	 * account can pay, which is the sort of difference a player would experience

@@ -3,7 +3,7 @@
  *
  * THIS IS `with/pixi-js`, so it is the STATEFUL renderer on a pixi surface: a
  * scene graph diffed against the view state, one display object per cell.
- * `board-renderer.ts`, on `$lib/game/render/stateful`.
+ * `board-renderer.ts`, on `#lib/game/render/stateful.js`.
  *
  * **This file is the branch's whole renderer difference from `main`.** `main`
  * selects the immediate canvas-2d host instead and carries no rendering library
@@ -15,7 +15,7 @@
  * `work:work/specs/proposed/games-on-this-foundation.md`, and this branch's
  * `README.pixi-js.md` for the full shared-file edit list.
  *
- * The diffing machinery is NOT on this branch. `$lib/game/render/stateful` and
+ * The diffing machinery is NOT on this branch. `#lib/game/render/stateful.js` and
  * `reconcile.ts` import no rendering library and live on `main`, where a
  * three.js or twgl host would find them without adopting pixi. Only the pixi
  * HOST, this game's pixi board, and the art pipeline are here.
@@ -46,8 +46,8 @@
  *   small fixed board), which is most games that want to render in Svelte.
  */
 import type {Container} from 'pixi.js';
-import type {GameRenderer} from '$lib/game/core/seams';
-import type {ViewStateStore} from '$lib/view';
+import type {GameRenderer} from '#lib/game/core/seams.js';
+import type {ViewStateStore} from '#lib/view/index.js';
 import type {BoardView} from '../view';
 import {createBoardRenderer} from './board-renderer';
 
@@ -62,7 +62,7 @@ export type GameSurface = Container;
 
 /** Loaded dynamically, and only in the browser: see `routes/play/+page.svelte`. */
 export const loadCanvasComponent = () =>
-	import('$lib/game/render/pixi/PixiCanvas.svelte');
+	import('#lib/game/render/pixi/PixiCanvas.svelte');
 
 export function createGameRenderer(params: {
 	viewState: ViewStateStore<BoardView>;

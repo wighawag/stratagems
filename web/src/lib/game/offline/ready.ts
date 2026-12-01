@@ -1,5 +1,5 @@
 import type {Readable} from 'svelte/store';
-import {pokeWhenTheHumanActs} from '$lib/game/core/played';
+import {pokeWhenTheHumanActs} from '#lib/game/core/played.js';
 
 type Startable = {start(): () => void};
 

@@ -4,7 +4,7 @@ import {encodeDeployData, type Hex} from 'viem';
 import {
 	createBytecodeSandbox,
 	SandboxRevert,
-} from '$lib/game/simulation/sandbox';
+} from '#lib/game/simulation/sandbox.js';
 import {
 	toyAbi,
 	toyCreationCode,

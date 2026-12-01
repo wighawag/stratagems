@@ -3,7 +3,7 @@
  *
  * STATEFUL rendering: one display object per cell, created when a cell first
  * appears, updated when it changes, destroyed when it goes. The create /
- * update / destroy bookkeeping is the framework's (`$lib/game/render/stateful`)
+ * update / destroy bookkeeping is the framework's (`#lib/game/render/stateful.js`)
  * and what is left here is only the part about cells.
  *
  * Nothing here reads the chain or knows the rules; it mirrors what the view
@@ -11,10 +11,10 @@
  * than a place logic accumulates.
  */
 import type {Container} from 'pixi.js';
-import type {GameRenderer} from '$lib/game/core/seams';
-import {createStatefulRenderer} from '$lib/game/render/stateful';
-import type {Changed} from '$lib/game/render/reconcile';
-import type {ViewStateStore} from '$lib/view';
+import type {GameRenderer} from '#lib/game/core/seams.js';
+import {createStatefulRenderer} from '#lib/game/render/stateful.js';
+import type {Changed} from '#lib/game/render/reconcile.js';
+import type {ViewStateStore} from '#lib/view/index.js';
 import type {BoardView, CellView} from '../view';
 import {CellObject} from './CellObject';
 

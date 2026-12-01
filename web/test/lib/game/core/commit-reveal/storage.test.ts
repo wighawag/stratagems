@@ -1,8 +1,8 @@
 import {describe, expect, expectTypeOf, it, vi} from 'vitest';
 import {get} from 'svelte/store';
 import type {AsyncStorage, WatchableStorage} from 'synqable';
-import {createAccountData} from '$lib/account/AccountData';
-import {AccountDataNotStoredError} from '$lib/account/durable-write';
+import {createAccountData} from '#lib/account/AccountData.js';
+import {AccountDataNotStoredError} from '#lib/account/durable-write.js';
 import {
 	COMMITTED_TURNS_KEPT,
 	SUBMISSION_FIELDS,
@@ -11,8 +11,8 @@ import {
 	storedTurnsFor,
 	submissionKey,
 	type SubmissionStorageFormat,
-} from '$lib/game/core/commit-reveal/storage';
-import type {PersistedSubmission} from '$lib/game/core/submission';
+} from '#lib/game/core/commit-reveal/storage.js';
+import type {PersistedSubmission} from '#lib/game/core/submission.js';
 import {
 	ALICE,
 	SCOPE,

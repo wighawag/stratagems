@@ -18,10 +18,10 @@ import {
 	type IndexedStateStore,
 	type IndexerHost,
 	type IndexerWorker,
-} from '$lib/indexer';
-import {isEmbeddedChainId} from '$lib/embedded/chain-id';
-import type {CycleConfig} from '$lib/game/core/cycle';
-import type {BoardState} from '$lib/placement/state';
+} from '#lib/indexer/index.js';
+import {isEmbeddedChainId} from '#lib/embedded/chain-id.js';
+import type {CycleConfig} from '#lib/game/core/cycle.js';
+import type {BoardState} from '#lib/placement/state.js';
 import {INDEXER_PREFIX} from './prefix';
 import {boardFollower} from './queries';
 import {indexingSource, STREAM_FINALITY, type ContractsInfo} from './source';

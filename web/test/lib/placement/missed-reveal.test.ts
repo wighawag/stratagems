@@ -4,13 +4,13 @@ import {
 	blocksCommitting,
 	createMissedReveal,
 	type MissedRevealState,
-} from '$lib/placement/missed-reveal';
-import {describeMissedReveal} from '$lib/placement/ui/hud';
-import type {GameIdentity} from '$lib/game/identity';
+} from '#lib/placement/missed-reveal.js';
+import {describeMissedReveal} from '#lib/placement/ui/hud.js';
+import type {GameIdentity} from '#lib/game/identity.js';
 import {
 	buildPlacementChain,
 	type Placement,
-} from '$lib/placement/commit-reveal';
+} from '#lib/placement/commit-reveal.js';
 
 const PLAYER = '0x1111111111111111111111111111111111111111' as const;
 
@@ -121,7 +121,7 @@ describe('a commitment that was never revealed', () => {
 		// THE ARGUMENT, not just the answer. Every read and write here names the
 		// player, and the contract keys players by a `uint256` rather than by an
 		// address (`IGame.sol`), so the identity is widened on the way in by
-		// `onchainIdentity` in `$lib/game/identity` - the one place that knows how
+		// `onchainIdentity` in `#lib/game/identity.js` - the one place that knows how
 		// this game's identity is spelled on chain.
 		//
 		// A `typeof` and not a value, deliberately, so that this survives the

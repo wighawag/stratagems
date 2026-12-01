@@ -9,7 +9,7 @@
  * player's SHARE of the stake on the cells it holds after the turn (the sum of
  * `playerStake / totalStake`). That objective makes greedy pick a cell nobody
  * holds, which `random` usually does too on a board this small. It exists to
- * exercise the seam (`$lib/game/core/strategy`), the stored turn and the
+ * exercise the seam (`#lib/game/core/strategy.js`), the stored turn and the
  * sandbox end to end in the game every node carries; the comparison that
  * matters is the one a game with a real score makes (stratagems' net gems).
  *
@@ -45,8 +45,8 @@
  * public client on the world's provider and the sandbox, and nothing else.
  */
 import type {Abi, PublicClient} from 'viem';
-import type {AiLevel, Strategy} from '$lib/game/core/strategy';
-import type {BytecodeSandbox} from '$lib/game/simulation';
+import type {AiLevel, Strategy} from '#lib/game/core/strategy.js';
+import type {BytecodeSandbox} from '#lib/game/simulation/index.js';
 import {positionOf, zonesInRect} from './cells';
 import type {Placement} from './commit-reveal';
 import type {PlayerCell} from './preview';

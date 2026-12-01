@@ -5,7 +5,7 @@ import {
 	snapshotOf,
 	stickDirection,
 	type GamepadSnapshot,
-} from '$lib/game/render/gamepad';
+} from '#lib/game/render/gamepad.js';
 
 /** A pad with every button up and both sticks centred, unless said otherwise. */
 function pad(

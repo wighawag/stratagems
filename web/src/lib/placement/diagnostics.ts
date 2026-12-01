@@ -2,7 +2,7 @@
  * This app's own additions to the trace.
  *
  * The mechanism and everything the template composes for every app are in
- * `$lib/game/core/diagnostics`: the modal candidates, RPC health and its
+ * `#lib/game/core/diagnostics.js`: the modal candidates, RPC health and its
  * inputs, the signer's balance, the submission and the cycle. Read that file
  * first; it is also where the argument for watching from OUTSIDE rather than
  * instrumenting `core/` lives, and it is the reason a descendant can keep this
@@ -23,8 +23,8 @@
  * structurally instead, and this app's `Context` satisfies it with no cast -
  * which is the check that the structural description is honest.
  */
-import {DIAG, startCoreDiagnostics, watch} from '$lib/game/core/diagnostics';
-import type {Context} from '$lib/context/types';
+import {DIAG, startCoreDiagnostics, watch} from '#lib/game/core/diagnostics.js';
+import type {Context} from '#lib/context/types.js';
 
 export function startDiagnostics(context: Context): () => void {
 	const stops = [startCoreDiagnostics(context)];

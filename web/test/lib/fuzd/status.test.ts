@@ -5,7 +5,7 @@ import {
 	readFuzdStatus,
 	type FuzdSchedule,
 	type FuzdStatus,
-} from '$lib/fuzd';
+} from '#lib/fuzd/index.js';
 
 /**
  * The status reader against a fake fuzd: the two routes it reads, answered as

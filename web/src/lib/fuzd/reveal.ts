@@ -12,8 +12,8 @@ import {derived, type Readable} from 'svelte/store';
 import type {
 	SubmissionState,
 	SubmissionStorage,
-} from '$lib/game/core/submission';
-import {storedTurnsFor} from '$lib/game/core/commit-reveal/storage';
+} from '#lib/game/core/submission.js';
+import {storedTurnsFor} from '#lib/game/core/commit-reveal/storage.js';
 import {scheduleOf, type FuzdExtensions, type FuzdSchedule} from './schedule';
 import {createFuzdStatus, type FuzdStatus} from './status';
 

@@ -1,7 +1,7 @@
 /**
  * Where this game's pending submission is kept between page loads.
  *
- * The storage is the base's client's (`$lib/game/core/commit-reveal/storage`),
+ * The storage is the base's client's (`#lib/game/core/commit-reveal/storage.js`),
  * in the ACCOUNT DATA: the plan and every committed turn, synced and encrypted
  * wherever the account data is. What is this game's is the FORMAT below: how
  * one placement is written.
@@ -31,9 +31,9 @@ import {
 	type AccountDataSubmissionStorage,
 	type SubmissionAccountData,
 	type SubmissionStorageFormat,
-} from '$lib/game/core/commit-reveal/storage';
-import type {SubmissionStorage} from '$lib/game/core/submission';
-import type {GameIdentity} from '$lib/game/identity';
+} from '#lib/game/core/commit-reveal/storage.js';
+import type {SubmissionStorage} from '#lib/game/core/submission.js';
+import type {GameIdentity} from '#lib/game/identity.js';
 import type {Placement} from './commit-reveal';
 
 /** How this game writes a placement: its cell id as a string. */

@@ -15,8 +15,8 @@
  * arrives.
  */
 import type {Abi} from 'viem';
-import type {TypedDeployments} from '$lib/core/connection/types';
-import {acquisitionTotal, type Acquisition} from '$lib/game/acquire';
+import type {TypedDeployments} from '#lib/core/connection/types.js';
+import {acquisitionTotal, type Acquisition} from '#lib/game/acquire/index.js';
 import type {PlacementConfig} from './config';
 
 /**

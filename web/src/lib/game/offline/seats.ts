@@ -1,4 +1,4 @@
-import type {Occupant, Table} from '$lib/game/lobby/seats';
+import type {Occupant, Table} from '#lib/game/lobby/seats.js';
 
 /** A seat the world stakes for: who is in it, at which index, and the address that plays it. */
 export type StakedSeat = {

@@ -1,7 +1,7 @@
 import {describe, expect, it} from 'vitest';
 import {keccak256} from 'viem';
 import {privateKeyToAccount} from 'viem/accounts';
-import {createDerivedSecret, playedSeatSecret} from '$lib/game/core/secret';
+import {createDerivedSecret, playedSeatSecret} from '#lib/game/core/secret.js';
 
 const CONTRACT = '0x1234567890AbcdEF1234567890aBcdef12345678' as const;
 

@@ -1,6 +1,6 @@
 import {describe, expect, it} from 'vitest';
-import {createFrameLoop} from '$lib/game/render/frame-loop';
-import type {CameraControl} from '$lib/game/render/camera';
+import {createFrameLoop} from '#lib/game/render/frame-loop.js';
+import type {CameraControl} from '#lib/game/render/camera.js';
 
 /**
  * THE UNIT IS THE POINT.
