@@ -15,7 +15,7 @@ import type {
 	GameRenderer,
 	ViewStateStore,
 	ViewStateValue,
-} from '$lib/game/core/seams';
+} from '#lib/game/core/seams.js';
 import {
 	createReconciler,
 	type Changed,

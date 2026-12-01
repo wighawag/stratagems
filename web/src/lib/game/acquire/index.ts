@@ -25,11 +25,11 @@ export {
 } from './acquire';
 export {findPendingAcquisition, type PendingAcquisition} from './pending';
 // The registration step with no dialog in front of it, for an offline world.
-// jolly-roger's since K2a (`$lib/ui/delegation/authorise-here`, moved up from
+// jolly-roger's since K2a (`#lib/ui/delegation/authorise-here.js`, moved up from
 // this rail's `authorise.ts`), re-exported here so a game keeps importing the
 // rail.
 export {
 	authoriseTheBrowsersKey,
 	type AuthorisationDeps,
 	type AuthorisationOutcome,
-} from '$lib/ui/delegation/authorise-here';
+} from '#lib/ui/delegation/authorise-here.js';

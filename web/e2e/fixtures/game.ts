@@ -200,7 +200,7 @@ export async function claimantsOnCell(
 /**
  * What the board shows a planned cell will hold once the turn is revealed, or
  * undefined while the sandbox has not answered. This is the contract's own rule
- * run from its bytecode (`$lib/placement/preview`), so a test can hold it to
+ * run from its bytecode (`#lib/placement/preview.js`), so a test can hold it to
  * what the reveal then does.
  */
 export async function previewOfCell(

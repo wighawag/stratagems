@@ -8,7 +8,7 @@ import {describe, it, expect, vi} from 'vitest';
  */
 
 const announced: unknown[] = [];
-vi.mock('$lib/embedded/wallet', () => ({
+vi.mock('#lib/embedded/wallet.js', () => ({
 	announceEmbeddedWallet: async (params: {accounts?: number}) => {
 		announced.push({default: params});
 		return wallet(params.accounts ?? 1);
@@ -27,8 +27,8 @@ function wallet(count: number) {
 	};
 }
 
-const {createOfflineWallet} = await import('$lib/game/offline');
-const {tableOf} = await import('$lib/game/lobby/seats');
+const {createOfflineWallet} = await import('#lib/game/offline/index.js');
+const {tableOf} = await import('#lib/game/lobby/seats.js');
 
 function provider() {
 	const funded: string[] = [];

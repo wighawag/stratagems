@@ -1,11 +1,11 @@
 import {describe, expect, it, vi, beforeEach, afterEach} from 'vitest';
 import {writable} from 'svelte/store';
 import {createPublicClient, custom} from 'viem';
-import {createPollingOnchainState} from '$lib/onchain/state';
-import type {ChainTimeStore, SyncedTime} from '$lib/game/core/chain-time';
-import type {CycleInfo, CycleInfoStore} from '$lib/game/core/cycle';
-import type {Camera, CameraWatcher} from '$lib/game/render/camera';
-import type {TypedPublicClient} from '$lib/core/connection/types';
+import {createPollingOnchainState} from '#lib/onchain/state.js';
+import type {ChainTimeStore, SyncedTime} from '#lib/game/core/chain-time.js';
+import type {CycleInfo, CycleInfoStore} from '#lib/game/core/cycle.js';
+import type {Camera, CameraWatcher} from '#lib/game/render/camera.js';
+import type {TypedPublicClient} from '#lib/core/connection/types.js';
 
 /**
  * EVERY FETCH READS THE BLOCK THE CHAIN IS AT, not one viem remembered.

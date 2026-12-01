@@ -4,8 +4,8 @@ import {
 	createContextOpening,
 	tableReaderFor,
 	type ContextOpening,
-} from '$lib/context/table-gate';
-import type {ResolvedTable} from '$lib/game/lobby/table';
+} from '#lib/context/table-gate.js';
+import type {ResolvedTable} from '#lib/game/lobby/table.js';
 
 /**
  * THE TABLE GATE: a page at no table gets its context at once (and on the

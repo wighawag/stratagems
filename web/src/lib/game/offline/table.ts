@@ -1,14 +1,14 @@
 import {readable} from 'svelte/store';
-import type {EmbeddedWorld} from '$lib/embedded';
-import {embeddedConnectionFactory} from '$lib/embedded/world';
-import {mintChainId} from '$lib/embedded/chain-id';
-import type {DeploymentsStore} from '$lib/deployments-store';
-import type {ResolvedTable, TableLobby} from '$lib/game/lobby/table';
-import type {Table} from '$lib/game/lobby/seats';
+import type {EmbeddedWorld} from '#lib/embedded/index.js';
+import {embeddedConnectionFactory} from '#lib/embedded/world.js';
+import {mintChainId} from '#lib/embedded/chain-id.js';
+import type {DeploymentsStore} from '#lib/deployments-store.js';
+import type {ResolvedTable, TableLobby} from '#lib/game/lobby/table.js';
+import type {Table} from '#lib/game/lobby/seats.js';
 import {
 	offlineTableCreator,
 	seatTheOfflineTable,
-} from '$lib/game/lobby/offline-table';
+} from '#lib/game/lobby/offline-table.js';
 import {worldChain, worldReader} from './chain';
 import type {OfflineWallet} from './wallet';
 
@@ -41,7 +41,7 @@ export function theWorldsGame(world: EmbeddedWorld): WhereTheGameIs {
  * THE WORLD'S TABLE, set up and composed on: created by the first person's
  * account through the world's own wallet, unless its record (or the factory)
  * has it; every seat staked at it, unless its reserve there is funded; started,
- * unless it has (`$lib/game/lobby/offline-table`'s `seatTheOfflineTable`,
+ * unless it has (`#lib/game/lobby/offline-table.js`'s `seatTheOfflineTable`,
  * around the game's own `stake`). Each step asks the chain, so a reload or an
  * interrupted boot repeats nothing. Then the records and the connection the
  * world composes everything else on, at the table.

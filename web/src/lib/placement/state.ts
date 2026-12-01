@@ -9,8 +9,8 @@
 import type {
 	TypedDeployments,
 	TypedPublicClient,
-} from '$lib/core/connection/types';
-import type {ZonesForCamera, ZonesReader} from '$lib/onchain/state';
+} from '#lib/core/connection/types.js';
+import type {ZonesForCamera, ZonesReader} from '#lib/onchain/state.js';
 import {zonesInRect} from './cells';
 
 /** A cell as the board holds it: shared, with a total stake and a claimant count. */

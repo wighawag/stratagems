@@ -1,6 +1,6 @@
 import {describe, it, expect} from 'vitest';
 import {writable} from 'svelte/store';
-import {readyToPlay} from '$lib/game/offline';
+import {readyToPlay} from '#lib/game/offline/index.js';
 
 /**
  * WHAT AN OFFLINE WORLD STARTS WITH ITS BOARD AND STOPS WITH IT (K2b): the

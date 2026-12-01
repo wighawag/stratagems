@@ -34,7 +34,7 @@
  * newly visible) are node tests rather than something to squint at during a
  * ten second reveal window.
  */
-import type {HoldResolvingCycle} from '$lib/game/core/handover';
+import type {HoldResolvingCycle} from '#lib/game/core/handover.js';
 import type {BoardState} from './state';
 
 export type HeldBoardState = BoardState & {cycleNumber: number};

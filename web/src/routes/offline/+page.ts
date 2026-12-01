@@ -1,12 +1,12 @@
-import {OFFLINE_WORLD_CHROME} from '$lib/offline-chrome';
+import {OFFLINE_WORLD_CHROME} from '#lib/offline-chrome.js';
 
 /**
  * THIS SURFACE DECLARES ITS OWN CHROME, and that is the whole of this file.
  *
  * The world below owns the page, so the app's chrome would be describing an
  * account the player never chose, a connection to something that is not a
- * network, and credits the world invented. `$lib/offline-chrome` holds that
- * reasoning and what goes up there instead; `$lib/ui/chrome` holds the mechanism
+ * network, and credits the world invented. `#lib/offline-chrome.js` holds that
+ * reasoning and what goes up there instead; `#lib/ui/chrome.js` holds the mechanism
  * and the test that decides which case a surface is in.
  *
  * A LOAD RATHER THAN ANYTHING THE PAGE DOES AT MOUNT. Page data is resolved

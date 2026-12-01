@@ -9,8 +9,8 @@ import {
 	type CycleConfig,
 	type HybridCycleInfo,
 	type CycleReading,
-} from '$lib/game/core/cycle';
-import type {ChainTimeStore, SyncedTime} from '$lib/game/core/chain-time';
+} from '#lib/game/core/cycle.js';
+import type {ChainTimeStore, SyncedTime} from '#lib/game/core/chain-time.js';
 
 /**
  * The hybrid policy on the client: the CHAIN is the answer and the clock is a

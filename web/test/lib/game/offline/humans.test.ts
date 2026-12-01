@@ -10,7 +10,7 @@ import {describe, it, expect, vi, beforeEach} from 'vitest';
 
 const authorised: unknown[] = [];
 let outcome: Promise<{step: string}> = Promise.resolve({step: 'Authorised'});
-vi.mock('$lib/ui/delegation/authorise-here', () => ({
+vi.mock('#lib/ui/delegation/authorise-here.js', () => ({
 	authoriseTheBrowsersKey: (context: unknown) => {
 		authorised.push(context);
 		return outcome;
@@ -20,15 +20,15 @@ vi.mock('$lib/ui/delegation/authorise-here', () => ({
 // What the hotseat's revealer and its handover's reader are built on: the
 // game's contract, read off the records by its deployment name.
 const revealers: {contract: unknown}[] = [];
-vi.mock('$lib/game/core/local-revealer', () => ({
+vi.mock('#lib/game/core/local-revealer.js', () => ({
 	createLocalRevealer: (params: {contract: unknown}) => {
 		revealers.push(params);
 		return {scheduler: {}, start: () => () => {}, holds: () => false};
 	},
 }));
 const readers: {contract: unknown}[] = [];
-vi.mock('$lib/game/lobby/hotseat', async (importOriginal) => ({
-	...(await importOriginal<typeof import('$lib/game/lobby/hotseat')>()),
+vi.mock('#lib/game/lobby/hotseat.js', async (importOriginal) => ({
+	...(await importOriginal<typeof import('#lib/game/lobby/hotseat.js')>()),
 	createHotseatChainReader: (params: {contract: unknown}) => {
 		readers.push(params);
 		return async () => ({});
@@ -37,7 +37,7 @@ vi.mock('$lib/game/lobby/hotseat', async (importOriginal) => ({
 }));
 
 const {seatTheHumans, revealerForTheHumans, handOverBetweenThem} =
-	await import('$lib/game/offline');
+	await import('#lib/game/offline/index.js');
 
 function connection(params: {
 	target: 'SignedIn' | 'WalletConnected';

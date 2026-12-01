@@ -1,9 +1,9 @@
 import {describe, expect, it, vi} from 'vitest';
-import {createBoardReader} from '$lib/placement/state';
+import {createBoardReader} from '#lib/placement/state.js';
 import type {
 	TypedDeployments,
 	TypedPublicClient,
-} from '$lib/core/connection/types';
+} from '#lib/core/connection/types.js';
 
 /**
  * WHAT THE READER IS ALLOWED TO REFUSE.

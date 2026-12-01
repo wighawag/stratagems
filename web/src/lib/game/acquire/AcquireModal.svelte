@@ -5,7 +5,7 @@
 	payment-methods list. A separate modal rather than a reuse of `TopUpModal`
 	because the two flows answer different questions (this buys a thing, that
 	tops up gas) and share the part that matters: the RULE for which methods are
-	available, which lives in `$lib/core/funding` and is tested there. Two copies
+	available, which lives in `#lib/core/funding/index.js` and is tested there. Two copies
 	of the markup is a smaller problem than two rules about whether an account can
 	pay, which a player would experience as the app contradicting itself.
 
@@ -20,9 +20,9 @@
 	prop too, for the same reason.
 -->
 <script lang="ts">
-	import * as Modal from '$lib/core/ui/modal/index.js';
-	import Button from '$lib/shadcn/ui/button/button.svelte';
-	import {formatAmount} from '$lib/core/funding';
+	import * as Modal from '#lib/core/ui/modal/index.js';
+	import Button from '#lib/shadcn/ui/button/button.svelte';
+	import {formatAmount} from '#lib/core/funding/index.js';
 	import {opensAWallet, type AcquisitionStore} from './acquire';
 
 	let {
