@@ -7,7 +7,10 @@ import {
 
 /** A game's action, standing in for whatever a real one has. */
 type Placement = {cellID: bigint};
-import type {SubmissionState, SubmissionStore} from '#lib/game/core/submission.js';
+import type {
+	SubmissionState,
+	SubmissionStore,
+} from '#lib/game/core/submission.js';
 
 const player = '0x1111111111111111111111111111111111111111' as const;
 
