@@ -1,7 +1,7 @@
 <script lang="ts">
 	import '../app.css';
 
-	import {version} from '$app/environment';
+	import {version} from '$app/env';
 	import {
 		serviceWorker,
 		notifications,
@@ -10,34 +10,34 @@
 		sendingIndicator,
 		blockExplorer,
 		faucet,
-	} from '$lib';
+	} from '#lib';
 	import {
 		provideRoute,
 		provideENS,
 		provideBlockExplorer,
 		provideFaucet,
 		provideDocumentLocation,
-	} from '$lib/core/capabilities';
-	import Notifications from '$lib/core/notifications/Notifications.svelte';
-	import VersionAndInstallNotfications from '$lib/core/service-worker/VersionAndInstallNotfications.svelte';
-	import NavigationProgress from '$lib/components/NavigationProgress.svelte';
+	} from '#lib/core/capabilities/index.js';
+	import Notifications from '#lib/core/notifications/Notifications.svelte';
+	import VersionAndInstallNotfications from '#lib/core/service-worker/VersionAndInstallNotfications.svelte';
+	import NavigationProgress from '#lib/components/NavigationProgress.svelte';
 
-	import {createContext} from '$lib/context/index.js';
-	import Context from '$lib/context/Context.svelte';
-	import InitError from '$lib/context/InitError.svelte';
-	import Navbar from '$lib/ui/navbar/navbar.svelte';
-	import SurfaceNavbar from '$lib/ui/navbar/SurfaceNavbar.svelte';
-	import SendingIndicator from '$lib/ui/in-flight/SendingIndicator.svelte';
-	import {sendingIndicatorSlot} from '$lib/ui/in-flight/sending';
-	import {createENSService} from '$lib/core/ens';
-	import {PUBLIC_ENS_NODE_URL} from '$env/static/public';
-	import {Toaster} from '$lib/shadcn/ui/sonner';
-	import AcrossPages from '$lib/context/AcrossPages.svelte';
-	import AppShell from '$lib/core/ui/AppShell.svelte';
-	import {chromeFor} from '$lib/ui/chrome';
-	import {theme} from '$lib/theme';
-	import {LAYERS} from '$lib/core/ui/layers';
-	import KitNavigation from '$lib/kit/KitNavigation.svelte';
+	import {createContext} from '#lib/context/index.js';
+	import Context from '#lib/context/Context.svelte';
+	import InitError from '#lib/context/InitError.svelte';
+	import Navbar from '#lib/ui/navbar/navbar.svelte';
+	import SurfaceNavbar from '#lib/ui/navbar/SurfaceNavbar.svelte';
+	import SendingIndicator from '#lib/ui/in-flight/SendingIndicator.svelte';
+	import {sendingIndicatorSlot} from '#lib/ui/in-flight/sending.js';
+	import {createENSService} from '#lib/core/ens/index.js';
+	import {PUBLIC_ENS_NODE_URL} from '#lib/kit/env.js';
+	import {Toaster} from '#lib/shadcn/ui/sonner/index.js';
+	import AcrossPages from '#lib/context/AcrossPages.svelte';
+	import AppShell from '#lib/core/ui/AppShell.svelte';
+	import {chromeFor} from '#lib/ui/chrome.js';
+	import {theme} from '#lib/theme.js';
+	import {LAYERS} from '#lib/core/ui/layers.js';
+	import KitNavigation from '#lib/kit/KitNavigation.svelte';
 	import {ModeWatcher} from 'mode-watcher';
 	import {navigating, page} from '$app/state';
 	import {onMount} from 'svelte';
@@ -57,7 +57,7 @@
 
 	// WHICH CHROME THIS SURFACE GETS, which is the app's unless the page being
 	// shown declared its own. The decision is `chromeFor`'s and nothing is decided
-	// here: see `$lib/ui/chrome` for the test that settles it (whether the
+	// here: see `#lib/ui/chrome.js` for the test that settles it (whether the
 	// chrome's claims are still TRUE of what the player is looking at) and why a
 	// declaration lives on the route's page data rather than in this file.
 	const surface = $derived(chromeFor(page.data));
@@ -79,7 +79,8 @@
 	// ENS is optional: provide it only when an ENS RPC is configured. An empty
 	// PUBLIC_ENS_NODE_URL disables ENS entirely (useENS() then returns undefined
 	// and all ENS-aware components stay inert).
-	if (PUBLIC_ENS_NODE_URL) provideENS(createENSService());
+	if (PUBLIC_ENS_NODE_URL)
+		provideENS(createENSService({nodeURL: PUBLIC_ENS_NODE_URL}));
 	provideBlockExplorer(blockExplorer);
 	provideFaucet(faucet);
 	// After <ModeWatcher>'s own onMount (a child mounts first): see core/theme.
@@ -175,7 +176,11 @@
 {/snippet}
 
 {#snippet progressLayer()}
-	<NavigationProgress isNavigating={() => !!navigating.to} />
+	<!-- not a shallow navigation (an overlay's history entry), which Kit 3 reports
+	     through `navigating` too and 2.x's pushState did not: nothing loads -->
+	<NavigationProgress
+		isNavigating={() => !!navigating.to && !navigating.shallow}
+	/>
 	<!-- HERE RATHER THAN IN THE TOAST LAYER, which is where it started. A system
 	     modal (the wallet-action prompt) sits above the toast layer and dims what
 	     is under its backdrop, so the one sentence explaining what leaving the

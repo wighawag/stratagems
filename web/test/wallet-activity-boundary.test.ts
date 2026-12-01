@@ -73,7 +73,7 @@ function sourceFiles(): string[] {
  */
 function importedFrom(source: string, module: string): string[] {
 	const names: string[] = [];
-	const quoted = `['"][^'"]*${module}['"]`;
+	const quoted = `['"][^'"]*${module}(?:\\.[jt]s)?['"]`;
 
 	if (
 		new RegExp(`import\\s+\\*\\s+as\\s+\\w+\\s+from\\s*${quoted}`).test(source)
@@ -126,7 +126,7 @@ describe('one answer about the wallet', () => {
 		).toEqual(['createWalletActivity']);
 		expect(
 			importedFrom(
-				"import {\n\toffersEscapeHatch,\n\ttype WalletActivity,\n} from '$lib/core/connection/wallet-activity';",
+				"import {\n\toffersEscapeHatch,\n\ttype WalletActivity,\n} from '#lib/core/connection/wallet-activity.js';",
 				'wallet-activity',
 			),
 		).toEqual(['offersEscapeHatch', 'WalletActivity']);
