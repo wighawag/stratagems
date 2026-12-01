@@ -1,6 +1,6 @@
 /**
- * STRATAGEMS, AS THE FRAMEWORK SEES IT: the module the `#app-specific` alias
- * points at (svelte.config.js), exporting the names the template's own game
+ * STRATAGEMS, AS THE FRAMEWORK SEES IT: the module the `#app-specific` import
+ * points at (the `imports` of web/package.json), exporting the names the template's own game
  * module (`src/lib/placement/game.ts`, omitted here) exports. The framework
  * reaches the game only through this file.
  *

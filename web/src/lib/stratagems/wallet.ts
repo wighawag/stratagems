@@ -4,7 +4,7 @@
  * and getting test gems. Never the browser's key, whose gas is sized for
  * commits and reveals (step S's stipend).
  *
- * The shape of the base's reserve withdrawal (`$lib/game/core/commit-reveal/
+ * The shape of the base's reserve withdrawal (`#lib/game/core/commit-reveal/
  * reserve.ts`): connect, check the account can afford it, send, and wait for
  * inclusion, because `writeContract` resolves on broadcast and a read made then
  * would not see the change yet.

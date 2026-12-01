@@ -106,19 +106,19 @@ contracts/src/game/internal/UsingVirtualTime.sol
 # 2. THE TEMPLATE'S GAME, CLIENT SIDE: `placement/` is template-commit-reveal's
 # reference game (cells, a bonded ERC20 stake, a per-cell tally). stratagems' game
 # is web/src/lib/stratagems, and the framework reaches it through the
-# `$app-specific` alias (web/svelte.config.js -> web/src/lib/stratagems/game.ts),
+# `#app-specific` import (web/package.json's imports -> web/src/lib/stratagems/game.ts),
 # which is why the framework compiles without it. A directory entry, so the next
 # file the template adds under it is covered in advance. FOR EVER: a game replaces
 # the template's game.
 #
 # NOT LISTED since step O (2026-10-26): the offline world. stratagems has its own
-# `$lib/offline.ts`, `$lib/offline-players.ts` and their tests
+# `#lib/offline.ts`, `#lib/offline-players.ts` and their tests
 # (`test/lib/offline-players.test.ts`, `test/lib/embedded/world.test.ts`) AT the
 # template's paths, as reveal-or-die does, so a cascade that touches the
 # template's arrives as a conflict on our file, resolved to ours; and it carries
 # the template's `offline-chrome.ts`, `offline-lobby.ts`, `ui/offline-world/`,
 # `routes/offline/` and `test/lib/offline-lobby.test.ts` at the stem's bytes,
-# since they import only `$lib/offline`'s names.
+# since they import only `#lib/offline`'s names.
 #
 # Since stratagems stems from `with/fuzd` (step 8 of the plan, 2026-10-30) the
 # reference game's fuzd composition and HUD line arrive under placement/ too and
@@ -126,7 +126,7 @@ contracts/src/game/internal/UsingVirtualTime.sol
 web/src/lib/placement
 # Their tests, and the tests of the framework that drive the reference game's
 # fixtures: the canvas2d host test renders `placement/render`, and the two
-# context tests compose `$lib/placement/context`.
+# context tests compose `#lib/placement/context`.
 web/test/lib/placement
 web/test/lib/game/render/canvas2d.svelte.test.ts
 web/test/lib/context/resume-on-gas.test.ts
