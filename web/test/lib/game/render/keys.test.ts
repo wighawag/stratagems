@@ -1,5 +1,5 @@
 import {describe, expect, it} from 'vitest';
-import {recognizeKey} from '$lib/game/render/keys';
+import {recognizeKey} from '#lib/game/render/keys.js';
 
 /**
  * The pure half. What is worth pinning is not the table (a typo in it is

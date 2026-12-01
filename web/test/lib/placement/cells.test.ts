@@ -6,7 +6,7 @@ import {
 	zoneID,
 	zoneOfCell,
 	zonesInRect,
-} from '$lib/placement/cells';
+} from '#lib/placement/cells.js';
 
 /**
  * `PositionUtils.zoneCoord`, transcribed line for line, with BigInt standing in

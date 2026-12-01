@@ -1,32 +1,32 @@
 import {keccak256, encodePacked} from 'viem';
-import type {DeploymentsStore} from '$lib/deployments-store';
-import type {EIP1193ProviderLike} from '$lib/embedded';
+import type {DeploymentsStore} from '#lib/deployments-store.js';
+import type {EIP1193ProviderLike} from '#lib/embedded/index.js';
 import {
 	createPlayedKeys,
 	createSerialisedLoop,
 	type SerialisedLoop,
-} from '$lib/game/core/played';
-import {playedSeatSecret} from '$lib/game/core/secret';
-import {createCycleReader} from '$lib/game/core/commit-reveal/cycle';
-import {cellID} from '$lib/placement/cells';
+} from '#lib/game/core/played.js';
+import {playedSeatSecret} from '#lib/game/core/secret.js';
+import {createCycleReader} from '#lib/game/core/commit-reveal/cycle.js';
+import {cellID} from '#lib/placement/cells.js';
 import {
 	bondFor,
 	costOfPlacements,
 	type PlacementConfig,
-} from '$lib/placement/config';
+} from '#lib/placement/config.js';
 import {
 	buildPlacementChain,
 	type Placement,
-} from '$lib/placement/commit-reveal';
-import {chunkDueNext} from '$lib/game/core/commit-reveal/chain';
-import {LOBBY_ABI} from '$lib/game/lobby/table';
+} from '#lib/placement/commit-reveal.js';
+import {chunkDueNext} from '#lib/game/core/commit-reveal/chain.js';
+import {LOBBY_ABI} from '#lib/game/lobby/table.js';
 import {
 	RANDOM_LEVEL,
 	decidePlayedTurn,
 	seededRandom,
 	type PlayedTurnStore,
 	type Strategy,
-} from '$lib/game/core/strategy';
+} from '#lib/game/core/strategy.js';
 
 /**
  * THE OTHER PLAYERS IN THE OFFLINE WORLD, because a commit-reveal game with one
@@ -47,11 +47,11 @@ import {
  * a quiet game - they make a FROZEN one, for the human as well. Either the
  * world plays them or it must not enrol them.
  *
- * A SEAT HAS A LEVEL (`$lib/game/lobby/seats`), chosen at the lobby. At
+ * A SEAT HAS A LEVEL (`#lib/game/lobby/seats.js`), chosen at the lobby. At
  * `random`, the default, it plays the derived turn below and nothing more: no
  * intelligence, no interface, the smallest thing that makes the cycle have
  * somebody to wait for. At any other level it asks the game's STRATEGY
- * (`$lib/placement/strategy`, through `$lib/game/core/strategy`) once per
+ * (`#lib/placement/strategy.js`, through `#lib/game/core/strategy.js`) once per
  * cycle, in the commit phase, and the turn it decided is STORED before it is
  * committed, because a turn that depends on the board cannot be re-derived
  * once the board has moved. Every other pass, the reveal and the settlement
@@ -60,9 +60,9 @@ import {
  * WHAT IS NO LONGER HERE IS THE MACHINERY, and that split is worth knowing
  * before reading on. The keyring that sends a call and waits for inclusion, the
  * loop that serialises passes and queues a poke that arrives during one, and the
- * subscription that pokes when the human acts are `$lib/game/core/played`'s,
+ * subscription that pokes when the human acts are `#lib/game/core/played.js`'s,
  * because two games wrote them identically. The secret is
- * `$lib/game/core/secret`'s for the same reason. What is LEFT here is the three
+ * `#lib/game/core/secret.js`'s for the same reason. What is LEFT here is the three
  * things those two games disagreed about, and they are the reason there is no
  * shared `createPlayedSeats`: how a turn is derived, whether a reveal is one
  * call or a chain of chunks, and what settling a missed reveal COSTS - which
@@ -94,7 +94,7 @@ import {
  * template's branches from diverging over it. A player arrives as a key and an
  * identity already spelled the way the CONTRACT spells it, so the one thing
  * that differs between branches (an address widened, against a token id) stays
- * in `$lib/offline`, which differs there already.
+ * in `#lib/offline.js`, which differs there already.
  */
 
 /** One player the world plays: a key it holds, and who that key plays as. */
@@ -239,7 +239,7 @@ export function createOfflinePlayers(params: {
 	const readCycle = createCycleReader({publicClient, contract: game});
 
 	/**
-	 * AT A TABLE (`$lib/game/lobby/table`) THE SEATS PLAY ITS LIFE AND NO MORE:
+	 * AT A TABLE (`#lib/game/lobby/table.js`) THE SEATS PLAY ITS LIFE AND NO MORE:
 	 * nothing is committed before its start (nobody is waited for yet) nor
 	 * after its last cycle (it has ended), where the contract refuses every
 	 * commitment and a pass would retry a revert for ever; what they committed

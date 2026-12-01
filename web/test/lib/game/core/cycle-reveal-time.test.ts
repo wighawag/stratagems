@@ -3,7 +3,7 @@ import {
 	calculateCycleInfo,
 	revealPhaseStartTime,
 	type CycleConfig,
-} from '$lib/game/core/cycle';
+} from '#lib/game/core/cycle.js';
 
 /**
  * `revealPhaseStartTime` is the inverse of the cycle formula, and it exists so a

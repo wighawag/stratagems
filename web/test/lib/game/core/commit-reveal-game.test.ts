@@ -6,19 +6,19 @@ import {
 	onEachNewCycle,
 	setupNeeded,
 	signWithLocalSigner,
-} from '$lib/game/core/commit-reveal-game';
-import type {CoreServices} from '$lib/context/core';
-import type {DelegationValue} from '$lib/onchain/delegation';
-import type {OnchainStateStore} from '$lib/game/core/seams';
-import type {AccountDataLifecycle} from '$lib/account/lifecycle';
-import * as submissionModule from '$lib/game/core/submission';
-import type {SubmissionStorage} from '$lib/game/core/submission';
+} from '#lib/game/core/commit-reveal-game.js';
+import type {CoreServices} from '#lib/context/core.js';
+import type {DelegationValue} from '#lib/onchain/delegation.js';
+import type {OnchainStateStore} from '#lib/game/core/seams.js';
+import type {AccountDataLifecycle} from '#lib/account/lifecycle.js';
+import * as submissionModule from '#lib/game/core/submission.js';
+import type {SubmissionStorage} from '#lib/game/core/submission.js';
 
 // The skeleton's wiring into the submission is observed at the call: what it
 // hands `createSubmission` is the whole of what a game can choose there.
-vi.mock('$lib/game/core/submission', async (importOriginal) => {
+vi.mock('#lib/game/core/submission.js', async (importOriginal) => {
 	const actual =
-		await importOriginal<typeof import('$lib/game/core/submission')>();
+		await importOriginal<typeof import('#lib/game/core/submission.js')>();
 	return {...actual, createSubmission: vi.fn(actual.createSubmission)};
 });
 

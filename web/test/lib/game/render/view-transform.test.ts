@@ -11,7 +11,7 @@ import {
 	type ScreenSize,
 	type ViewTransform,
 	type ZoomLimits,
-} from '$lib/game/render/view-transform';
+} from '#lib/game/render/view-transform.js';
 
 const screen: ScreenSize = {width: 800, height: 600};
 const limits: ZoomLimits = {

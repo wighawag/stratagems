@@ -3,7 +3,7 @@ import {writable} from 'svelte/store';
 import {
 	createSerialisedLoop,
 	pokeWhenTheHumanActs,
-} from '$lib/game/core/played';
+} from '#lib/game/core/played.js';
 
 /**
  * THE LOOP THAT PLAYS THE SEATS NOBODY IS SITTING IN, on its own.

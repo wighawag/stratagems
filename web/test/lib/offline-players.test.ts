@@ -1,5 +1,5 @@
 import {describe, it, expect, afterEach} from 'vitest';
-import {advancePermitted} from '$lib/game/core/advance';
+import {advancePermitted} from '#lib/game/core/advance.js';
 import {
 	createPublicClient,
 	createWalletClient,
@@ -8,7 +8,7 @@ import {
 	type Account,
 } from 'viem';
 import {privateKeyToAccount} from 'viem/accounts';
-import {createEmbeddedWorld, type EmbeddedWorld} from '$lib/embedded';
+import {createEmbeddedWorld, type EmbeddedWorld} from '#lib/embedded/index.js';
 import {
 	config,
 	extensions,
@@ -19,36 +19,36 @@ import {
 	playedByTheWorld,
 	playedSeatDecider,
 	stakeForOfflinePlayer,
-} from '$lib/offline';
+} from '#lib/offline.js';
 import {
 	SEATS_BY_DEFAULT,
 	seatsPlayedByTheWorld,
 	tableOf,
-} from '$lib/game/lobby/seats';
-import {costOfPlacements, resolvePlacementConfig} from '$lib/placement/config';
-import {buildPlacementChain} from '$lib/placement/commit-reveal';
+} from '#lib/game/lobby/seats.js';
+import {costOfPlacements, resolvePlacementConfig} from '#lib/placement/config.js';
+import {buildPlacementChain} from '#lib/placement/commit-reveal.js';
 import {
 	createOfflinePlayers,
 	playedTurnCells,
 	turnFor,
-} from '$lib/offline-players';
-import {shareOf} from '$lib/placement/strategy';
-import type {Table} from '$lib/game/lobby/seats';
+} from '#lib/offline-players.js';
+import {shareOf} from '#lib/placement/strategy.js';
+import type {Table} from '#lib/game/lobby/seats.js';
 // The secret is the FRAMEWORK's now, and asserting against it here is the point
 // rather than an import detail: what a reload has to reproduce is what this
 // world actually committed with.
-import {playedSeatSecret} from '$lib/game/core/secret';
-import {positionOf} from '$lib/placement/cells';
+import {playedSeatSecret} from '#lib/game/core/secret.js';
+import {positionOf} from '#lib/placement/cells.js';
 import {readable} from 'svelte/store';
-import {lobby as gameLobby} from '$lib/context/index';
-import {TABLE_SEATS} from '$lib/game/lobby/lobby';
+import {lobby as gameLobby} from '#lib/context/index.js';
+import {TABLE_SEATS} from '#lib/game/lobby/lobby.js';
 import {
 	openOfflineTable,
 	startOfflineTableOnce,
-} from '$lib/game/lobby/offline-table';
-import {NO_GAME_OPTIONS} from '$lib/game/lobby/table';
-import {stakeForEveryoneAtTheTable} from '$lib/offline';
-import type {DeploymentsStore} from '$lib/deployments-store';
+} from '#lib/game/lobby/offline-table.js';
+import {NO_GAME_OPTIONS} from '#lib/game/lobby/table.js';
+import {stakeForEveryoneAtTheTable} from '#lib/offline.js';
+import type {DeploymentsStore} from '#lib/deployments-store.js';
 
 /**
  * THE OTHER PLAYERS, DRIVEN AGAINST A REAL CHAIN.
@@ -70,7 +70,7 @@ import type {DeploymentsStore} from '$lib/deployments-store';
  * with custody at stake - so a test that named either would be the sixteenth
  * file on that branch's divergence budget. It asks the world instead
  * (`stakeForOfflinePlayer`, `offlineIdentityOf`, `playedByTheWorld`), which is
- * exactly the seam `$lib/offline` exists to be, and the one place a branch
+ * exactly the seam `#lib/offline.js` exists to be, and the one place a branch
  * difference does surface is marked at the line.
  *
  * WHAT IT IS FOR, in one sentence: an offline world that enrols one member
@@ -635,7 +635,7 @@ describe('the world seats at the greedy level', () => {
 		};
 	}
 
-	/** The world's seats as `$lib/offline` builds them, over `storage`. */
+	/** The world's seats as `#lib/offline.js` builds them, over `storage`. */
 	async function seatsOf(
 		built: EmbeddedWorld,
 		table: Table,

@@ -68,13 +68,13 @@ export const OUTPUT_FOLDER = './static/assets';
 /**
  * The generated manifest, which is GITIGNORED.
  *
- * Under `src/` because the app imports it as a module (`$lib/manifest.json`)
+ * Under `src/` because the app imports it as a module (`#lib/manifest.json`)
  * rather than fetching it, so it has to resolve at build time.
  */
 export const MANIFEST_PATH = './src/lib/manifest.json';
 
 /**
- * Guarantee `$lib/manifest.json` exists, and say whether there is art to build.
+ * Guarantee `#lib/manifest.json` exists, and say whether there is art to build.
  *
  * The empty manifest is the normal state of a fresh clone: the file is
  * generated and gitignored, and `svelte-check` and `vitest` both resolve the

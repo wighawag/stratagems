@@ -3,19 +3,19 @@
 
 	A grid of shared cells: click to plan placements, the submission commits as the
 	phase closes, and reveals in the reveal phase. It exists to prove the seams
-	in `$lib/game/core/seams.ts` fit together - the state store, the
+	in `#lib/game/core/seams.js` fit together - the state store, the
 	commit-reveal adapter, the view merge and the renderer are all exercised
 	here, against a real chain.
 -->
 <script lang="ts">
 	import {browser} from '$app/environment';
-	import {getAppContext} from '$lib';
-	import DefaultHead from '$lib/metadata/DefaultHead.svelte';
-	import GameHud from '$lib/placement/ui/GameHud.svelte';
-	import AcquireModal from '$lib/game/acquire/AcquireModal.svelte';
-	import {loadCanvasComponent} from '$lib/placement/render';
-	import {STAKE} from '$lib/placement/stake';
-	import {gridTileCells} from '$lib/game/render/grid';
+	import {getAppContext} from '#lib';
+	import DefaultHead from '#lib/metadata/DefaultHead.svelte';
+	import GameHud from '#lib/placement/ui/GameHud.svelte';
+	import AcquireModal from '#lib/game/acquire/AcquireModal.svelte';
+	import {loadCanvasComponent} from '#lib/placement/render/index.js';
+	import {STAKE} from '#lib/placement/stake.js';
+	import {gridTileCells} from '#lib/game/render/grid.js';
 
 	const context = getAppContext();
 	const {render, game} = context;
@@ -41,7 +41,7 @@
 	 * prerendering resolves dependencies differently and succeeds. It shows up
 	 * only in `pnpm web:dev`.
 	 *
-	 * WHICH canvas is not decided here: `$lib/placement/render` names it, next to
+	 * WHICH canvas is not decided here: `#lib/placement/render/index.js` names it, next to
 	 * the renderer that has to match it. Both hosts take the same props, so this
 	 * page is identical whichever is chosen.
 	 */
@@ -79,7 +79,7 @@
 <div class="relative h-full w-full overflow-hidden">
 	<!-- A canvas host needs a real canvas, so it only mounts in the browser; the
 	     page still prerenders (see ADR-0002). Which host that is belongs to
-	     `$lib/placement/render`, and differs by branch, so this page does not
+	     `#lib/placement/render/index.js`, and differs by branch, so this page does not
 	     name one. -->
 	{#if canvasModule}
 		{#await canvasModule then { default: GameCanvas }}
@@ -109,7 +109,7 @@
 		<!-- A surface over the board rather than part of it, and inside the `{#if}`
 	     because it means nothing without a canvas under it. The rail is shared;
 	     the sentence describing what is bought is this game's, and it lives with
-	     the rest of the stake's vocabulary in `$lib/placement/stake` so that a
+	     the rest of the stake's vocabulary in `#lib/placement/stake.js` so that a
 	     branch which stakes something else does not have to edit this route. -->
 		<AcquireModal
 			acquisition={game.acquisition}

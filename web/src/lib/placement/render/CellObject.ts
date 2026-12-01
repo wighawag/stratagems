@@ -25,7 +25,7 @@
  * are reachable in a normal checkout.
  */
 import {Container, Graphics, Sprite, type Texture} from 'pixi.js';
-import {sprites, spritesReady} from '$lib/game/render/pixi/assets';
+import {sprites, spritesReady} from '#lib/game/render/pixi/assets.js';
 import type {CellView} from '../view';
 
 const CONFIRMED_COLOUR = 0x4f8cff;

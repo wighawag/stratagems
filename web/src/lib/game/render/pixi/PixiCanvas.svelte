@@ -21,7 +21,7 @@
 	import {Application, Container, Graphics} from 'pixi.js';
 	import {onMount} from 'svelte';
 	import type {CameraControl} from '../camera';
-	import type {GameRenderer} from '$lib/game/core/seams';
+	import type {GameRenderer} from '#lib/game/core/seams.js';
 	import type {CanvasEventEmitter} from '../events';
 	import {connectSurfaceInput} from '../input';
 	import {createFrameLoop} from '../frame-loop';

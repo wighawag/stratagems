@@ -1,7 +1,7 @@
 /**
  * Asking the CHAIN where the cycle is.
  *
- * The framework owns the cycle model and the policies (`$lib/game/core/cycle`);
+ * The framework owns the cycle model and the policies (`#lib/game/core/cycle.js`);
  * which contract to ask is the game's, so it is passed in: one call to the
  * base's `getCycle`, turned into the shape the trackers read.
  *

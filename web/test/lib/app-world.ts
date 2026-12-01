@@ -12,7 +12,7 @@ import deployLobby from 'template-commit-reveal-contracts/deploy/030_deploy_lobb
  * `MAIN_PAGE` of `web/e2e/routes.ts`, whose `contract` names the same contract.
  *
  * HERE, THIS GAME'S CONTRACTS. This template's `embedded/world.test.ts` is its
- * own: it boots `OFFLINE_DEPLOYMENT` of `$lib/offline` whole (its scripts with
+ * own: it boots `OFFLINE_DEPLOYMENT` of `#lib/offline.js` whole (its scripts with
  * the data and accounts they need). What reads this file is the stem's
  * `offline-world.test.ts`, which opens a world of this game's deploy scripts
  * at their default data (every contract the app's records name, so the

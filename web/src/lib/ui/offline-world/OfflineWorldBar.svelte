@@ -26,8 +26,8 @@
 	 * IT DOES NOT REPEAT THE CHAIN ID, which the navbar carries. One fact, one
 	 * place: a second copy is a second thing to keep true.
 	 */
-	import {offlineWorld} from '$lib/offline';
-	import {THE_KEY_THIS_BROWSER_PLAYS_WITH} from '$lib/offline-lobby';
+	import {offlineWorld} from '#lib/offline.js';
+	import {THE_KEY_THIS_BROWSER_PLAYS_WITH} from '#lib/offline-lobby.js';
 </script>
 
 {#if $offlineWorld.step === 'Ready'}

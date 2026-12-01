@@ -1,8 +1,8 @@
 import {describe, expect, it} from 'vitest';
 import {zeroAddress} from 'viem';
-import {createStakeAcquisition} from '$lib/placement/acquisition';
-import type {PlacementConfig} from '$lib/placement/config';
-import type {TypedDeployments} from '$lib/core/connection/types';
+import {createStakeAcquisition} from '#lib/placement/acquisition.js';
+import type {PlacementConfig} from '#lib/placement/config.js';
+import type {TypedDeployments} from '#lib/core/connection/types.js';
 
 /**
  * Three arguments, two of which are addresses that mean opposite things.

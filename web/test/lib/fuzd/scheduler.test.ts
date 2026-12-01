@@ -8,11 +8,11 @@ import {
 	slotFor,
 	type FuzdClientLike,
 	type FuzdSchedulerParams,
-} from '$lib/fuzd';
+} from '#lib/fuzd/index.js';
 import type {
 	RevealScheduleRequest,
 	RevealTransaction,
-} from '$lib/game/core/seams';
+} from '#lib/game/core/seams.js';
 import {createFakeDrand} from './fake-drand';
 
 /**

@@ -68,10 +68,10 @@ import {openingOf} from './arrival';
  * ## in the move that brought this file here
  *
  * This used to live in the app namespace and import two things from
- * `$lib/offline`, the reference game's own world builder: the key its chain id
+ * `#lib/offline.js`, the reference game's own world builder: the key its chain id
  * is remembered under, and the function that starts a world. It was
  * byte-identical in two different games ONLY because both of them happened to
- * name that file `$lib/offline.ts` and to export the same two names - so a
+ * name that file `#lib/offline.js` and to export the same two names - so a
  * NAMING COINCIDENCE was load-bearing, and a game that called its builder
  * anything else would have had to fork this file to say so.
  *

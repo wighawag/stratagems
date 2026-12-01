@@ -179,7 +179,7 @@ describe('Hotseat in the offline world', () => {
 		await chooseTheWorld(page);
 		await page.getByTestId('seats-3').click();
 		// A GAME WHOSE WORLD HAS NO HOTSEAT offers no choice of people (its
-		// `$lib/offline` exports no `LOCAL_HUMANS_AT_MOST`), and this file arrives
+		// `#lib/offline.js` exports no `LOCAL_HUMANS_AT_MOST`), and this file arrives
 		// in it unchanged: it says so rather than failing.
 		test.skip(
 			(await page.getByTestId('humans-2').count()) === 0,

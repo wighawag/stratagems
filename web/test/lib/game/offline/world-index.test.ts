@@ -2,7 +2,7 @@ import {describe, it, expect} from 'vitest';
 import {
 	INDEXED_CHAIN_ID_STORAGE_KEY,
 	forgetPreviousWorldIndex,
-} from '$lib/game/offline/world-index';
+} from '#lib/game/offline/world-index.js';
 
 /**
  * THE INDEX OF A WORLD THE LOBBY FORGOT, deleted when the next world starts
