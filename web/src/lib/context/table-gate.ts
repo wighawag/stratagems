@@ -1,6 +1,6 @@
 /**
  * THE GATE A TABLE'S PAGE OPENS THROUGH: the table is resolved BEFORE its
- * context is composed (`$lib/game/lobby/table`'s `resolveTable`), so the
+ * context is composed (`#lib/game/lobby/table.js`'s `resolveTable`), so the
  * deployment record the context is built on is true of the table (its
  * `startBlock` the block it was created in, not its implementation's
  * deployment) and a link to anything that is not one of this game's tables is
@@ -24,8 +24,8 @@ import {
 	resolveTable,
 	type ResolvedTable,
 	type TableResolution,
-} from '$lib/game/lobby/table';
-import {resolveAppRpcUrl} from '$lib/core/connection/rpc-config.js';
+} from '#lib/game/lobby/table.js';
+import {resolveAppRpcUrl} from '#lib/core/connection/rpc-config.js';
 
 /** What the gate reads a table with: the two calls `resolveTable` makes. */
 export type TableReader = Parameters<typeof resolveTable>[0];

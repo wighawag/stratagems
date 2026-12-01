@@ -1,7 +1,7 @@
 import {afterEach, describe, expect, it} from 'vitest';
-import {createCamera} from '$lib/game/render/camera';
-import {createCanvasEventEmitter} from '$lib/game/render/events';
-import {connectSurfaceInput} from '$lib/game/render/input';
+import {createCamera} from '#lib/game/render/camera.js';
+import {createCanvasEventEmitter} from '#lib/game/render/events.js';
+import {connectSurfaceInput} from '#lib/game/render/input.js';
 
 /**
  * The wiring every host shares, against a real element and real pointer events.

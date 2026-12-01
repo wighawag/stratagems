@@ -11,7 +11,7 @@
  *
  * This READS the stake and takes it back out, through the base's `getReserve`
  * and `withdrawFromReserve`. Putting one there is the acquisition rail's job
- * (`$lib/game/acquire`), because acquiring a stake is the same shape in every
+ * (`#lib/game/acquire/index.js`), because acquiring a stake is the same shape in every
  * game and getting it wrong costs the player money. It used to be `fund()`
  * here: mint, approve, add to the reserve, three transactions the wallet asked
  * about one at a time with nothing on screen explaining why there were three,
@@ -19,7 +19,7 @@
  */
 import {get, writable, type Readable} from 'svelte/store';
 import {erc20Abi} from 'viem';
-import type {CoreServices} from '$lib/context/core';
+import type {CoreServices} from '#lib/context/core.js';
 import type {PlayerIdentity} from '../seams';
 import type {CommitRevealContract, OnchainIdentity} from './contract';
 

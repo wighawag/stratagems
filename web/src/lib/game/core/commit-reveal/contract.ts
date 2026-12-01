@@ -48,7 +48,7 @@ export type ActionEncoding = {
  *
  * Passed rather than imported, because this module is the framework and must
  * not name a game's identity (`test/identity-boundary.test.ts`). A game passes
- * `onchainIdentity` from `$lib/game/identity`, which is where its choice lives.
+ * `onchainIdentity` from `#lib/game/identity.js`, which is where its choice lives.
  */
 export type OnchainIdentity<TIdentity extends PlayerIdentity> = (
 	identity: TIdentity,

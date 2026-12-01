@@ -6,7 +6,7 @@
  * game's factory, the tab creates ONE table from the first person's account
  * (who is therefore its creator, and starts it), seats every seat by staking
  * at it, and starts it once they are all seated, so the page opens on its first
- * cycle. How a seat is STAKED is the game's (`$lib/offline`'s
+ * cycle. How a seat is STAKED is the game's (`#lib/offline.js`'s
  * `startOfflineTable`, as its world's stake is), and so is everything about
  * the context; what is here is creating the table, finding it again, and
  * starting it, each guarded by what the chain holds so that a reload, or a boot
@@ -20,14 +20,14 @@
  * after (OT1-3): a record the chain does not hold (no such game in the
  * factory, not a table of this game, not created by this world's first
  * person) is refused as incoherent, and the world starts again under a new
- * chain id, as an incoherent restore does (`$lib/embedded`'s
+ * chain id, as an incoherent restore does (`#lib/embedded/index.js`'s
  * `restoreIsCoherent`). A table mined while the tab closed, before its record
  * was written, is found in the factory and adopted, so it is not created twice.
  *
  * AND THE BOOT'S GAME-AGNOSTIC HALF (stratagems' plan, step OT3, OT3-2): who
  * creates the table (`offlineTableCreator`), the boot's three steps around the
  * game's own stake (`seatTheOfflineTable`), and how the table's panel names
- * its seats (`offlineSeatLabels`). Every game's `$lib/offline` held the same
+ * its seats (`offlineSeatLabels`). Every game's `#lib/offline.js` held the same
  * copy of these until then; what stays the game's is how a seat is staked and
  * how an account's identity is spelled.
  */
@@ -38,8 +38,8 @@ import {
 	parseEventLogs,
 	type Abi,
 } from 'viem';
-import type {CoreServices} from '$lib/context/core';
-import type {EmbeddedWallet} from '$lib/embedded/wallet';
+import type {CoreServices} from '#lib/context/core.js';
+import type {EmbeddedWallet} from '#lib/embedded/wallet.js';
 import {humansAtThisDevice, seatsPlayedByTheWorld, type Table} from './seats';
 import {
 	FACTORY_ABI,

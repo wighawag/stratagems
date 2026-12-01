@@ -8,16 +8,16 @@
 	the world's (`/play/?game=<address>`), so opening one is a page load: the app
 	is composed for one game, once.
 
-	THE ROUTE RENDERS `$lib/game/lobby/table`'s store and decides nothing: which
+	THE ROUTE RENDERS `#lib/game/lobby/table.js`'s store and decides nothing: which
 	tables exist is the factory's answer, and the rules of a seat are the
 	contract's. A game with no tables exports no `lobby`, and this page says so.
 -->
 <script lang="ts">
 	import {onMount} from 'svelte';
-	import {getAppContext, route} from '$lib';
-	import DefaultHead from '$lib/metadata/DefaultHead.svelte';
-	import Button from '$lib/shadcn/ui/button/button.svelte';
-	import {lobby} from '$lib/context/index';
+	import {getAppContext, route} from '#lib';
+	import DefaultHead from '#lib/metadata/DefaultHead.svelte';
+	import Button from '#lib/shadcn/ui/button/button.svelte';
+	import {lobby} from '#lib/context/index.js';
 	import {
 		clampTableCycles,
 		createTablesLobby,
@@ -28,8 +28,8 @@
 		FEWEST_TABLE_SEATS,
 		MOST_TABLE_CYCLES,
 		MOST_TABLE_SEATS,
-	} from '$lib/game/lobby/table';
-	import TableOptionFields from '$lib/game/lobby/ui/TableOptionFields.svelte';
+	} from '#lib/game/lobby/table.js';
+	import TableOptionFields from '#lib/game/lobby/ui/TableOptionFields.svelte';
 
 	const context = getAppContext();
 	const tablesLobby = lobby

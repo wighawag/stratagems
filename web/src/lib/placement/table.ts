@@ -1,6 +1,6 @@
 /**
  * THE REFERENCE GAME'S TABLES: where its factory is, and what a table's
- * deployment record is (`$lib/game/lobby/table`'s `TableLobby`).
+ * deployment record is (`#lib/game/lobby/table.js`'s `TableLobby`).
  *
  * A table is the world's record with the game at the table's address: the ABI
  * of the lobby implementation it is a clone of (the world's routes plus
@@ -12,8 +12,8 @@
  * than at the implementation's deployment. Everything else (the token, the
  * sale) is the world's.
  */
-import type {TypedDeployments} from '$lib/deployments-store';
-import type {TableLobby} from '$lib/game/lobby/table';
+import type {TypedDeployments} from '#lib/deployments-store.js';
+import type {TableLobby} from '#lib/game/lobby/table.js';
 
 export const placementLobby: TableLobby = {
 	factory: (deployments) => deployments.contracts.GameFactory,

@@ -1,9 +1,9 @@
 /**
  * THE GAME, AS THE FRAMEWORK SEES IT: everything the framework needs from the
- * game, in one module, reached only through the `$app-specific` alias.
+ * game, in one module, reached only through the `#app-specific` alias.
  *
- * Same mechanism as `$ui` (see svelte.config.js): the framework imports
- * `$app-specific`, never a game's own folder, so a game that is not this one
+ * Same mechanism as `#ui` (see svelte.config.js): the framework imports
+ * `#app-specific`, never a game's own folder, so a game that is not this one
  * points the alias at its own module and the framework compiles against that
  * instead, without a framework file being edited. A game supplies exactly what this file
  * exports. The names are jolly-roger's (`createAppContext`, `AppMembers`), the
@@ -17,14 +17,14 @@
  * on the delegation registry is typed by `DELEGATION_ABI`, which is the
  * delegation surface whichever contract implements it.
  */
-import type {TypedDeployments} from '$lib/deployments-store';
+import type {TypedDeployments} from '#lib/deployments-store.js';
 import type {GameContext} from './context';
 
 export {createGameContext as createAppContext, SIGNER_GRANT} from './context';
 
 /**
  * What this game adds to the app context: every member of `GameContext`
- * except its lifecycle. `$lib/context/types` adds this to `Context`, so the
+ * except its lifecycle. `#lib/context/types.js` adds this to `Context`, so the
  * framework names no game type.
  */
 export type AppMembers = Omit<GameContext, 'start'>;

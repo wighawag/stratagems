@@ -1,5 +1,5 @@
 import {describe, expect, it} from 'vitest';
-import {createReconciler, diffKeyed} from '$lib/game/render/reconcile';
+import {createReconciler, diffKeyed} from '#lib/game/render/reconcile.js';
 
 type Cell = {stake: number};
 

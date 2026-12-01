@@ -13,10 +13,10 @@
  * the camera transform) is what a twgl renderer does; only the four drawing
  * calls would change.
  */
-import type {GameRenderer} from '$lib/game/core/seams';
-import {createImmediateRenderer} from '$lib/game/render/immediate';
-import {visibleCells} from '$lib/game/render/view-transform';
-import type {ViewStateStore} from '$lib/view';
+import type {GameRenderer} from '#lib/game/core/seams.js';
+import {createImmediateRenderer} from '#lib/game/render/immediate.js';
+import {visibleCells} from '#lib/game/render/view-transform.js';
+import type {ViewStateStore} from '#lib/view/index.js';
 import type {BoardView} from '../view';
 
 const CONFIRMED_COLOUR = '#4f8cff';

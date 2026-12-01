@@ -4,11 +4,11 @@ import {
 	isContinueRequested,
 	openingOf,
 	withContinue,
-} from '$lib/game/lobby/arrival';
+} from '#lib/game/lobby/arrival.js';
 
 /**
  * ARRIVING OR RELOADING: what a lobby does when it opens, and how the URL says
- * which one it is. See `$lib/game/lobby/arrival`.
+ * which one it is. See `#lib/game/lobby/arrival.js`.
  */
 describe('what a lobby does when it opens', () => {
 	it('shows the setup when there is no saved game, asked to continue or not', () => {

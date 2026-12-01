@@ -8,8 +8,8 @@ import {
 	type Acquisition,
 	type AcquisitionDeps,
 	type AcquisitionState,
-} from '$lib/game/acquire';
-import type {OnchainOperation} from '$lib/account/AccountData';
+} from '#lib/game/acquire/index.js';
+import type {OnchainOperation} from '#lib/account/AccountData.js';
 
 /**
  * An acquisition that outlived its tab.

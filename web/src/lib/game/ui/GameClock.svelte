@@ -23,7 +23,7 @@
 	`#game-clock` is a stable id so that a tour or a test can point at it.
 -->
 <script lang="ts">
-	import type {CyclePhase} from '$lib/game/core/cycle-phase';
+	import type {CyclePhase} from '#lib/game/core/cycle-phase.js';
 
 	let {
 		phase,

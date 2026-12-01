@@ -5,8 +5,8 @@ import {
 	buildCommitmentChain,
 	chunkDueNext,
 	NO_FURTHER_ACTIONS,
-} from '$lib/game/core/commit-reveal/chain';
-import type {ActionEncoding} from '$lib/game/core/commit-reveal/contract';
+} from '#lib/game/core/commit-reveal/chain.js';
+import type {ActionEncoding} from '#lib/game/core/commit-reveal/contract.js';
 
 /**
  * The chain, for an action that is NOT the reference game's.

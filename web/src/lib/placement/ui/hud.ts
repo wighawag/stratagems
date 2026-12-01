@@ -7,24 +7,24 @@
  * here, in plain TypeScript that can be read and tested without a browser.
  */
 import {derived, type Readable} from 'svelte/store';
-import {formatBalance} from '$lib/core/utils/format/balance';
+import {formatBalance} from '#lib/core/utils/format/balance.js';
 import {STAKE} from '../stake';
-import type {Context} from '$lib/context/types';
-import type {SubmissionState} from '$lib/game/core/submission';
+import type {Context} from '#lib/context/types.js';
+import type {SubmissionState} from '#lib/game/core/submission.js';
 
 import {
 	acquisitionTotal,
 	opensAWallet,
 	type AcquisitionState,
-} from '$lib/game/acquire';
+} from '#lib/game/acquire/index.js';
 import type {Placement} from '../commit-reveal';
 import type {ReserveState} from '../reserve';
 import {blocksCommitting, type MissedRevealState} from '../missed-reveal';
-import type {RecoveryState} from '$lib/game/core/recovery';
-import {SignerOutOfFundsError} from '$lib/game/core/commit-reveal/errors';
-import type {SetupNeeded} from '$lib/placement/context';
-import type {CyclePhase} from '$lib/game/core/cycle-phase';
-import type {SavedTurn} from '$lib/game/core/commit-reveal-game';
+import type {RecoveryState} from '#lib/game/core/recovery.js';
+import {SignerOutOfFundsError} from '#lib/game/core/commit-reveal/errors.js';
+import type {SetupNeeded} from '#lib/placement/context.js';
+import type {CyclePhase} from '#lib/game/core/cycle-phase.js';
+import type {SavedTurn} from '#lib/game/core/commit-reveal-game.js';
 
 export type HudModel = {
 	phaseLabel: string;
