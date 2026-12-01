@@ -57,7 +57,7 @@ export const ASSETS_FOLDER = '../assets';
 
 /**
  * Where the built sprites go: `static/`, because that is what SvelteKit serves,
- * and at `/assets/` because that is the prefix {@link fixManifest} writes.
+ * under `assets/`, the prefix {@link fixManifest} writes (relative to the app).
  *
  * NAMED EXPLICITLY, and it has to be. Assetpack's default output is `./dist`,
  * so leaving it out does not mean "no opinion", it means "somewhere the app
