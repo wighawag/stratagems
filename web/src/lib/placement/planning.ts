@@ -10,7 +10,10 @@
  * import this rather than doing any of it themselves.
  */
 import {derived, get, type Readable} from 'svelte/store';
-import type {SubmissionState, SubmissionStore} from '#lib/game/core/submission.js';
+import type {
+	SubmissionState,
+	SubmissionStore,
+} from '#lib/game/core/submission.js';
 import type {GameIdentity} from '#lib/game/identity.js';
 import type {Placement} from './commit-reveal';
 import type {LocalPlan} from './view';

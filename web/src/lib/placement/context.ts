@@ -15,7 +15,11 @@ import {derived, type Readable} from 'svelte/store';
 import type {CoreServices} from '#lib/context/core.js';
 import type {SignerGrant} from '#lib/ui/delegation/grant.js';
 import type {ChainTimeStore} from '#lib/game/core/chain-time.js';
-import type {CycleInfoStore, ThreePhase, TwoPhase} from '#lib/game/core/cycle.js';
+import type {
+	CycleInfoStore,
+	ThreePhase,
+	TwoPhase,
+} from '#lib/game/core/cycle.js';
 import type {SubmissionStore} from '#lib/game/core/submission.js';
 import type {CycleAdvanceStore} from '#lib/game/core/advance.js';
 import {
@@ -79,7 +83,10 @@ import {
 import {mergeBoardView, type BoardView} from '#lib/placement/view.js';
 import {createPlacementPreview, withPreview} from '#lib/placement/preview.js';
 import {createBytecodeSandbox} from '#lib/game/simulation/index.js';
-import {createGameRenderer, type GameSurface} from '#lib/placement/render/index.js';
+import {
+	createGameRenderer,
+	type GameSurface,
+} from '#lib/placement/render/index.js';
 import {cellID} from '#lib/placement/cells.js';
 import type {TableStore} from '#lib/game/lobby/table.js';
 
