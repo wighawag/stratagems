@@ -380,7 +380,7 @@ export function establishRemoteConnection(options: {
 	/**
 	 * The records this connection describes, when they are not the build's:
 	 * the same chain with the game at another address (a table for a fixed
-	 * set of players, `#lib/game/lobby/table.js`). Defaults to the build's.
+	 * set of players, `#lib/game/lobby/table`). Defaults to the build's.
 	 */
 	deployments?: DeploymentsStore;
 }): EstablishedConnection {
