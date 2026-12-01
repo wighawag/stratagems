@@ -9,8 +9,8 @@
  *   the less it differs the better.
  * - The game's half is the commit-reveal framework wired to one game. It is
  *   what a descendant of this template rewrites, and it is reached through the
- *   `#app-specific` alias (see svelte.config.js), so a game keeps it beside its own
- *   code and points the alias there.
+ *   `#app-specific` import (see web/package.json), so a game keeps it beside its own
+ *   code and points the import there.
  *
  * The core builds the game rather than the other way round, because the order
  * matters: the game needs the connection, and the health/refresh wiring needs
@@ -38,7 +38,7 @@ import {
 	type ContextOpeningStore,
 } from './table-gate.js';
 import {resolveURLForThisPage} from '#lib/core/env/same-host.js';
-import {PUBLIC_NODE_URL} from '$env/static/public';
+import {PUBLIC_NODE_URL} from '#lib/kit/env.js';
 
 /**
  * THE GAME'S TABLES, if it has any: the `lobby` its `#app-specific` module
