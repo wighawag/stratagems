@@ -38,7 +38,7 @@ import {
 	type ContextOpeningStore,
 } from './table-gate.js';
 import {resolveURLForThisPage} from '#lib/core/env/same-host.js';
-import {PUBLIC_NODE_URL} from '$env/static/public';
+import {PUBLIC_NODE_URL} from '#lib/kit/env.js';
 
 /**
  * THE GAME'S TABLES, if it has any: the `lobby` its `#app-specific` module
