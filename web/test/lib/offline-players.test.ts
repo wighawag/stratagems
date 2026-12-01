@@ -25,7 +25,10 @@ import {
 	seatsPlayedByTheWorld,
 	tableOf,
 } from '#lib/game/lobby/seats.js';
-import {costOfPlacements, resolvePlacementConfig} from '#lib/placement/config.js';
+import {
+	costOfPlacements,
+	resolvePlacementConfig,
+} from '#lib/placement/config.js';
 import {buildPlacementChain} from '#lib/placement/commit-reveal.js';
 import {
 	createOfflinePlayers,

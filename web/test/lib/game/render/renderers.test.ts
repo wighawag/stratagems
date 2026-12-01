@@ -1,6 +1,10 @@
 import {describe, expect, it} from 'vitest';
 import {writable} from 'svelte/store';
-import type {Frame, ViewStateStore, ViewStateValue} from '#lib/game/core/seams.js';
+import type {
+	Frame,
+	ViewStateStore,
+	ViewStateValue,
+} from '#lib/game/core/seams.js';
 import {createStatefulRenderer} from '#lib/game/render/stateful.js';
 import {createImmediateRenderer} from '#lib/game/render/immediate.js';
 
