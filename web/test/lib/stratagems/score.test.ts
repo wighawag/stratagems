@@ -13,8 +13,8 @@ import {
 	settleBatches,
 	unsettledPositions,
 	valueAtEnd,
-} from '$lib/stratagems/score';
-import type {BoardState} from '$lib/stratagems/board/indexed-board';
+} from '#lib/stratagems/score.js';
+import type {BoardState} from '#lib/stratagems/board/indexed-board.js';
 import {
 	ALICE,
 	at,

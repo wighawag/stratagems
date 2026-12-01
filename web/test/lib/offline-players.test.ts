@@ -9,7 +9,7 @@ import {
 import {privateKeyToAccount} from 'viem/accounts';
 import {bigIntIDToXY, xyToBigIntID} from 'stratagems-common';
 import {config, extensions} from 'stratagems-contracts/rocketh/config.js';
-import {createEmbeddedWorld, type EmbeddedWorld} from '$lib/embedded';
+import {createEmbeddedWorld, type EmbeddedWorld} from '#lib/embedded/index.js';
 import {
 	OFFLINE_DEPLOYMENT,
 	TABLE_STORAGE_KEY,
@@ -18,29 +18,29 @@ import {
 	stakeForEveryoneAtTheTable,
 	stakeForOfflinePlayer,
 	tableBoardAt,
-} from '$lib/offline';
+} from '#lib/offline.js';
 import {readable} from 'svelte/store';
-import type {DeploymentsStore} from '$lib/deployments-store';
-import {lobby as gameLobby} from '$lib/context/index';
-import {TABLE_SEATS} from '$lib/game/lobby/lobby';
-import {openOfflineTable} from '$lib/game/lobby/offline-table';
-import {encodeStratagemsOptions} from '$lib/stratagems/table';
-import {createBytecodeSandbox} from '$lib/game/simulation';
-import type {BoardState} from '$lib/stratagems/board/indexed-board';
-import type {StoredCell} from '$lib/stratagems/preview';
-import {valueAtEnd} from '$lib/stratagems/score';
-import {positionsToRead, type DecisionMeasure} from '$lib/stratagems/strategy';
-import {createOfflinePlayers, turnFor} from '$lib/offline-players';
+import type {DeploymentsStore} from '#lib/deployments-store.js';
+import {lobby as gameLobby} from '#lib/context/index.js';
+import {TABLE_SEATS} from '#lib/game/lobby/lobby.js';
+import {openOfflineTable} from '#lib/game/lobby/offline-table.js';
+import {encodeStratagemsOptions} from '#lib/stratagems/table.js';
+import {createBytecodeSandbox} from '#lib/game/simulation/index.js';
+import type {BoardState} from '#lib/stratagems/board/indexed-board.js';
+import type {StoredCell} from '#lib/stratagems/preview.js';
+import {valueAtEnd} from '#lib/stratagems/score.js';
+import {positionsToRead, type DecisionMeasure} from '#lib/stratagems/strategy.js';
+import {createOfflinePlayers, turnFor} from '#lib/offline-players.js';
 import {
 	SEATS_BY_DEFAULT,
 	seatsPlayedByTheWorld,
 	tableOf,
-} from '$lib/game/lobby/seats';
-import {playedSeatSecret} from '$lib/game/core/secret';
-import {buildCommitmentChain} from '$lib/game/core/commit-reveal/chain';
-import {bondFor, resolveStratagemsConfig} from '$lib/stratagems/game-config';
-import {MOVE_ENCODING, type Move} from '$lib/stratagems/moves';
-import {defaultColorOf} from '$lib/stratagems/faction';
+} from '#lib/game/lobby/seats.js';
+import {playedSeatSecret} from '#lib/game/core/secret.js';
+import {buildCommitmentChain} from '#lib/game/core/commit-reveal/chain.js';
+import {bondFor, resolveStratagemsConfig} from '#lib/stratagems/game-config.js';
+import {MOVE_ENCODING, type Move} from '#lib/stratagems/moves.js';
+import {defaultColorOf} from '#lib/stratagems/faction.js';
 
 // No `.svelte.` infix: the `server` project, node, a whole world in process.
 //

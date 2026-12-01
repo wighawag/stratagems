@@ -1,6 +1,6 @@
 /**
  * THE WORKER ENTRY: where the stratagems indexer RUNS on a live chain, hosted by
- * the framework (`$lib/indexer/host`, `with/indexer`): one tab indexes and the
+ * the framework (`#lib/indexer/host.js`, `with/indexer`): one tab indexes and the
  * others read, under the election the tab names this worker by, and a published
  * snapshot is installed when the tab names a publication.
  *
@@ -16,7 +16,7 @@
  * the cells, examined 1,956 (`indexer/oracle/2026-09-29-alpha1/README.md` at
  * the tag `alpha1-final`).
  */
-import {appRoot, hostLiveIndexer} from '$lib/indexer/host';
+import {appRoot, hostLiveIndexer} from '#lib/indexer/host.js';
 import {STREAM_FINALITY} from 'stratagems-indexer';
 import {logs} from 'named-logs';
 import {INDEXER_PREFIX} from './prefix';

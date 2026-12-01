@@ -2,7 +2,7 @@
  * STRATAGEMS' BOARD (step 9 of work/plans/join-template-commit-reveal.md): a
  * board reminiscent of Go, drawn with pixi on the template's pixi host, in the
  * template's stateful style (P9-3). One `CellObject` per cell, kept in step with
- * the view by `$lib/game/render/stateful`; board-wide layers drawn here: the
+ * the view by `#lib/game/render/stateful.js`; board-wide layers drawn here: the
  * wood, its lines and hoshi (P9-4; the host's own grid is off), the two washes,
  * and the bridges and notches.
  *
@@ -16,10 +16,10 @@
  */
 import {Container, Graphics, Rectangle, TilingSprite} from 'pixi.js';
 import {get, type Readable} from 'svelte/store';
-import type {Frame, GameRenderer} from '$lib/game/core/seams';
-import {createStatefulRenderer} from '$lib/game/render/stateful';
-import {visibleCells} from '$lib/game/render/view-transform';
-import type {ViewStateStore} from '$lib/view';
+import type {Frame, GameRenderer} from '#lib/game/core/seams.js';
+import {createStatefulRenderer} from '#lib/game/render/stateful.js';
+import {visibleCells} from '#lib/game/render/view-transform.js';
+import type {ViewStateStore} from '#lib/view/index.js';
 import type {BoardView, CellView} from '../view';
 import {CellObject, type BoardLayers, type CellLook} from './CellObject';
 import {

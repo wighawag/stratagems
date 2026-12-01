@@ -2,22 +2,22 @@
  * A2-8's GATE, IN THE BROWSER (step A2 of work/plans/join-template-commit-reveal.md):
  * a greedy decision on a board of 30 moves, its moves simulated by
  * `StratagemsSimulation` in a Worker, as the offline world's seats run it
- * (`$lib/game/simulation`'s default node in a browser). The board is played by
+ * (`#lib/game/simulation/index.js`'s default node in a browser). The board is played by
  * the contract's own code (`./board.ts`).
  */
 import {describe, expect, it} from 'vitest';
 import {zeroAddress} from 'viem';
 import {Color} from 'stratagems-common';
 import {Artifact_StratagemsSimulation as Simulation} from 'stratagems-contracts/artifacts/StratagemsSimulation.js';
-import {seededRandom} from '$lib/game/core/strategy';
-import {createBytecodeSandbox} from '$lib/game/simulation';
-import type {StoredCell} from '$lib/stratagems/preview';
+import {seededRandom} from '#lib/game/core/strategy.js';
+import {createBytecodeSandbox} from '#lib/game/simulation/index.js';
+import type {StoredCell} from '#lib/stratagems/preview.js';
 import {
 	createStratagemsStrategy,
 	GREEDY_CANDIDATES,
 	type DecisionMeasure,
 	type StratagemsSimulator,
-} from '$lib/stratagems/strategy';
+} from '#lib/stratagems/strategy.js';
 import {
 	ALICE,
 	BOB,

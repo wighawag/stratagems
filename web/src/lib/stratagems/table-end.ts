@@ -4,7 +4,7 @@
  * settlement and the withdrawal.
  *
  * WHAT IS READ AND FROM WHERE. The roster, the end and the options come from
- * the framework's table store (`$lib/game/lobby/table`), polled already. The
+ * the framework's table store (`#lib/game/lobby/table.js`), polled already. The
  * members' reserves and collision credits, whether the table is settled, and
  * the recorded scores and winners are read from the table here, each time the
  * table store or the board moves. What the board still holds is valued by
@@ -19,8 +19,8 @@
  */
 import {derived, get, readable, writable, type Readable} from 'svelte/store';
 import type {Abi} from 'viem';
-import type {TableState, TableStore} from '$lib/game/lobby/table';
-import type {OnchainStateValue} from '$lib/game/core/seams';
+import type {TableState, TableStore} from '#lib/game/lobby/table.js';
+import type {OnchainStateValue} from '#lib/game/core/seams.js';
 import type {BoardState} from './board/indexed-board';
 import {
 	decodeStratagemsOptions,

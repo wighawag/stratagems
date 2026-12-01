@@ -10,10 +10,10 @@ import {createNode} from 'webevm';
 import {zeroAddress} from 'viem';
 import {Artifact_StratagemsSimulation as Simulation} from 'stratagems-contracts/artifacts/StratagemsSimulation.js';
 import type {ContractCell} from 'stratagems-common';
-import {createBytecodeSandbox} from '$lib/game/simulation';
-import type {Move} from '$lib/stratagems/moves';
-import type {StoredCell} from '$lib/stratagems/preview';
-import type {StratagemsSimulator} from '$lib/stratagems/strategy';
+import {createBytecodeSandbox} from '#lib/game/simulation/index.js';
+import type {Move} from '#lib/stratagems/moves.js';
+import type {StoredCell} from '#lib/stratagems/preview.js';
+import type {StratagemsSimulator} from '#lib/stratagems/strategy.js';
 
 export const SIMULATION_MAX_LIFE = 7;
 

@@ -577,7 +577,7 @@ export async function isWalletConnected(page: Page): Promise<boolean> {
  */
 /**
  * THE WORLD, in an offline lobby that offers a table first (a game whose world
- * can play its tables: `$lib/offline-lobby`). Pressed when it is offered and
+ * can play its tables: `#lib/offline-lobby.js`). Pressed when it is offered and
  * nothing otherwise, so a suite written for the offline WORLD goes on testing
  * the world in every game, whether it offers tables offline or not. Call it
  * once the lobby is on screen, before choosing seats (a mode has its own).
@@ -589,7 +589,7 @@ export async function chooseTheWorld(page: Page): Promise<void> {
 
 /**
  * A RELOAD OF THE OFFLINE ROUTE RESUMES ITS WORLD, because the route rewrote
- * its URL to `?continue` once the table was settled (`$lib/game/lobby/arrival`);
+ * its URL to `?continue` once the table was settled (`#lib/game/lobby/arrival.js`);
  * a visit without it, to a browser that holds a world, is asked whether to
  * continue it or start a new one. Asserted before a suite reloads mid-game, so
  * a reload that would land on that choice fails here, saying why, rather than

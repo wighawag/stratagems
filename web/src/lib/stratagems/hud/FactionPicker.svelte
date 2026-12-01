@@ -5,7 +5,7 @@
 <svelte:options runes={true} />
 
 <script lang="ts">
-	import {getAppContext} from '$lib';
+	import {getAppContext} from '#lib';
 	import {FACTIONS} from '../faction';
 
 	const {game} = getAppContext();

@@ -1,17 +1,17 @@
 <script lang="ts">
-	import {getAppContext, params} from '$lib';
-	import ConnectionFlow from '$lib/core/connection/ConnectionFlow.svelte';
-	import {DebugOperations} from '$lib/ui/debug';
-	import {PendingOperationModal} from '$lib/ui/pending-operation';
-	import TxObserverDebugOverlay from '$lib/debug/TxObserverDebugOverlay.svelte';
-	import {startDiagnostics} from '$app-specific';
+	import {getAppContext, params} from '#lib';
+	import ConnectionFlow from '#lib/core/connection/ConnectionFlow.svelte';
+	import {DebugOperations} from '#lib/ui/debug/index.js';
+	import {PendingOperationModal} from '#lib/ui/pending-operation/index.js';
+	import TxObserverDebugOverlay from '#lib/debug/TxObserverDebugOverlay.svelte';
+	import {startDiagnostics} from '#app-specific';
 
-	import InsufficientFundsModal from '$lib/core/transaction/InsufficientFundsModal.svelte';
-	import {TopUpModal} from '$lib/ui/credits/index.js';
-	import ConfirmationModal from '$lib/core/ui/confirm/ConfirmationModal.svelte';
-	import AccountCannotSendModal from '$lib/core/transaction/AccountCannotSendModal.svelte';
-	import ErrorDetailsModal from '$lib/core/transaction/ErrorDetailsModal.svelte';
-	import InFlightRequestsModal from '$lib/core/transaction/InFlightRequestsModal.svelte';
+	import InsufficientFundsModal from '#lib/core/transaction/InsufficientFundsModal.svelte';
+	import {TopUpModal} from '#lib/ui/credits/index.js';
+	import ConfirmationModal from '#lib/core/ui/confirm/ConfirmationModal.svelte';
+	import AccountCannotSendModal from '#lib/core/transaction/AccountCannotSendModal.svelte';
+	import ErrorDetailsModal from '#lib/core/transaction/ErrorDetailsModal.svelte';
+	import InFlightRequestsModal from '#lib/core/transaction/InFlightRequestsModal.svelte';
 
 	const context = getAppContext();
 	const {connection, payment, inFlight} = context;
@@ -25,7 +25,7 @@
 	// no-ops for a namespace nobody enabled, but a subscription that exists only
 	// to be thrown away is still a subscription. The logging switch itself is
 	// the inline script in `src/app.html`, which runs before any module; see
-	// $lib/game/core/diagnostics.ts for the spelling and for why it watches from
+	// #lib/game/core/diagnostics.js for the spelling and for why it watches from
 	// outside instead of instrumenting `core/`.
 	$effect(() => (params.debug ? startDiagnostics(context) : undefined));
 </script>

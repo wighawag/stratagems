@@ -1,10 +1,10 @@
 /**
  * STRATAGEMS, COMPOSED ON THE TEMPLATE: the game half of the app context.
  *
- * The commit-reveal skeleton (`$lib/game/core/commit-reveal-game`) owns the
+ * The commit-reveal skeleton (`#lib/game/core/commit-reveal-game.js`) owns the
  * wiring (the clock, the cycle's phases and its advance, the submission and its
  * secret, recovery, the setup gate, the handover between the plan and the board,
- * the camera); the base's client (`$lib/game/core/commit-reveal/`) owns the calls
+ * the camera); the base's client (`#lib/game/core/commit-reveal/`) owns the calls
  * every game on the base makes. This file hands them stratagems' parts: its
  * move, its board (the etherfold indexer, not a poller), its rules for what a
  * click may plan, its view (the planned moves run by the contract's own code
@@ -25,48 +25,48 @@ import {
 // the framework's names only (test/lib/context/fatal.test.ts)
 import {env} from '$env/dynamic/public';
 import type {EIP1193Provider} from 'viem';
-import type {CoreServices} from '$lib/context/core';
-import {url} from '$lib/kit/paths';
-import type {SignerGrant} from '$lib/ui/delegation/grant';
+import type {CoreServices} from '#lib/context/core.js';
+import {url} from '#lib/kit/paths.js';
+import type {SignerGrant} from '#lib/ui/delegation/grant.js';
 import {
 	createActiveIdentity,
 	onchainIdentity,
 	type ActiveIdentityStore,
 	type GameIdentity,
-} from '$lib/game/identity';
+} from '#lib/game/identity.js';
 import {
 	createCommitRevealGame,
 	type CommitRevealGame,
 	type SetupNeeded as FrameworkSetupNeeded,
-} from '$lib/game/core/commit-reveal-game';
-import type {OnchainStateStore} from '$lib/onchain/state';
-import type {ViewStateStore} from '$lib/view';
-import type {CameraControl, CameraWatcher} from '$lib/game/render/camera';
-import type {CanvasEventEmitter} from '$lib/game/render/events';
-import type {GameRenderer} from '$lib/game/core/seams';
-import {createCycleReader} from '$lib/game/core/commit-reveal/cycle';
+} from '#lib/game/core/commit-reveal-game.js';
+import type {OnchainStateStore} from '#lib/onchain/state.js';
+import type {ViewStateStore} from '#lib/view/index.js';
+import type {CameraControl, CameraWatcher} from '#lib/game/render/camera.js';
+import type {CanvasEventEmitter} from '#lib/game/render/events.js';
+import type {GameRenderer} from '#lib/game/core/seams.js';
+import {createCycleReader} from '#lib/game/core/commit-reveal/cycle.js';
 import {
 	createAttendanceReader,
 	createCycleAdvancer,
-} from '$lib/game/core/commit-reveal/advance';
+} from '#lib/game/core/commit-reveal/advance.js';
 import {
 	createReserve,
 	type ReserveStore,
-} from '$lib/game/core/commit-reveal/reserve';
+} from '#lib/game/core/commit-reveal/reserve.js';
 import {
 	blocksCommitting,
 	createMissedReveal,
 	type MissedRevealStore,
-} from '$lib/game/core/commit-reveal/missed-reveal';
-import {SignerOutOfFundsError} from '$lib/game/core/commit-reveal/errors';
-import {isEmbeddedChainId} from '$lib/embedded/chain-id';
-import {resolveURLForThisPage} from '$lib/core/env/same-host';
+} from '#lib/game/core/commit-reveal/missed-reveal.js';
+import {SignerOutOfFundsError} from '#lib/game/core/commit-reveal/errors.js';
+import {isEmbeddedChainId} from '#lib/embedded/chain-id.js';
+import {resolveURLForThisPage} from '#lib/core/env/same-host.js';
 import {xyToBigIntID} from 'stratagems-common';
 
 // ---------------------------------------------------------------------------
 // The `with/fuzd` layer: the reveal sent by fuzd, so it happens without this
 // tab. A dependency composed here and nowhere else (R1), absent when not
-// configured (R2). See `$lib/fuzd`.
+// configured (R2). See `#lib/fuzd/index.js`.
 // ---------------------------------------------------------------------------
 import {
 	createFuzdScheduler,
@@ -77,7 +77,7 @@ import {
 	scheduledTurn,
 	type FuzdExtensions,
 	type ScheduledReveal,
-} from '$lib/fuzd';
+} from '#lib/fuzd/index.js';
 
 // ---------------------------------------------------------------------------
 // The game itself.
@@ -95,7 +95,7 @@ import {
 	type Move,
 } from './moves';
 import {createSubmissionStorage} from './submission-storage';
-import {storedTurnsFor} from '$lib/game/core/commit-reveal/storage';
+import {storedTurnsFor} from '#lib/game/core/commit-reveal/storage.js';
 import {createIndexedBoard, type BoardState} from './board/indexed-board';
 import {createPlanning, type PlanningStore} from './planning';
 import {createFaction, type FactionStore} from './faction';
@@ -108,7 +108,7 @@ import {createTestGems, type TestGemsStore} from './test-gems';
 import {createSyncing, type SyncingModel} from './syncing';
 import {holdResolvingCycle, holdPlanUntilBoardReleases} from './hold';
 import {createBoardMerge, type BoardView} from './view';
-import {createBytecodeSandbox} from '$lib/game/simulation';
+import {createBytecodeSandbox} from '#lib/game/simulation/index.js';
 import {createMovesPreview, withPreview, type SimulateMoves} from './preview';
 import {createStakeAcquisition, stakeNeeded} from './stake';
 import {

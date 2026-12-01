@@ -3,7 +3,7 @@
  * sends it when the reveal phase opens, so a player who closes the tab still
  * reveals and keeps their stake.
  *
- * It is the framework's `RevealScheduler` seam (`$lib/game/core/seams`), and
+ * It is the framework's `RevealScheduler` seam (`#lib/game/core/seams.js`), and
  * nothing here knows a game: the adapter builds the reveal's transactions, the
  * submission records what `submit` returns, and this file only talks to fuzd.
  *
@@ -40,7 +40,7 @@ import type {
 	RevealScheduleRequest,
 	RevealScheduler,
 	SchedulerPayment,
-} from '$lib/game/core/seams';
+} from '#lib/game/core/seams.js';
 import {
 	LOCAL_CHAIN_ID,
 	slotFor,

@@ -17,8 +17,8 @@ import {
 	type AccountDataSubmissionStorage,
 	type SubmissionAccountData,
 	type SubmissionStorageFormat,
-} from '$lib/game/core/commit-reveal/storage';
-import type {GameIdentity} from '$lib/game/identity';
+} from '#lib/game/core/commit-reveal/storage.js';
+import type {GameIdentity} from '#lib/game/identity.js';
 import type {Move} from './moves';
 
 /** How a move is written: `[position, color]`, the position as a string. */

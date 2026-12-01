@@ -1,24 +1,24 @@
 /**
  * Stratagems' constants, read off the deployment: the commit-reveal base's
  * (the cycle, the chunk, the expected turn, the gas, the token:
- * `$lib/game/core/commit-reveal/config`) and the game's own, all from the
+ * `#lib/game/core/commit-reveal/config.js`) and the game's own, all from the
  * Stratagems contract's `linkedData` (what `contracts/deploy/020_deploy_game.ts`
  * recorded), so a change in the deploy cannot leave the client describing
  * another game.
  */
-import type {TypedDeployments} from '$lib/core/connection/types';
+import type {TypedDeployments} from '#lib/core/connection/types.js';
 import {
 	bondForWholeChunks,
 	resolveCommitRevealConfig,
 	signerStipend,
 	type CommitRevealConfig,
 	type CommitRevealLinkedData,
-} from '$lib/game/core/commit-reveal/config';
+} from '#lib/game/core/commit-reveal/config.js';
 import {
 	optionalBigInt,
 	readBigInt,
 	readNumber,
-} from '$lib/game/core/linked-data';
+} from '#lib/game/core/linked-data.js';
 
 export type StratagemsConfig = CommitRevealConfig & {
 	/** One gem, in the token's units: what a placement puts on a cell. */

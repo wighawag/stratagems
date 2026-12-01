@@ -1,7 +1,7 @@
 import {describe, it, expect, afterEach} from 'vitest';
-import {startEmbeddedNode, type EmbeddedNode} from '$lib/embedded/node';
-import {createLocalRevealer} from '$lib/game/core/local-revealer';
-import {localRevealerKey} from '$lib/game/lobby/seats';
+import {startEmbeddedNode, type EmbeddedNode} from '#lib/embedded/node.js';
+import {createLocalRevealer} from '#lib/game/core/local-revealer.js';
+import {localRevealerKey} from '#lib/game/lobby/seats.js';
 
 /**
  * THE LOCAL REVEALER, against a real chain in this process (webevm), with the

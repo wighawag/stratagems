@@ -7,7 +7,7 @@
 
 <script lang="ts">
 	import {derived} from 'svelte/store';
-	import {getAppContext} from '$lib';
+	import {getAppContext} from '#lib';
 	import {boardLoadingWord} from '../syncing';
 
 	const context = getAppContext();

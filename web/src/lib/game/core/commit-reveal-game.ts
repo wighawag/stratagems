@@ -33,11 +33,11 @@
  * nothing here starts IO, which belongs to `start()`. See ADR-0002 (jolly-roger).
  */
 import {derived, get, readable, type Readable} from 'svelte/store';
-import {faucetConfigured} from '$lib/core/ui/faucet/index.js';
-import {faucet} from '$lib';
-import type {CoreServices} from '$lib/context/core';
-import type {AccountDataLifecycle} from '$lib/account/lifecycle';
-import {isRegistered, type DelegationValue} from '$lib/onchain/delegation';
+import {faucetConfigured} from '#lib/core/ui/faucet/index.js';
+import {faucet} from '#lib';
+import type {CoreServices} from '#lib/context/core.js';
+import type {AccountDataLifecycle} from '#lib/account/lifecycle.js';
+import {isRegistered, type DelegationValue} from '#lib/onchain/delegation.js';
 import {createChainTime, type ChainTimeStore} from './chain-time';
 import {
 	createCycleTrackers,
@@ -89,25 +89,25 @@ import {
 	createAcquisition,
 	refreshWhenPendingAcquisitionSettles,
 	type AcquisitionStore,
-} from '$lib/game/acquire';
+} from '#lib/game/acquire/index.js';
 import {
 	createCanvasEventEmitter,
 	type CanvasEventEmitter,
-} from '$lib/game/render/events';
+} from '#lib/game/render/events.js';
 import {
 	createCamera,
 	type CameraConfig,
 	type CameraControl,
 	type CameraWatcher,
-} from '$lib/game/render/camera';
-import {createViewState, type ViewMerge} from '$lib/view';
+} from '#lib/game/render/camera.js';
+import {createViewState, type ViewMerge} from '#lib/view/index.js';
 import {
 	createTableStore,
 	tableAllowsPlay,
 	type TableState,
 	type TableStore,
-} from '$lib/game/lobby/table';
-import {createPollingOnchainState} from '$lib/onchain/state';
+} from '#lib/game/lobby/table.js';
+import {createPollingOnchainState} from '#lib/onchain/state.js';
 
 // ---------------------------------------------------------------------------
 // The pieces, each its own function so it can be tested without an app context.
@@ -427,7 +427,7 @@ export type BoardSource = CycleClock & {
  * `createCommitRevealGame<MyGame>(...)`, and every part is checked against it.
  */
 export type GameTypes = {
-	/** WHO PLAYS. Use the alias from `$lib/game/identity`. */
+	/** WHO PLAYS. Use the alias from `#lib/game/identity.js`. */
 	identity: PlayerIdentity;
 	/** One planned action of a turn. */
 	action: unknown;
@@ -622,7 +622,7 @@ export type CommitRevealGame<T extends GameTypes> = {
 		/**
 		 * The table this game is at (`?game=<address>`), if it is at one: its
 		 * roster, its lobby screen and the creator's powers. See
-		 * `$lib/game/lobby/table`.
+		 * `#lib/game/lobby/table.js`.
 		 */
 		table: TableStore | undefined;
 	};
@@ -891,7 +891,7 @@ export function createCommitRevealGame<T extends GameTypes>(
 	);
 	const onlyInPlayPhase = parts.onlyInPlayPhase ?? false;
 	const savedTurn = derived(core.accountData.lifecycle$, savedTurnOf);
-	// AT A TABLE (`$lib/game/lobby/table`): its roster, polled beside the game,
+	// AT A TABLE (`#lib/game/lobby/table.js`): its roster, polled beside the game,
 	// with the creator's two transactions, which move the cycle, so it is read
 	// again after either lands. Every game at a table has this and none writes
 	// it: a member is the game's identity as the contract keys it.

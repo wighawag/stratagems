@@ -7,8 +7,8 @@
 
 <script lang="ts">
 	import {derived, readable} from 'svelte/store';
-	import {getAppContext} from '$lib';
-	import Button from '$lib/shadcn/ui/button/button.svelte';
+	import {getAppContext} from '#lib';
+	import Button from '#lib/shadcn/ui/button/button.svelte';
 	import {describeTableEnd} from '../table-end';
 	import {shortAddress} from './panels';
 

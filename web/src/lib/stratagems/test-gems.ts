@@ -11,7 +11,7 @@
  */
 import {derived, get, writable, type Readable} from 'svelte/store';
 import type {Abi} from 'viem';
-import type {TypedDeployments} from '$lib/core/connection/types';
+import type {TypedDeployments} from '#lib/core/connection/types.js';
 import {errorMessage, type WalletActionState, type WalletSend} from './wallet';
 
 /**

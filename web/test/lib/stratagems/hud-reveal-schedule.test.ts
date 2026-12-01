@@ -1,10 +1,10 @@
 import {describe, expect, it} from 'vitest';
 import {get, writable} from 'svelte/store';
-import {createHud, describeRevealSchedule} from '$lib/stratagems/hud/hud';
-import type {Context} from '$lib/context/types';
-import type {SubmissionState} from '$lib/game/core/submission';
-import type {Move} from '$lib/stratagems/moves';
-import type {FuzdSchedule, ScheduledReveal} from '$lib/fuzd';
+import {createHud, describeRevealSchedule} from '#lib/stratagems/hud/hud.js';
+import type {Context} from '#lib/context/types.js';
+import type {SubmissionState} from '#lib/game/core/submission.js';
+import type {Move} from '#lib/stratagems/moves.js';
+import type {FuzdSchedule, ScheduledReveal} from '#lib/fuzd/index.js';
 
 /**
  * What stratagems' HUD says about WHO REVEALS the turn (`with/fuzd`, step 8):

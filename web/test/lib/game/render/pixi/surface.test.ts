@@ -1,5 +1,5 @@
 import {describe, it, expect} from 'vitest';
-import {surfaceOptions} from '$lib/game/render/pixi/surface';
+import {surfaceOptions} from '#lib/game/render/pixi/surface.js';
 
 describe('the pixi surface options', () => {
 	it('defaults to pixel art: one pixel per CSS pixel, no smoothing', () => {

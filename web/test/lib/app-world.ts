@@ -14,14 +14,14 @@ import deployTables from 'stratagems-contracts/deploy/021_deploy_tables.js';
  * `MAIN_PAGE` of `web/e2e/routes.ts`, whose `contract` names the same contract.
  *
  * HERE, STRATAGEMS' CONTRACTS. Its `embedded/world.test.ts` is its own: it
- * boots `OFFLINE_DEPLOYMENT` of `$lib/offline` whole. What reads this file is
+ * boots `OFFLINE_DEPLOYMENT` of `#lib/offline.js` whole. What reads this file is
  * the stem's `offline-world.test.ts`, which opens a world of these deploy
  * scripts at their default data (every contract the app's records name, so
  * the world's own check passes) and checks the opener, not the game.
  */
 export {config, extensions} from 'stratagems-contracts/rocketh/config.js';
 
-/** The deploy scripts a world runs, in order (as `OFFLINE_DEPLOYMENT` of `$lib/offline` deploys). */
+/** The deploy scripts a world runs, in order (as `OFFLINE_DEPLOYMENT` of `#lib/offline.js` deploys). */
 export const APP_SCRIPTS = [
 	{id: '001_deploy_test_tokens', module: deployTestTokens},
 	{id: '002_deploy_test_tokens_distributor', module: deployDistributor},
@@ -35,7 +35,7 @@ export const APP_SCRIPTS = [
  * WHO THE WORLD DEPLOYS AS, named account to private key, for the stem's
  * `offline-world.test.ts`: stratagems' deploy names the tokens' beneficiary
  * (who holds the test gems and stakes for every seat) and the time owner
- * besides the deployer, as `OFFLINE_DEPLOYMENT` of `$lib/offline` does
+ * besides the deployer, as `OFFLINE_DEPLOYMENT` of `#lib/offline.js` does
  * (hardhat's first two development keys, the time owner the deployer).
  */
 export const APP_ACCOUNTS = {

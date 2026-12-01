@@ -3,8 +3,8 @@ import {
 	FIRST_CYCLE_NUMBER,
 	stampedCycleNumber,
 	stampNeedsTimestamp,
-} from '$lib/indexer/cycle-stamp';
-import type {CycleConfig} from '$lib/game/core/cycle';
+} from '#lib/indexer/cycle-stamp.js';
+import type {CycleConfig} from '#lib/game/core/cycle.js';
 
 const timed: CycleConfig = {
 	commitPhaseDuration: 30,

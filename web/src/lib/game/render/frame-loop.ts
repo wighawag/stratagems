@@ -12,7 +12,7 @@
  * which must stay in charge so it renders after the scene is updated), so this
  * owns the arithmetic and the host owns the schedule.
  */
-import type {Frame} from '$lib/game/core/seams';
+import type {Frame} from '#lib/game/core/seams.js';
 import type {CameraControl} from './camera';
 
 export type FrameLoop = {

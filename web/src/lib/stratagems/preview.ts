@@ -2,7 +2,7 @@
  * What the planned moves will do, from the contract's own code.
  *
  * stratagems' resolution is storage-heavy, so it is not split into a pure core:
- * it is the sandbox's SECOND pattern (`$lib/game/simulation/README.md`).
+ * it is the sandbox's SECOND pattern (`#lib/game/simulation/README.md`).
  * `StratagemsSimulation` (`contracts/src/game/simulation/`) inherits the
  * reveal's resolution unchanged, seeds storage of its own with the cells it is
  * handed, runs the moves and returns the cells they touched; its deployed code
@@ -21,8 +21,8 @@
 import {derived, type Readable} from 'svelte/store';
 import {bigIntIDToXY, xyToBigIntID, type ContractCell} from 'stratagems-common';
 import {zeroAddress} from 'viem';
-import {latestResult, type LatestResult} from '$lib/game/simulation';
-import type {OnchainStateValue} from '$lib/game/core/seams';
+import {latestResult, type LatestResult} from '#lib/game/simulation/index.js';
+import type {OnchainStateValue} from '#lib/game/core/seams.js';
 import type {BoardState} from './board/indexed-board';
 import type {Move} from './moves';
 import type {LocalPlan} from './view';

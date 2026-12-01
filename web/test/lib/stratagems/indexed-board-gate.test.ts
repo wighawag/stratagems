@@ -13,8 +13,8 @@ import {readable, writable} from 'svelte/store';
  */
 const handed = vi.hoisted(() => ({gates: [] as unknown[]}));
 
-vi.mock('$lib/indexer', async (importOriginal) => ({
-	...(await importOriginal<typeof import('$lib/indexer')>()),
+vi.mock('#lib/indexer/index.js', async (importOriginal) => ({
+	...(await importOriginal<typeof import('#lib/indexer/index.js')>()),
 	createIndexedState: (options: {gate?: unknown}) => {
 		handed.gates.push(options.gate);
 		return {subscribe: readable({step: 'Unloaded'}).subscribe};
@@ -28,7 +28,7 @@ vi.mock('stratagems-indexer', async (importOriginal) => ({
 }));
 
 const {createIndexedBoard} =
-	await import('$lib/stratagems/board/indexed-board');
+	await import('#lib/stratagems/board/indexed-board.js');
 
 const STRATAGEMS = '0x00000000000000000000000000000000000000Aa' as const;
 

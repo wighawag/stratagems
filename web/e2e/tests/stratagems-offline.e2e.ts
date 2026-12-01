@@ -24,7 +24,7 @@ import type {Page} from '@playwright/test';
  * a chain that exists only inside this test's page, from keys that world holds.
  *
  * Everything is read off the WORLD's context (`globalThis.offlineWorld`, which
- * `$lib/offline` installs), not off the app's console handle, which the app's
+ * `#lib/offline.js` installs), not off the app's console handle, which the app's
  * own context and the world's both write.
  */
 

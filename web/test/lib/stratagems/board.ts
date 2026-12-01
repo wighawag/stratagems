@@ -7,14 +7,14 @@
 import {readable, writable} from 'svelte/store';
 import {xyToBigIntID} from 'stratagems-common';
 import {zeroAddress} from 'viem';
-import type {OnchainStateStore, OnchainStateValue} from '$lib/game/core/seams';
-import type {BoardState} from '$lib/stratagems/board/indexed-board';
+import type {OnchainStateStore, OnchainStateValue} from '#lib/game/core/seams.js';
+import type {BoardState} from '#lib/stratagems/board/indexed-board.js';
 import {
 	createMovesPreview,
 	touchedBy,
 	type StoredCell,
-} from '$lib/stratagems/preview';
-import type {LocalPlan} from '$lib/stratagems/view';
+} from '#lib/stratagems/preview.js';
+import type {LocalPlan} from '#lib/stratagems/view.js';
 import {resolveMoves, SIMULATION_MAX_LIFE} from './simulation';
 
 export const MAX_LIFE = SIMULATION_MAX_LIFE;

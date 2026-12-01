@@ -10,12 +10,12 @@ import {
 	type FuzdSchedule,
 	type FuzdStatus,
 	type ScheduledReveal,
-} from '$lib/fuzd';
+} from '#lib/fuzd/index.js';
 import type {
 	PersistedSubmission,
 	SubmissionState,
 	SubmissionStorage,
-} from '$lib/game/core/submission';
+} from '#lib/game/core/submission.js';
 
 const SCHEDULE: FuzdSchedule = {
 	chainId: '31337',

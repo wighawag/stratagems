@@ -20,7 +20,7 @@
  */
 import {Assets, TextureStyle, type Spritesheet} from 'pixi.js';
 import {writable, type Readable} from 'svelte/store';
-import manifest from '$lib/manifest.json';
+import manifest from '#lib/manifest.json';
 
 // Pixel art: never smooth it. Set before anything is loaded, since it is the
 // default applied at texture construction.
@@ -89,8 +89,8 @@ export function loadWorldAssets(): Promise<void> {
 	return loading;
 }
 
-// `typeof window` rather than `$lib/kit`'s `browser`, because this repo's kit
-// re-exports only `version`. Every other module under `$lib/game/**` that needs
+// `typeof window` rather than `#lib/kit`'s `browser`, because this repo's kit
+// re-exports only `version`. Every other module under `#lib/game/**` that needs
 // this asks the same way (`cycle.ts`, `chain-time.ts`, `gamepad.ts`), so this
 // is the house style here rather than a shortcut. reveal-or-die's kit DOES
 // export `browser`, and adding it upstream is worth doing - but on `main`,

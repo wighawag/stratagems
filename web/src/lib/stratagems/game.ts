@@ -1,5 +1,5 @@
 /**
- * STRATAGEMS, AS THE FRAMEWORK SEES IT: the module the `$app-specific` alias
+ * STRATAGEMS, AS THE FRAMEWORK SEES IT: the module the `#app-specific` alias
  * points at (svelte.config.js), exporting the names the template's own game
  * module (`src/lib/placement/game.ts`, omitted here) exports. The framework
  * reaches the game only through this file.
@@ -8,14 +8,14 @@
  * work/plans/join-template-commit-reveal.md): stratagems on the template's
  * commit-reveal skeleton and its base's client.
  */
-import type {TypedDeployments} from '$lib/deployments-store';
+import type {TypedDeployments} from '#lib/deployments-store.js';
 import type {GameContext} from './context';
 
 export {createGameContext as createAppContext, SIGNER_GRANT} from './context';
 
 /**
  * What this game adds to the app context: every member of `GameContext` except
- * its lifecycle. `$lib/context/types` adds this to `Context`.
+ * its lifecycle. `#lib/context/types.js` adds this to `Context`.
  */
 export type AppMembers = Omit<GameContext, 'start'>;
 

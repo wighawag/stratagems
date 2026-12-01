@@ -1,6 +1,6 @@
 /**
  * What the board shows while a cycle resolves, and the turn shown until it does
- * (the framework's handover, `$lib/game/core/handover`).
+ * (the framework's handover, `#lib/game/core/handover.js`).
  *
  * THE WHOLE BOARD IS HELD through the reveal phase: in stratagems only a reveal
  * (and a poke, which changes no outcome) writes a cell during it, so the board as
@@ -10,11 +10,11 @@
  * the board has caught up.
  */
 import {derived, type Readable} from 'svelte/store';
-import type {SubmissionState} from '$lib/game/core/submission';
+import type {SubmissionState} from '#lib/game/core/submission.js';
 import {
 	heldTurnUntilBoardReleases,
 	type HoldResolvingCycle,
-} from '$lib/game/core/handover';
+} from '#lib/game/core/handover.js';
 import type {BoardState} from './board/indexed-board';
 import type {Move} from './moves';
 import type {LocalPlan} from './view';

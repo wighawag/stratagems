@@ -3,7 +3,7 @@ import {test, expect, describe} from '../fixtures/test';
 
 /**
  * AN INVITE LINK TO SOMETHING THAT IS NOT A TABLE is refused before its page
- * is composed (`$lib/context/table-gate.ts`): no wallet step, no stake, no
+ * is composed (`#lib/context/table-gate.js`): no wallet step, no stake, no
  * seat, only what is wrong and the way to the tables. A stake at a table
  * approves the table's contract, so a link a stranger made must not be able
  * to point that approval at anything but a clone of this game's own

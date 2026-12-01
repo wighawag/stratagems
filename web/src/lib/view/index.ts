@@ -12,10 +12,10 @@ import type {
 	OnchainStateValue,
 	ViewStateStore,
 	ViewStateValue,
-} from '$lib/game/core/seams';
+} from '#lib/game/core/seams.js';
 import type {Readable} from 'svelte/store';
 
-export type {ViewStateStore, ViewStateValue} from '$lib/game/core/seams';
+export type {ViewStateStore, ViewStateValue} from '#lib/game/core/seams.js';
 
 /**
  * Merge confirmed state with local intent.

@@ -6,7 +6,7 @@ import {
 	FACTIONS,
 	factionStorageKey,
 	loadFaction,
-} from '$lib/stratagems/faction';
+} from '#lib/stratagems/faction.js';
 import {ALICE, BOB} from './board';
 
 function memoryStorage(initial: Record<string, string> = {}) {

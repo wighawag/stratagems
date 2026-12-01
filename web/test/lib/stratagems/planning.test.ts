@@ -1,9 +1,9 @@
 import {describe, expect, it} from 'vitest';
 import {get, writable, type Readable, type Writable} from 'svelte/store';
 import {Color} from 'stratagems-common';
-import type {SubmissionState, SubmissionStore} from '$lib/game/core/submission';
-import type {GameIdentity} from '$lib/game/identity';
-import type {Move} from '$lib/stratagems/moves';
+import type {SubmissionState, SubmissionStore} from '#lib/game/core/submission.js';
+import type {GameIdentity} from '#lib/game/identity.js';
+import type {Move} from '#lib/stratagems/moves.js';
 import {
 	createPlanning,
 	judgeCell,
@@ -14,7 +14,7 @@ import {
 	REFUSED_ACCOUNT_LOADING,
 	REFUSED_OTHERS,
 	REFUSED_OFF_BOARD,
-} from '$lib/stratagems/planning';
+} from '#lib/stratagems/planning.js';
 import {ALICE, BOB, MAX_LIFE, at, boardAfter, boardStore} from './board';
 
 /**

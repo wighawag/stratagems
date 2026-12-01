@@ -1,15 +1,15 @@
 import {describe, expect, it} from 'vitest';
 import {Color} from 'stratagems-common';
-import type {ViewStateValue} from '$lib/game/core/seams';
-import type {BoardView, CellView} from '$lib/stratagems/view';
+import type {ViewStateValue} from '#lib/game/core/seams.js';
+import type {BoardView, CellView} from '#lib/stratagems/view.js';
 import {
 	describeCell,
 	describeLeaderboard,
 	describeTestGems,
 	describeWinnings,
 	shortAddress,
-} from '$lib/stratagems/hud/panels';
-import {REFUSED_LOADING, REFUSED_OTHERS} from '$lib/stratagems/planning';
+} from '#lib/stratagems/hud/panels.js';
+import {REFUSED_LOADING, REFUSED_OTHERS} from '#lib/stratagems/planning.js';
 import {ALICE, BOB, GEM, MAX_LIFE, at} from './board';
 
 function view(cells: Partial<CellView>[]): ViewStateValue<BoardView> {

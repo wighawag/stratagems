@@ -1,6 +1,6 @@
 /**
  * WHICH CANVAS AND RENDERER STRATAGEMS USES (step 9): the template's pixi host
- * (`$lib/game/render/pixi`, from `with/pixi-js` through `with/fuzd-pixi-indexer`) with
+ * (`#lib/game/render/pixi`, from `with/pixi-js` through `with/fuzd-pixi-indexer`) with
  * smooth art, and this game's board on it. The play page loads the host from
  * here, which is how `test/render-host-boundary.test.ts` finds it.
  *
@@ -15,7 +15,7 @@ export type GameSurface = Container;
 
 /** Loaded dynamically, and only in the browser: see `routes/play/+page.svelte`. */
 export const loadCanvasComponent = () =>
-	import('$lib/game/render/pixi/PixiCanvas.svelte');
+	import('#lib/game/render/pixi/PixiCanvas.svelte');
 
 export {createBoardRenderer} from './board-renderer';
 export {createFocus, type FocusStore} from './focus';

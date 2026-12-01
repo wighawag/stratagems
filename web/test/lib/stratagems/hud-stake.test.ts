@@ -1,7 +1,7 @@
 import {describe, expect, it} from 'vitest';
 import {get, writable} from 'svelte/store';
-import {createHud} from '$lib/stratagems/hud/hud';
-import type {Context} from '$lib/context/types';
+import {createHud} from '#lib/stratagems/hud/hud.js';
+import type {Context} from '#lib/context/types.js';
 
 /**
  * The stake buttons say when the wallet holds less than a stake: the stake

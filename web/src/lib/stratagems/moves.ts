@@ -4,21 +4,21 @@
  *
  * Everything that is the same in every game on the base (the chain of chunks,
  * the commit with its bond, the chunked reveal, the settlements, the storage) is
- * the framework's, in `$lib/game/core/commit-reveal/`; this file says only what
+ * the framework's, in `#lib/game/core/commit-reveal/`; this file says only what
  * a move is to the contract. The reference game's `placement/commit-reveal.ts`
  * is the same file for its own action.
  */
 import {get} from 'svelte/store';
-import type {TypedDeployments} from '$lib/core/connection/types';
-import type {CommitRevealAdapter} from '$lib/game/core/seams';
-import {buildChainedCommitment} from '$lib/game/core/commit-reveal/chain';
+import type {TypedDeployments} from '#lib/core/connection/types.js';
+import type {CommitRevealAdapter} from '#lib/game/core/seams.js';
+import {buildChainedCommitment} from '#lib/game/core/commit-reveal/chain.js';
 import type {
 	ActionEncoding,
 	CommitRevealContract,
-} from '$lib/game/core/commit-reveal/contract';
-import {createCommitRevealContractAdapter} from '$lib/game/core/commit-reveal/adapter';
-import type {MoveDeps} from '$lib/game/core/commit-reveal/send';
-import {onchainIdentity, type GameIdentity} from '$lib/game/identity';
+} from '#lib/game/core/commit-reveal/contract.js';
+import {createCommitRevealContractAdapter} from '#lib/game/core/commit-reveal/adapter.js';
+import type {MoveDeps} from '#lib/game/core/commit-reveal/send.js';
+import {onchainIdentity, type GameIdentity} from '#lib/game/identity.js';
 import {bondFor, type StratagemsConfig} from './game-config';
 
 /**

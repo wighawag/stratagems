@@ -3,11 +3,11 @@ import {get, writable} from 'svelte/store';
 import {
 	createSubmissionRecovery,
 	type LiveCommitment,
-} from '$lib/game/core/recovery';
+} from '#lib/game/core/recovery.js';
 
 /** A game's action, standing in for whatever a real one has. */
 type Placement = {cellID: bigint};
-import type {SubmissionState, SubmissionStore} from '$lib/game/core/submission';
+import type {SubmissionState, SubmissionStore} from '#lib/game/core/submission.js';
 
 const player = '0x1111111111111111111111111111111111111111' as const;
 

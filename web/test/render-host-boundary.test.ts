@@ -5,7 +5,7 @@ import {existsSync, readFileSync} from 'node:fs';
  * SWAPPING THE RENDERER MUST COST ONE FILE.
  *
  * The module the play page loads its canvas from (`loadCanvasComponent`,
- * `$lib/placement/render/index.ts` in this template) names which canvas host
+ * `#lib/placement/render/index.ts` in this template) names which canvas host
  * this game mounts,
  * and D11 makes that choice a BRANCH axis: `main` carries the immediate
  * canvas-2d host and no rendering library, and `with/pixi-js` carries pixi. The
@@ -30,10 +30,10 @@ import {existsSync, readFileSync} from 'node:fs';
  * at runtime: the host simply ignores something the page meant it to have.
  *
  * THE SELECTOR IS FOUND THROUGH THE PAGE, not named here. Every game replaces
- * `$lib/placement` with its own game and keeps its selector wherever its game
- * lives (`$lib/world/render` in reveal-or-die, a file of stratagems' own), so a
+ * `#lib/placement` with its own game and keeps its selector wherever its game
+ * lives (`#lib/world/render` in reveal-or-die, a file of stratagems' own), so a
  * hard-coded path made every game either edit this file or omit it. Following
- * the page's `import {loadCanvasComponent} from '$lib/...'` keeps the file
+ * the page's `import {loadCanvasComponent} from '#lib/...'` keeps the file
  * byte-identical in all of them, and it is the page's import that decides
  * which host mounts anyway.
  */
@@ -43,8 +43,8 @@ const PAGE = 'src/routes/play/+page.svelte';
 
 /**
  * The module the page imports `loadCanvasComponent` from, as a path under the
- * web root: `$lib/a/b` resolves to `src/lib/a/b.ts` or `src/lib/a/b/index.ts`,
- * the two shapes SvelteKit's `$lib` alias takes.
+ * web root: `#lib/a/b` resolves to `src/lib/a/b.ts` or `src/lib/a/b/index.ts`,
+ * the two shapes SvelteKit's `#lib` alias takes.
  */
 function selectorPath(
 	pageSource: string,
@@ -55,14 +55,14 @@ function selectorPath(
 	);
 	expect(
 		found,
-		`${PAGE} no longer imports loadCanvasComponent from $lib; this test needs updating with it`,
+		`${PAGE} no longer imports loadCanvasComponent from #lib; this test needs updating with it`,
 	).not.toBeNull();
 	const base = `src/lib/${found![1].replace(/\.(ts|js)$/, '')}`;
 	const candidates = [`${base}.ts`, `${base}/index.ts`];
 	const path = candidates.find(exists);
 	expect(
 		path,
-		`${PAGE} loads its canvas from $lib/${found![1]}, but none of ${candidates.join(', ')} exists`,
+		`${PAGE} loads its canvas from #lib/${found![1]}, but none of ${candidates.join(', ')} exists`,
 	).toBeDefined();
 	return path!;
 }
@@ -154,7 +154,7 @@ describe('finding the selector through the page', () => {
 
 	it('resolves a directory module to its index', () => {
 		const exists = (path: string) => path === 'src/lib/world/render/index.ts';
-		expect(selectorPath(page('$lib/world/render'), exists)).toBe(
+		expect(selectorPath(page('#lib/world/render'), exists)).toBe(
 			'src/lib/world/render/index.ts',
 		);
 	});
@@ -163,19 +163,19 @@ describe('finding the selector through the page', () => {
 		const exists = (path: string) =>
 			path === 'src/lib/game/canvas/board.ts' ||
 			path === 'src/lib/game/canvas/board/index.ts';
-		expect(selectorPath(page('$lib/game/canvas/board'), exists)).toBe(
+		expect(selectorPath(page('#lib/game/canvas/board'), exists)).toBe(
 			'src/lib/game/canvas/board.ts',
 		);
 	});
 
 	it('refuses a page that does not import loadCanvasComponent', () => {
 		expect(() =>
-			selectorPath(`<script>import x from '$lib/a';</script>`, () => true),
+			selectorPath(`<script>import x from '#lib/a';</script>`, () => true),
 		).toThrow(/no longer imports loadCanvasComponent/);
 	});
 
 	it('refuses an import that resolves to nothing', () => {
-		expect(() => selectorPath(page('$lib/gone'), () => false)).toThrow(
+		expect(() => selectorPath(page('#lib/gone'), () => false)).toThrow(
 			/none of src\/lib\/gone\.ts, src\/lib\/gone\/index\.ts exists/,
 		);
 	});

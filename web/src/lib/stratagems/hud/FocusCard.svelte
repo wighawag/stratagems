@@ -8,8 +8,8 @@
 
 <script lang="ts">
 	import {derived} from 'svelte/store';
-	import {getAppContext} from '$lib';
-	import ImgBlockie from '$lib/core/ui/ethereum/ImgBlockie.svelte';
+	import {getAppContext} from '#lib';
+	import ImgBlockie from '#lib/core/ui/ethereum/ImgBlockie.svelte';
 	import {COLOURS} from '../faction';
 	import {gemColour} from '../render/look';
 	import {describeFocus} from './focus-card';
