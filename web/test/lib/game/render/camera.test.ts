@@ -1,6 +1,6 @@
 import {describe, expect, it} from 'vitest';
 import {get} from 'svelte/store';
-import {createCamera, type Camera} from '$lib/game/render/camera';
+import {createCamera, type Camera} from '#lib/game/render/camera.js';
 
 const config = {
 	initialVisible: {width: 24, height: 24},

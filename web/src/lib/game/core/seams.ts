@@ -347,7 +347,7 @@ export type CommitOutcome<TExtensions extends object = {}> = {
 /**
  * Where the camera is and how far it is zoomed in.
  *
- * Declared here rather than in `$lib/game/render` because it is part of the
+ * Declared here rather than in `#lib/game/render` because it is part of the
  * RENDER CONTRACT: it is what `Frame` carries, so a renderer depends on it.
  * Keeping it here means `game/core` needs nothing from `game/render`, and the
  * dependency runs one way. `view-transform.ts` holds the arithmetic over it.
@@ -423,7 +423,7 @@ export type Frame = {
  * "surface" is (a pixi Container, a 2D context, a WebGL context) is the
  * renderer's business, so it is the renderer's own type parameter.
  *
- * The template ships three ways to fill this seam, in `$lib/game/render`:
+ * The template ships three ways to fill this seam, in `#lib/game/render`:
  * `createStatefulRenderer` (scene graph, diffed), `createImmediateRenderer`
  * (redraw per frame), and nothing at all for a Svelte-rendered game, which
  * subscribes to the view state like any other component. See the README there.

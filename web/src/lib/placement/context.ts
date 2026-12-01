@@ -4,7 +4,7 @@
  * `createContext` used to build everything in one function. It is split so the
  * two halves can move independently: `core.ts` is jolly-roger's, merged down
  * from upstream and best left alone, while this file is the reference game
- * composed on the commit-reveal skeleton (`$lib/game/core/commit-reveal-game`).
+ * composed on the commit-reveal skeleton (`#lib/game/core/commit-reveal-game.js`).
  * The skeleton owns the WIRING (which store re-checks what, and when); this file
  * hands it the game's parts. A descendant keeps the shape and swaps the parts.
  *
@@ -12,31 +12,31 @@
  * starts IO, which belongs to `start()`. See ADR-0002.
  */
 import {derived, type Readable} from 'svelte/store';
-import type {CoreServices} from '$lib/context/core';
-import type {SignerGrant} from '$lib/ui/delegation/grant';
-import type {ChainTimeStore} from '$lib/game/core/chain-time';
-import type {CycleInfoStore, ThreePhase, TwoPhase} from '$lib/game/core/cycle';
-import type {SubmissionStore} from '$lib/game/core/submission';
-import type {CycleAdvanceStore} from '$lib/game/core/advance';
+import type {CoreServices} from '#lib/context/core.js';
+import type {SignerGrant} from '#lib/ui/delegation/grant.js';
+import type {ChainTimeStore} from '#lib/game/core/chain-time.js';
+import type {CycleInfoStore, ThreePhase, TwoPhase} from '#lib/game/core/cycle.js';
+import type {SubmissionStore} from '#lib/game/core/submission.js';
+import type {CycleAdvanceStore} from '#lib/game/core/advance.js';
 import {
 	createActiveIdentity,
 	onchainIdentity,
 	type ActiveIdentityStore,
 	type GameIdentity,
-} from '$lib/game/identity';
-import type {RecoveryStore} from '$lib/game/core/recovery';
-import type {CyclePhase} from '$lib/game/core/cycle-phase';
+} from '#lib/game/identity.js';
+import type {RecoveryStore} from '#lib/game/core/recovery.js';
+import type {CyclePhase} from '#lib/game/core/cycle-phase.js';
 import {
 	createCommitRevealGame,
 	type SavedTurn,
 	type SetupNeeded as FrameworkSetupNeeded,
-} from '$lib/game/core/commit-reveal-game';
-import type {AcquisitionStore} from '$lib/game/acquire';
-import type {CameraControl, CameraWatcher} from '$lib/game/render/camera';
-import type {CanvasEventEmitter} from '$lib/game/render/events';
-import type {GameRenderer} from '$lib/game/core/seams';
-import type {OnchainStateStore} from '$lib/onchain/state';
-import type {ViewStateStore} from '$lib/view';
+} from '#lib/game/core/commit-reveal-game.js';
+import type {AcquisitionStore} from '#lib/game/acquire/index.js';
+import type {CameraControl, CameraWatcher} from '#lib/game/render/camera.js';
+import type {CanvasEventEmitter} from '#lib/game/render/events.js';
+import type {GameRenderer} from '#lib/game/core/seams.js';
+import type {OnchainStateStore} from '#lib/onchain/state.js';
+import type {ViewStateStore} from '#lib/view/index.js';
 
 // ---------------------------------------------------------------------------
 // The game itself. Everything below is what a descendant replaces; everything
@@ -45,43 +45,43 @@ import type {ViewStateStore} from '$lib/view';
 import {
 	resolvePlacementConfig,
 	type PlacementConfig,
-} from '$lib/placement/config';
+} from '#lib/placement/config.js';
 import {
 	buildPlacementCommitment,
 	createPlacementCommitReveal,
 	gameContract,
 	type Placement,
-} from '$lib/placement/commit-reveal';
-import {createSubmissionStorage} from '$lib/placement/storage';
-import {storedTurnsFor} from '$lib/game/core/commit-reveal/storage';
-import {createPlanning, type PlanningStore} from '$lib/placement/planning';
-import {createCycleReader} from '$lib/game/core/commit-reveal/cycle';
+} from '#lib/placement/commit-reveal.js';
+import {createSubmissionStorage} from '#lib/placement/storage.js';
+import {storedTurnsFor} from '#lib/game/core/commit-reveal/storage.js';
+import {createPlanning, type PlanningStore} from '#lib/placement/planning.js';
+import {createCycleReader} from '#lib/game/core/commit-reveal/cycle.js';
 import {
 	createAttendanceReader,
 	createCycleAdvancer,
-} from '$lib/game/core/commit-reveal/advance';
-import {holdResolvingCycle, type HeldBoardState} from '$lib/placement/hold';
-import {holdPlanUntilBoardReleases} from '$lib/placement/display-plan';
-import {SignerOutOfFundsError} from '$lib/game/core/commit-reveal/errors';
-import {createReserve, type ReserveStore} from '$lib/placement/reserve';
-import {createStakeAcquisition} from '$lib/placement/acquisition';
+} from '#lib/game/core/commit-reveal/advance.js';
+import {holdResolvingCycle, type HeldBoardState} from '#lib/placement/hold.js';
+import {holdPlanUntilBoardReleases} from '#lib/placement/display-plan.js';
+import {SignerOutOfFundsError} from '#lib/game/core/commit-reveal/errors.js';
+import {createReserve, type ReserveStore} from '#lib/placement/reserve.js';
+import {createStakeAcquisition} from '#lib/placement/acquisition.js';
 import {
 	blocksCommitting,
 	createMissedReveal,
 	type MissedRevealStore,
-} from '$lib/placement/missed-reveal';
+} from '#lib/placement/missed-reveal.js';
 import {
 	createBoardReader,
 	emptyBoard,
 	zonesForCamera,
 	type BoardState,
-} from '$lib/placement/state';
-import {mergeBoardView, type BoardView} from '$lib/placement/view';
-import {createPlacementPreview, withPreview} from '$lib/placement/preview';
-import {createBytecodeSandbox} from '$lib/game/simulation';
-import {createGameRenderer, type GameSurface} from '$lib/placement/render';
-import {cellID} from '$lib/placement/cells';
-import type {TableStore} from '$lib/game/lobby/table';
+} from '#lib/placement/state.js';
+import {mergeBoardView, type BoardView} from '#lib/placement/view.js';
+import {createPlacementPreview, withPreview} from '#lib/placement/preview.js';
+import {createBytecodeSandbox} from '#lib/game/simulation/index.js';
+import {createGameRenderer, type GameSurface} from '#lib/placement/render/index.js';
+import {cellID} from '#lib/placement/cells.js';
+import type {TableStore} from '#lib/game/lobby/table.js';
 
 export type Game = {
 	config: PlacementConfig;
@@ -106,7 +106,7 @@ export type Game = {
 	identity: Readable<`0x${string}` | undefined>;
 	/**
 	 * WHO IS PLAYING: what the submission, the commitment, the stake and the
-	 * submission's storage key are all keyed by. See `$lib/game/identity`.
+	 * submission's storage key are all keyed by. See `#lib/game/identity.js`.
 	 *
 	 * Equal to `identity` here and NOT the same question. Where a game's
 	 * identity is a token, the account still exists and still owns the token;
@@ -146,7 +146,7 @@ export type Game = {
 	reserve: ReserveStore;
 	/**
 	 * Getting a stake in the first place: one transaction, which also funds the
-	 * key this browser plays with. See `$lib/game/acquire`.
+	 * key this browser plays with. See `#lib/game/acquire/index.js`.
 	 */
 	acquisition: AcquisitionStore;
 	/**
@@ -158,7 +158,7 @@ export type Game = {
 	 * A commitment the chain holds for the cycle in progress that this browser
 	 * has no memory of - a cleared browser, a second device, a private window.
 	 * The stake is still recoverable while the cycle lasts. See
-	 * `$lib/game/core/recovery`.
+	 * `#lib/game/core/recovery.js`.
 	 */
 	recovery: RecoveryStore<Placement>;
 	/** What the planned submission will cost the player. */
@@ -177,7 +177,7 @@ export type Game = {
 	setup: Readable<SetupNeeded | undefined>;
 	/** Whether the saved turn has loaded, for the HUD to say while it has not. */
 	savedTurn: Readable<SavedTurn>;
-	/** The table this game is at, if it is at one: the skeleton's, see `$lib/game/lobby/table`. */
+	/** The table this game is at, if it is at one: the skeleton's, see `#lib/game/lobby/table.js`. */
 	table: TableStore | undefined;
 };
 
@@ -192,7 +192,7 @@ export type Render = {
 	cameraControl: CameraControl;
 	/**
 	 * `GameSurface` is the game's own choice of rendering library, named in one
-	 * place (`$lib/placement/render`). Nothing in the framework mentions pixi,
+	 * place (`#lib/placement/render/index.js`). Nothing in the framework mentions pixi,
 	 * which is what lets a descendant swap the renderer without touching the
 	 * context.
 	 */
@@ -271,7 +271,7 @@ export function createGameContext(core: CoreServices): GameContext {
 	 * submission, the secret, the stake and the storage key are keyed by THIS,
 	 * and a game whose identity is a token keys them by the token. The same value
 	 * as `account` here and deliberately not the same name; see
-	 * `$lib/game/identity`. Built through a provider because D6 requires identity
+	 * `#lib/game/identity.js`. Built through a provider because D6 requires identity
 	 * to be a SELECTION even where there is exactly one.
 	 */
 	const activeIdentity = createActiveIdentity({account});
@@ -298,7 +298,7 @@ export function createGameContext(core: CoreServices): GameContext {
 	// THE GAME'S RULE, RUN FROM ITS OWN BYTECODE. The Simulation route's code is
 	// read once from whatever chain the app is on and run in a sandbox of its
 	// own, so the preview of a plan is the rule the reveal applies. Nothing is
-	// fetched or started until a cell is planned. See `$lib/placement/preview`.
+	// fetched or started until a cell is planned. See `#lib/placement/preview.js`.
 	const sandbox = createBytecodeSandbox({
 		provider: core.publicClient,
 		contracts: {
@@ -426,7 +426,7 @@ export function createGameContext(core: CoreServices): GameContext {
 			return {...planning, plan: withPreview(planning.plan, preview)};
 		},
 		// What the resolving cycle changed is held back until it is over; see
-		// `$lib/placement/hold`.
+		// `#lib/placement/hold.js`.
 		hold: holdResolvingCycle,
 		holdPlan: holdPlanUntilBoardReleases,
 		merge: mergeBoardView,

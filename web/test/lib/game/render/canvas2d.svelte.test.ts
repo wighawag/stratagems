@@ -1,11 +1,11 @@
 import {describe, expect, it, vi} from 'vitest';
 import {render} from 'vitest-browser-svelte';
 import {writable} from 'svelte/store';
-import type {ViewStateStore, ViewStateValue} from '$lib/game/core/seams';
-import {createCamera} from '$lib/game/render/camera';
-import {createCanvasEventEmitter} from '$lib/game/render/events';
-import {createImmediateBoardRenderer} from '$lib/placement/render/board-immediate';
-import type {BoardView, CellView} from '$lib/placement/view';
+import type {ViewStateStore, ViewStateValue} from '#lib/game/core/seams.js';
+import {createCamera} from '#lib/game/render/camera.js';
+import {createCanvasEventEmitter} from '#lib/game/render/events.js';
+import {createImmediateBoardRenderer} from '#lib/placement/render/board-immediate.js';
+import type {BoardView, CellView} from '#lib/placement/view.js';
 import Harness from './Canvas2DHarness.svelte';
 
 /**

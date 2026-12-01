@@ -1,5 +1,5 @@
 import {describe, expect, it} from 'vitest';
-import {logRangeStart, MIN_LOG_BLOCKS} from '$lib/onchain/state';
+import {logRangeStart, MIN_LOG_BLOCKS} from '#lib/onchain/state.js';
 
 /**
  * How far back a reader's logs reach, which is sized in SECONDS and so has to

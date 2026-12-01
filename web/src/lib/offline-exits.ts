@@ -1,5 +1,5 @@
-import type {OfflineWorldStatus} from '$lib/offline';
-import type {LobbyState} from '$lib/game/lobby/lobby';
+import type {OfflineWorldStatus} from '#lib/offline.js';
+import type {LobbyState} from '#lib/game/lobby/lobby.js';
 
 /**
  * THE WAYS OUT OF AN OFFLINE WORLD, per step of its boot.

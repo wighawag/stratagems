@@ -21,7 +21,7 @@
  *   Device pixel ratio is the surface's business: it scales its own backing
  *   store and leaves this alone.
  */
-import type {ScreenSize, ViewTransform} from '$lib/game/core/seams';
+import type {ScreenSize, ViewTransform} from '#lib/game/core/seams.js';
 
 export type {ScreenSize, ViewTransform};
 

@@ -3,17 +3,17 @@
 	creator's forfeit, over the board. Before the start the table's page is
 	`TableLobby.svelte`.
 
-	Renders `$lib/game/lobby/table`'s store and decides nothing: whom the
+	Renders `#lib/game/lobby/table.js`'s store and decides nothing: whom the
 	creator may forfeit is the contract's rule, so a press the contract refuses
 	comes back as the store's failure message.
 -->
 <script lang="ts">
-	import Button from '$lib/shadcn/ui/button/button.svelte';
+	import Button from '#lib/shadcn/ui/button/button.svelte';
 	import {
 		describeTableProgress,
 		tableProgressOf,
 		type TableStore,
-	} from '$lib/game/lobby/table';
+	} from '#lib/game/lobby/table.js';
 
 	interface Props {
 		table: TableStore;

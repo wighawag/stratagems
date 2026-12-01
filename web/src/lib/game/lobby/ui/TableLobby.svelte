@@ -3,19 +3,19 @@
 	this person is waiting for. Shown over the board until the creator starts
 	the game, and to anyone not seated once they have.
 
-	Renders `$lib/game/lobby/table`'s `screen` and decides nothing. Taking a seat
+	Renders `#lib/game/lobby/table.js`'s `screen` and decides nothing. Taking a seat
 	is the GAME'S control (what it sells, how it is paid for), so it arrives as
 	the `takeSeat` snippet; this component only says when it is offered.
 -->
 <script lang="ts">
 	import type {Snippet} from 'svelte';
-	import Button from '$lib/shadcn/ui/button/button.svelte';
+	import Button from '#lib/shadcn/ui/button/button.svelte';
 	import {
 		describeDuration,
 		memberLabel,
 		type TableSettings,
 		type TableStore,
-	} from '$lib/game/lobby/table';
+	} from '#lib/game/lobby/table.js';
 
 	interface Props {
 		table: TableStore;

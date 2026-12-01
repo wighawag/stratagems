@@ -26,8 +26,8 @@ import {
 	type TableOptionField,
 	type TableOptions,
 	type TableState,
-} from '$lib/game/lobby/table';
-import {tableAtRoster} from '$lib/game/lobby/seats';
+} from '#lib/game/lobby/table.js';
+import {tableAtRoster} from '#lib/game/lobby/seats.js';
 
 /**
  * TABLES, the client half: which table a page is at, how a roster is laid out

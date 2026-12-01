@@ -1,5 +1,5 @@
 import {describe, it, expect, vi, afterEach} from 'vitest';
-import {offlineWorldExits, tryTheWorldAgain} from '$lib/offline-exits';
+import {offlineWorldExits, tryTheWorldAgain} from '#lib/offline-exits.js';
 
 /**
  * WHICH WAYS OUT AN OFFLINE WORLD OFFERS, per step of its boot.

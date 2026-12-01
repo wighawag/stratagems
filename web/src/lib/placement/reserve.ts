@@ -1,7 +1,7 @@
 /**
  * What this game puts at stake: tokens in the base's reserve.
  *
- * The reserve is the base's (`$lib/game/core/commit-reveal/reserve`): every
+ * The reserve is the base's (`#lib/game/core/commit-reveal/reserve.js`): every
  * game on it bonds from `getReserve` and withdraws with `withdrawFromReserve`.
  * This file only says which contract and which token. A game that gates
  * differently (holding custody of an item the player bought, say) replaces
@@ -13,8 +13,8 @@ import {
 	createReserve as createBaseReserve,
 	type ReserveDeps,
 	type ReserveStore,
-} from '$lib/game/core/commit-reveal/reserve';
-import {onchainIdentity, type ActiveIdentityStore} from '$lib/game/identity';
+} from '#lib/game/core/commit-reveal/reserve.js';
+import {onchainIdentity, type ActiveIdentityStore} from '#lib/game/identity.js';
 import type {PlacementConfig} from './config';
 import {gameContract} from './commit-reveal';
 
@@ -22,7 +22,7 @@ export type {
 	ReserveDeps,
 	ReserveState,
 	ReserveStore,
-} from '$lib/game/core/commit-reveal/reserve';
+} from '#lib/game/core/commit-reveal/reserve.js';
 
 export function createReserve(params: {
 	deps: ReserveDeps;

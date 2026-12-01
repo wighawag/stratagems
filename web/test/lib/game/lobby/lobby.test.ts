@@ -1,12 +1,12 @@
 import {describe, it, expect, beforeEach, afterEach, vi} from 'vitest';
 import {get} from 'svelte/store';
-import {createLobby, type TableChoice} from '$lib/game/lobby/lobby';
-import {SEAT_CHOICES, type Table} from '$lib/game/lobby/seats';
+import {createLobby, type TableChoice} from '#lib/game/lobby/lobby.js';
+import {SEAT_CHOICES, type Table} from '#lib/game/lobby/seats.js';
 import {
 	DEFAULT_TABLE_CYCLES,
 	MOST_TABLE_CYCLES,
 	NO_GAME_OPTIONS,
-} from '$lib/game/lobby/table';
+} from '#lib/game/lobby/table.js';
 
 /**
  * THE LOBBY, WITHOUT A GAME BEHIND IT.

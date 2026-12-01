@@ -1,5 +1,5 @@
 import {createPublicClient, custom} from 'viem';
-import type {EmbeddedWorld} from '$lib/embedded';
+import type {EmbeddedWorld} from '#lib/embedded/index.js';
 
 /**
  * The world's chain as viem wants it, for the clients the world's own loops
