@@ -4,25 +4,25 @@
  *
  * The framework's submission decides WHEN these are called and keeps the secret
  * between the two; the translation into the base's calls is the framework's
- * too (`$lib/game/core/commit-reveal/`), because every game on the base makes
+ * too (`#lib/game/core/commit-reveal/`), because every game on the base makes
  * the same ones. What is left here is this game's part: what a placement is to
  * the contract, which contract, and what to bond.
  */
 import {get} from 'svelte/store';
-import type {TypedDeployments} from '$lib/core/connection/types';
-import type {CommitRevealAdapter} from '$lib/game/core/seams';
+import type {TypedDeployments} from '#lib/core/connection/types.js';
+import type {CommitRevealAdapter} from '#lib/game/core/seams.js';
 import {
 	buildChainedCommitment,
 	buildCommitmentChain,
 	type CommitmentChunk,
-} from '$lib/game/core/commit-reveal/chain';
+} from '#lib/game/core/commit-reveal/chain.js';
 import type {
 	ActionEncoding,
 	CommitRevealContract,
-} from '$lib/game/core/commit-reveal/contract';
-import {createCommitRevealContractAdapter} from '$lib/game/core/commit-reveal/adapter';
-import type {MoveDeps} from '$lib/game/core/commit-reveal/send';
-import {onchainIdentity, type GameIdentity} from '$lib/game/identity';
+} from '#lib/game/core/commit-reveal/contract.js';
+import {createCommitRevealContractAdapter} from '#lib/game/core/commit-reveal/adapter.js';
+import type {MoveDeps} from '#lib/game/core/commit-reveal/send.js';
+import {onchainIdentity, type GameIdentity} from '#lib/game/identity.js';
 import {bondFor, type PlacementConfig} from './config';
 
 /** One placement, matching the contract's `Placement` struct. */
@@ -53,7 +53,7 @@ export function gameContract(
 
 /**
  * The hash chain a turn of placements is committed as. See
- * `$lib/game/core/commit-reveal/chain` for why it is a chain.
+ * `#lib/game/core/commit-reveal/chain.js` for why it is a chain.
  */
 export function buildPlacementChain(params: {
 	actions: readonly Placement[];
@@ -77,14 +77,14 @@ export function buildPlacementCommitment(params: {
  *
  * `signerExecutor`, NOT `accountExecutor`: commit and reveal are signed by the
  * local signer so the player is never prompted mid-submission. See
- * `MoveDeps` in `$lib/game/core/commit-reveal/send`.
+ * `MoveDeps` in `#lib/game/core/commit-reveal/send.js`.
  */
 export type CommitRevealDeps = MoveDeps;
 
 export function createPlacementCommitReveal(params: {
 	deps: CommitRevealDeps;
 	config: PlacementConfig;
-	/** See `beforeCommit` in `$lib/game/core/commit-reveal/adapter`. */
+	/** See `beforeCommit` in `#lib/game/core/commit-reveal/adapter.js`. */
 	beforeCommit?: () => Promise<void>;
 }): CommitRevealAdapter<GameIdentity, Placement> {
 	const {deps, config} = params;
@@ -94,7 +94,7 @@ export function createPlacementCommitReveal(params: {
 		contract: gameContract(get(deps.deployments)),
 		encoding: PLACEMENT_ENCODING,
 		// `onchainIdentity` and not the identity itself: how this game's identity
-		// is spelled in a contract argument is the one thing `$lib/game/identity`
+		// is spelled in a contract argument is the one thing `#lib/game/identity.js`
 		// knows and this file must not.
 		onchainIdentity,
 		actionsPerReveal: config.actionsPerReveal,

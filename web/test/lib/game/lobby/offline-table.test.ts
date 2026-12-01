@@ -4,10 +4,10 @@ import {
 	offlineSeatLabels,
 	offlineTableCreator,
 	seatTheOfflineTable,
-} from '$lib/game/lobby/offline-table';
-import {FACTORY_ABI} from '$lib/game/lobby/table';
-import {seatsPlayedByTheWorld, tableOf} from '$lib/game/lobby/seats';
-import {TABLE_SEATS} from '$lib/game/lobby/lobby';
+} from '#lib/game/lobby/offline-table.js';
+import {FACTORY_ABI} from '#lib/game/lobby/table.js';
+import {seatsPlayedByTheWorld, tableOf} from '#lib/game/lobby/seats.js';
+import {TABLE_SEATS} from '#lib/game/lobby/lobby.js';
 
 /**
  * THE OFFLINE TABLE'S GAME-AGNOSTIC HALF (stratagems' plan, step OT3, OT3-2):

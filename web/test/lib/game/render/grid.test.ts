@@ -4,13 +4,13 @@ import {
 	gridLines,
 	gridTileCells,
 	gridTileOrigin,
-} from '$lib/game/render/grid';
+} from '#lib/game/render/grid.js';
 import {
 	screenToWorld,
 	visibleCells,
 	type ScreenSize,
 	type ViewTransform,
-} from '$lib/game/render/view-transform';
+} from '#lib/game/render/view-transform.js';
 
 const screen: ScreenSize = {width: 800, height: 600};
 

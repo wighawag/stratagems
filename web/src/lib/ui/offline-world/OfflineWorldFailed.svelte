@@ -2,7 +2,7 @@
 	/**
 	 * THE CARD AN OFFLINE WORLD SHOWS WHEN ITS BOOT FAILED, with the ways out.
 	 *
-	 * Which exits to show is `$lib/offline-exits`'s decision, handed in; this
+	 * Which exits to show is `#lib/offline-exits.js`'s decision, handed in; this
 	 * renders it. "Try again" is the retry the error text itself asks for (the
 	 * world restores from its persisted chain and boots again). "Leave this
 	 * table" is the one DESTRUCTIVE exit, so its sentence says it throws the world
@@ -10,8 +10,8 @@
 	 * be inescapable, because Home keeps the same table.
 	 */
 	import AlertCircleIcon from '@lucide/svelte/icons/alert-circle';
-	import {Button} from '$lib/shadcn/ui/button';
-	import type {OfflineWorldExits} from '$lib/offline-exits';
+	import {Button} from '#lib/shadcn/ui/button/index.js';
+	import type {OfflineWorldExits} from '#lib/offline-exits.js';
 
 	let {
 		error,

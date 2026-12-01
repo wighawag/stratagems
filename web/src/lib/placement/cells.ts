@@ -2,7 +2,7 @@
  * Cell and zone maths, mirroring `contracts/src/utils/PositionUtils.sol`.
  *
  * This is the template GAME's code, not the framework's: a descendant deletes
- * `$lib/placement` wholesale and writes its own world. What it must keep is the
+ * `#lib/placement` wholesale and writes its own world. What it must keep is the
  * property this file exists to guarantee - that the client and the contract
  * agree on which zone a cell belongs to. They are two implementations of one
  * definition, so any change here is a change there.

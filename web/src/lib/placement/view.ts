@@ -9,7 +9,7 @@
  * the confirmed numbers, so the player can always tell what is on chain from
  * what is merely intended.
  */
-import type {ViewMerge} from '$lib/view';
+import type {ViewMerge} from '#lib/view/index.js';
 import type {BoardState, Cell} from './state';
 import {positionOf, type Position} from './cells';
 import type {CellPreview} from './preview';

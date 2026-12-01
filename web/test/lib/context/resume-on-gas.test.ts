@@ -1,9 +1,9 @@
 import {describe, it, expect, vi} from 'vitest';
 import {writable} from 'svelte/store';
-import {resumeWhenGasArrives as resumeWhen} from '$lib/game/core/commit-reveal-game';
-import {SignerOutOfFundsError} from '$lib/game/core/commit-reveal/errors';
-import type {SubmissionState} from '$lib/game/core/submission';
-import type {Placement} from '$lib/placement/commit-reveal';
+import {resumeWhenGasArrives as resumeWhen} from '#lib/game/core/commit-reveal-game.js';
+import {SignerOutOfFundsError} from '#lib/game/core/commit-reveal/errors.js';
+import type {SubmissionState} from '#lib/game/core/submission.js';
+import type {Placement} from '#lib/placement/commit-reveal.js';
 
 /**
  * The one piece of wiring that spends the player's gas without being asked.

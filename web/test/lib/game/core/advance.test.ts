@@ -5,13 +5,13 @@ import {
 	createCycleAdvance,
 	type Attendance,
 	type AutoAdvance,
-} from '$lib/game/core/advance';
+} from '#lib/game/core/advance.js';
 import type {
 	CycleConfig,
 	CycleInfo,
 	CycleInfoStore,
 	CyclePolicy,
-} from '$lib/game/core/cycle';
+} from '#lib/game/core/cycle.js';
 
 /**
  * A manual deployment's config: no clock, by construction.

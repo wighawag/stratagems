@@ -1,15 +1,15 @@
 import {describe, it, expect} from 'vitest';
-import type {SavedTurn} from '$lib/game/core/commit-reveal-game';
+import type {SavedTurn} from '#lib/game/core/commit-reveal-game.js';
 import {get, writable, type Writable} from 'svelte/store';
 import {
 	createHud,
 	describePlanLimit,
 	describeSubmission,
-} from '$lib/placement/ui/hud';
-import type {Context} from '$lib/context/types';
-import {SignerOutOfFundsError} from '$lib/game/core/commit-reveal/errors';
-import type {SubmissionState} from '$lib/game/core/submission';
-import type {Placement} from '$lib/placement/commit-reveal';
+} from '#lib/placement/ui/hud.js';
+import type {Context} from '#lib/context/types.js';
+import {SignerOutOfFundsError} from '#lib/game/core/commit-reveal/errors.js';
+import type {SubmissionState} from '#lib/game/core/submission.js';
+import type {Placement} from '#lib/placement/commit-reveal.js';
 
 /**
  * What the player is TOLD, which is the only part of a failure they can act on.

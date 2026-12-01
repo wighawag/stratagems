@@ -104,7 +104,7 @@ describe('A table in the offline world', () => {
 		await expect(page.getByText('How many at the table?')).toBeVisible({
 			timeout: 60_000,
 		});
-		// A GAME WHOSE WORLD OFFERS NO TABLE (its `$lib/offline` exports no
+		// A GAME WHOSE WORLD OFFERS NO TABLE (its `#lib/offline.js` exports no
 		// `startOfflineTable`, or it has no tables) is not asked, and this file
 		// arrives in it unchanged.
 		test.skip(

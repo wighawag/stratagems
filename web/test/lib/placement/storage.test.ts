@@ -1,8 +1,8 @@
 import {describe, expect, it, vi} from 'vitest';
 import {get} from 'svelte/store';
-import {createAccountData} from '$lib/account/AccountData';
-import {SUBMISSION_FIELDS} from '$lib/game/core/commit-reveal/storage';
-import {createSubmissionStorage} from '$lib/placement/storage';
+import {createAccountData} from '#lib/account/AccountData.js';
+import {SUBMISSION_FIELDS} from '#lib/game/core/commit-reveal/storage.js';
+import {createSubmissionStorage} from '#lib/placement/storage.js';
 import {
 	ALICE,
 	SCOPE,

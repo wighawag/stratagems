@@ -4,10 +4,10 @@ import {
 	heldTurnUntilBoardReleases,
 	holdBoardUntilCycleEnds,
 	rememberTurn,
-} from '$lib/game/core/handover';
-import type {SubmissionState} from '$lib/game/core/submission';
-import type {OnchainStateStore, OnchainStateValue} from '$lib/game/core/seams';
-import type {PlayWindow} from '$lib/game/core/refresh';
+} from '#lib/game/core/handover.js';
+import type {SubmissionState} from '#lib/game/core/submission.js';
+import type {OnchainStateStore, OnchainStateValue} from '#lib/game/core/seams.js';
+import type {PlayWindow} from '#lib/game/core/refresh.js';
 
 type Board = {marks: Map<string, number>; cycleNumber: number};
 

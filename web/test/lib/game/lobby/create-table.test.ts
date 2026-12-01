@@ -6,8 +6,8 @@ import {
 	DEFAULT_TABLE_CYCLES,
 	FACTORY_ABI,
 	NO_GAME_OPTIONS,
-} from '$lib/game/lobby/table';
-import {InsufficientFundsError} from '$lib/core/transaction';
+} from '#lib/game/lobby/table.js';
+import {InsufficientFundsError} from '#lib/core/transaction/index.js';
 
 /**
  * CREATING A TABLE IS PAID BY THE ACCOUNT, so it goes through the balance

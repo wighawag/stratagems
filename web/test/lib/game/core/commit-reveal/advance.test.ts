@@ -3,7 +3,7 @@ import {writable} from 'svelte/store';
 import {
 	createAttendanceReader,
 	createCycleAdvancer,
-} from '$lib/game/core/commit-reveal/advance';
+} from '#lib/game/core/commit-reveal/advance.js';
 
 const SIGNER = '0x2222222222222222222222222222222222222222' as const;
 

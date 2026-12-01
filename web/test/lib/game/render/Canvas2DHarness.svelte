@@ -7,10 +7,10 @@
 	pass vacuously. Hence a container with real dimensions.
 -->
 <script lang="ts">
-	import Canvas2DCanvas from '$lib/game/render/canvas2d/Canvas2DCanvas.svelte';
-	import type {CameraControl} from '$lib/game/render/camera';
-	import type {CanvasEventEmitter} from '$lib/game/render/events';
-	import type {GameRenderer} from '$lib/game/core/seams';
+	import Canvas2DCanvas from '#lib/game/render/canvas2d/Canvas2DCanvas.svelte';
+	import type {CameraControl} from '#lib/game/render/camera.js';
+	import type {CanvasEventEmitter} from '#lib/game/render/events.js';
+	import type {GameRenderer} from '#lib/game/core/seams.js';
 
 	interface Props {
 		cameraControl: CameraControl;

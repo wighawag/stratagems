@@ -1,7 +1,7 @@
 /**
  * The latest answer to an asynchronous question, as a store.
  *
- * WHY IT EXISTS. The view seam (`$lib/view`, `ViewMerge`) is synchronous: it is
+ * WHY IT EXISTS. The view seam (`#lib/view/index.js`, `ViewMerge`) is synchronous: it is
  * called on every change of the board or the plan and returns what to draw. A
  * simulation is not: running the contract's own code in the sandbox is an
  * `eth_call`, which answers later. So a game does not call the sandbox from its

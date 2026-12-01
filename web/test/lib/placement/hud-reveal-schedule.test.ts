@@ -1,10 +1,10 @@
 import {describe, expect, it} from 'vitest';
 import {get, writable} from 'svelte/store';
-import {createHud, describeRevealSchedule} from '$lib/placement/ui/hud';
-import type {Context} from '$lib/context/types';
-import type {SubmissionState} from '$lib/game/core/submission';
-import type {Placement} from '$lib/placement/commit-reveal';
-import type {FuzdSchedule, ScheduledReveal} from '$lib/fuzd';
+import {createHud, describeRevealSchedule} from '#lib/placement/ui/hud.js';
+import type {Context} from '#lib/context/types.js';
+import type {SubmissionState} from '#lib/game/core/submission.js';
+import type {Placement} from '#lib/placement/commit-reveal.js';
+import type {FuzdSchedule, ScheduledReveal} from '#lib/fuzd/index.js';
 
 /**
  * What the HUD says about WHO REVEALS the turn (`with/fuzd`): scheduled, then
