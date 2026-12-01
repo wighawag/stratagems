@@ -12,11 +12,15 @@
  * starts IO, which belongs to `start()`. See ADR-0002.
  */
 import {derived, get, type Readable} from 'svelte/store';
-import {env} from '$env/dynamic/public';
+import {PUBLIC_FUZD_URI} from '#lib/kit/env.js';
 import type {CoreServices} from '#lib/context/core.js';
 import type {SignerGrant} from '#lib/ui/delegation/grant.js';
 import type {ChainTimeStore} from '#lib/game/core/chain-time.js';
-import type {CycleInfoStore, ThreePhase, TwoPhase} from '#lib/game/core/cycle.js';
+import type {
+	CycleInfoStore,
+	ThreePhase,
+	TwoPhase,
+} from '#lib/game/core/cycle.js';
 import type {SubmissionStore} from '#lib/game/core/submission.js';
 import type {CycleAdvanceStore} from '#lib/game/core/advance.js';
 import {
@@ -98,7 +102,10 @@ import {createIndexedBoard} from '#lib/placement/indexer/board.js';
 import {mergeBoardView, type BoardView} from '#lib/placement/view.js';
 import {createPlacementPreview, withPreview} from '#lib/placement/preview.js';
 import {createBytecodeSandbox} from '#lib/game/simulation/index.js';
-import {createGameRenderer, type GameSurface} from '#lib/placement/render/index.js';
+import {
+	createGameRenderer,
+	type GameSurface,
+} from '#lib/placement/render/index.js';
 import {cellID} from '#lib/placement/cells.js';
 import type {TableStore} from '#lib/game/lobby/table.js';
 
@@ -334,9 +341,8 @@ export function createGameContext(core: CoreServices): GameContext {
 	// offline world, whose chain a service cannot reach), it reveals at once,
 	// as on `main`.
 	const fuzd = fuzdSettings({
-		// DYNAMIC, not static: an unset variable is the layer's absence (R2),
-		// not a build error.
-		uri: env.PUBLIC_FUZD_URI,
+		// Empty is the layer's absence (R2), as `./context.env.ts` declares.
+		uri: PUBLIC_FUZD_URI,
 		chain: deployments.chain,
 		embedded: isEmbeddedChainId(deployments.chain.id),
 	});
