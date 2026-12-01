@@ -3,12 +3,18 @@ import {createContext} from '#lib/context/index.js';
 import type {ConnectionFactory, ConnectionRequest} from '#lib/context/index.js';
 import {establishRemoteConnection} from '#lib/core/connection/index.js';
 import type {EstablishedConnection} from '#lib/core/connection/types.js';
-import {resolveConnectionConfig, TARGET_STEP} from '#lib/core/connection/mode.js';
-import {PUBLIC_WALLET_HOST} from '$env/static/public';
+import {
+	resolveConnectionConfig,
+	TARGET_STEP,
+} from '#lib/core/connection/mode.js';
+import {PUBLIC_WALLET_HOST} from '#lib/kit/env.js';
 import {writable} from 'svelte/store';
 import {deployments as buildTimeDeployments} from '#lib/deployments-store.js';
 import {delegationRegistryAddress} from '#lib/context/config.js';
-import type {DeploymentsStore, TypedDeployments} from '#lib/deployments-store.js';
+import type {
+	DeploymentsStore,
+	TypedDeployments,
+} from '#lib/deployments-store.js';
 
 // No `.svelte.` infix, so this runs in the `server` project: Node, no DOM. That
 // is deliberate and not merely inherited from the SSR test next door - the

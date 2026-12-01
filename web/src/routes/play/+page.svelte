@@ -6,7 +6,7 @@
 	words for its stake.
 -->
 <script lang="ts">
-	import {browser} from '$app/environment';
+	import {browser} from '$app/env';
 	import {getAppContext} from '#lib';
 	import DefaultHead from '#lib/metadata/DefaultHead.svelte';
 	import GameHud from '#lib/stratagems/hud/GameHud.svelte';

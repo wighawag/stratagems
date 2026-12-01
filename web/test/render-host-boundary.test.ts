@@ -5,7 +5,7 @@ import {existsSync, readFileSync} from 'node:fs';
  * SWAPPING THE RENDERER MUST COST ONE FILE.
  *
  * The module the play page loads its canvas from (`loadCanvasComponent`,
- * `#lib/placement/render/index.ts` in this template) names which canvas host
+ * `#lib/placement/render/index.js` in this template) names which canvas host
  * this game mounts,
  * and D11 makes that choice a BRANCH axis: `main` carries the immediate
  * canvas-2d host and no rendering library, and `with/pixi-js` carries pixi. The
@@ -43,15 +43,15 @@ const PAGE = 'src/routes/play/+page.svelte';
 
 /**
  * The module the page imports `loadCanvasComponent` from, as a path under the
- * web root: `#lib/a/b` resolves to `src/lib/a/b.ts` or `src/lib/a/b/index.ts`,
- * the two shapes SvelteKit's `#lib` alias takes.
+ * web root: `#lib/a/b.js` (or `#lib/a/b`) resolves to `src/lib/a/b.ts` or
+ * `src/lib/a/b/index.ts`, the two shapes the `#lib/*` subpath import takes.
  */
 function selectorPath(
 	pageSource: string,
 	exists: (path: string) => boolean,
 ): string {
 	const found = pageSource.match(
-		/import\s*\{[^}]*\bloadCanvasComponent\b[^}]*\}\s*from\s*'\$lib\/([^']+)'/,
+		/import\s*\{[^}]*\bloadCanvasComponent\b[^}]*\}\s*from\s*'#lib\/([^']+)'/,
 	);
 	expect(
 		found,
@@ -90,7 +90,7 @@ function propsPassedByThePage(): string[] {
 function hostPath(): string {
 	const at = selector();
 	const source = readFileSync(`${root}${at}`, 'utf8');
-	const found = source.match(/import\('\$lib\/(.*?\.svelte)'\)/);
+	const found = source.match(/import\('#lib\/(.*?\.svelte)'\)/);
 	expect(
 		found,
 		`${at} no longer names a canvas component to load`,

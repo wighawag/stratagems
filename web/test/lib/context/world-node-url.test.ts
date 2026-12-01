@@ -25,15 +25,16 @@ import {TARGET_STEP} from '#lib/core/connection/mode.js';
  * from which the signer's transport is `http(url)` or the connection's
  * provider, and `createPaymentRail`'s.
  *
- * `$env/static/public` is inlined at build time, so the url is set by mocking
- * the module, as `fatal.test.ts` does.
+ * The public variables are static (inlined at build time) and reach the app
+ * through `#lib/kit/env.js`, so the url is set by mocking that module, as
+ * `fatal.test.ts` does.
  */
 
 const APP_NODE_URL = 'http://app-node.example:8545';
 
 afterEach(() => {
 	vi.resetModules();
-	vi.doUnmock('$env/static/public');
+	vi.doUnmock('#lib/kit/env.js');
 	vi.doUnmock('#lib/core/connection/signer-rpc.js');
 	vi.doUnmock('#lib/core/connection/remote.js');
 });
@@ -44,7 +45,10 @@ const IMPORT_TIMEOUT = 120_000;
 
 async function loadWithSpies() {
 	vi.resetModules();
-	vi.doMock('$env/static/public', () => ({
+	// Over the real module, as `fatal.test.ts` does, so a variable a level
+	// adds reads its `.env` value instead of failing as a missing export.
+	vi.doMock('#lib/kit/env.js', async (importOriginal) => ({
+		...(await importOriginal<Record<string, unknown>>()),
 		PUBLIC_NODE_URL: APP_NODE_URL,
 		PUBLIC_CHAIN_INFO_NODE_URL: '',
 		PUBLIC_WALLET_HOST: '',
@@ -59,7 +63,9 @@ async function loadWithSpies() {
 	const signerRpcUrls: (string | undefined)[] = [];
 	vi.doMock('#lib/core/connection/signer-rpc.js', async (importOriginal) => {
 		const actual =
-			await importOriginal<typeof import('#lib/core/connection/signer-rpc.js')>();
+			await importOriginal<
+				typeof import('#lib/core/connection/signer-rpc.js')
+			>();
 		return {
 			...actual,
 			resolveSignerRpc: (
