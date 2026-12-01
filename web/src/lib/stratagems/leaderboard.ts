@@ -22,7 +22,10 @@
  */
 import {derived, type Readable} from 'svelte/store';
 import {cellAtCycle} from 'stratagems-common';
-import type {OnchainStateStore, OnchainStateValue} from '#lib/game/core/seams.js';
+import type {
+	OnchainStateStore,
+	OnchainStateValue,
+} from '#lib/game/core/seams.js';
 import type {GameIdentity} from '#lib/game/identity.js';
 import type {BoardState} from './board/indexed-board';
 import type {TableEnd} from './table-end';

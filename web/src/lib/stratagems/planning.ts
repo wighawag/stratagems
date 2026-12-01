@@ -28,8 +28,14 @@ import {
 	cellAtCycle,
 	type ContractCell,
 } from 'stratagems-common';
-import type {SubmissionState, SubmissionStore} from '#lib/game/core/submission.js';
-import type {OnchainStateStore, OnchainStateValue} from '#lib/game/core/seams.js';
+import type {
+	SubmissionState,
+	SubmissionStore,
+} from '#lib/game/core/submission.js';
+import type {
+	OnchainStateStore,
+	OnchainStateValue,
+} from '#lib/game/core/seams.js';
 import type {GameIdentity} from '#lib/game/identity.js';
 import type {BoardState} from './board/indexed-board';
 import type {Move} from './moves';

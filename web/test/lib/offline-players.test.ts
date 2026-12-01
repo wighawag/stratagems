@@ -29,7 +29,10 @@ import {createBytecodeSandbox} from '#lib/game/simulation/index.js';
 import type {BoardState} from '#lib/stratagems/board/indexed-board.js';
 import type {StoredCell} from '#lib/stratagems/preview.js';
 import {valueAtEnd} from '#lib/stratagems/score.js';
-import {positionsToRead, type DecisionMeasure} from '#lib/stratagems/strategy.js';
+import {
+	positionsToRead,
+	type DecisionMeasure,
+} from '#lib/stratagems/strategy.js';
 import {createOfflinePlayers, turnFor} from '#lib/offline-players.js';
 import {
 	SEATS_BY_DEFAULT,
