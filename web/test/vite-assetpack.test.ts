@@ -103,14 +103,14 @@ describe('withServedPaths', () => {
 			{src: 'sprites-n2p-sQ.png.json', progressSize: 0.5},
 		]);
 		expect(srcOf(withServedPaths(manifest))).toEqual([
-			{src: '/assets/sprites-n2p-sQ.png.json', progressSize: 0.5},
+			{src: 'assets/sprites-n2p-sQ.png.json', progressSize: 0.5},
 		]);
 	});
 
 	it('prefixes a bare string', () => {
 		const manifest = bundleWith(['sprites.png.json']);
 		expect(srcOf(withServedPaths(manifest))).toEqual([
-			'/assets/sprites.png.json',
+			'assets/sprites.png.json',
 		]);
 	});
 
@@ -121,18 +121,18 @@ describe('withServedPaths', () => {
 	 */
 	it('prefixes an src that is not an array', () => {
 		expect(srcOf(withServedPaths(bundleWith('sprites.png.json')))).toBe(
-			'/assets/sprites.png.json',
+			'assets/sprites.png.json',
 		);
 		expect(srcOf(withServedPaths(bundleWith({src: 'a.json'})))).toEqual({
-			src: '/assets/a.json',
+			src: 'assets/a.json',
 		});
 	});
 
 	/**
 	 * IDEMPOTENCE IS LOAD-BEARING, not a nicety. In dev the plugin runs
 	 * `ap.watch(() => fixManifest())`, so the same manifest is rewritten on
-	 * every change to the art. Without the `startsWith('/')` guard the second
-	 * pass produces `/assets/assets/...` and the sprites 404 - and only in dev,
+	 * every change to the art. Without the guard the second pass produces
+	 * `assets/assets/...` and the sprites 404 - and only in dev,
 	 * only after an edit, which is the hardest possible time to notice.
 	 */
 	it('leaves an already-prefixed path alone, however many times it runs', () => {
@@ -141,8 +141,25 @@ describe('withServedPaths', () => {
 		const twice = withServedPaths(once);
 		const thrice = withServedPaths(twice);
 		expect(srcOf(thrice)).toEqual([
-			{src: '/assets/sprites.png.json', progressSize: 1},
+			{src: 'assets/sprites.png.json', progressSize: 1},
 		]);
+	});
+
+	/**
+	 * RELATIVE TO THE APP'S BASE, NOT THE SITE'S ROOT: the loader hands pixi the
+	 * base (`Assets.init({basePath})`), so a build served under a path gateway's
+	 * `/ipfs/<cid>/` asks for `/ipfs/<cid>/assets/...`. A root-absolute
+	 * `/assets/...`, which this wrote until SvelteKit 3's path-gateway case
+	 * (template-tree-features K5e), left the CID and 404ed there; a manifest an
+	 * older build wrote that way is made relative too.
+	 */
+	it('writes paths relative to the app, and makes a root-absolute one relative', () => {
+		expect(
+			srcOf(withServedPaths(bundleWith(['/assets/sprites.png.json']))),
+		).toEqual(['assets/sprites.png.json']);
+		expect(
+			srcOf(withServedPaths(bundleWith([{src: '/assets/a.json'}]))),
+		).toEqual([{src: 'assets/a.json'}]);
 	});
 
 	it('rewrites every asset of every bundle, not just the first', () => {
@@ -154,10 +171,10 @@ describe('withServedPaths', () => {
 		};
 		withServedPaths(manifest);
 		expect(manifest.bundles[0].assets.map((a) => a.src)).toEqual([
-			['/assets/a.json'],
-			['/assets/b.json'],
+			['assets/a.json'],
+			['assets/b.json'],
 		]);
-		expect(manifest.bundles[1].assets[0].src).toEqual(['/assets/c.json']);
+		expect(manifest.bundles[1].assets[0].src).toEqual(['assets/c.json']);
 	});
 
 	/**
