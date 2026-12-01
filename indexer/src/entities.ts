@@ -234,7 +234,7 @@ export const stratagemsEntities = declareEntities([
 	 * work/plans/join-template-commit-reveal.md for the offline world, and given
 	 * the reference game's shape by step L2 (PL2-6) for a table.
 	 *
-	 * The board's stamp reads it (`$lib/indexer/cycle-stamp`). Under Manual it
+	 * The board's stamp reads it (`#lib/indexer/cycle-stamp`). Under Manual it
 	 * IS the cycle: there the number moves only through a push that opens a
 	 * commit phase (one that opens a reveal phase keeps its number, so it is
 	 * not folded). Under `TimedWithEarlyAdvance` (a table) the stamp is this

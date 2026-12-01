@@ -5,7 +5,7 @@
  *
  * One module for every reader, so what is checked is what runs:
  *
- * - `web/` follows the state with the framework's follower (`$lib/indexer`'s
+ * - `web/` follows the state with the framework's follower (`#lib/indexer`'s
  *   `createStateFollower`, handed `PARTS`, `PART_OF_ENTITY` and `readParts`): one
  *   full read, then, each time the worker says the state moved, a read of only the
  *   PARTS whose entities moved, pinned to the HASH of the block the signal names;
