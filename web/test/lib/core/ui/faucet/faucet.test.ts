@@ -8,7 +8,7 @@ import {
 
 /**
  * The faucet as a capability, as the block explorer is one (P1-3): the app
- * composes it from its configuration (`$lib/index.ts`) and provides it at the
+ * composes it from its configuration (`#lib/index.js`) and provides it at the
  * root, so `core/ui/faucet` reads neither the environment nor the deployments
  * and a copy of it runs in an app that configures its faucet another way.
  */
@@ -60,9 +60,9 @@ describe('core/ui/faucet', () => {
 		expect(files.length).toBeGreaterThan(0);
 	});
 
-	it('imports neither $env nor the deployments store', () => {
+	it('imports neither the environment nor the deployments store', () => {
 		const offenders = files.filter((name) =>
-			/from\s+['"](\$env\/|\$lib\/deployments-store)/.test(
+			/from\s+['"](\$env\/|\$app\/env|[^'"]*kit\/env|[^'"]*deployments-store)/.test(
 				readFileSync(join(dir, name), 'utf8'),
 			),
 		);

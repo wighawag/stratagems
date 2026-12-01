@@ -1,5 +1,8 @@
 import {get} from 'svelte/store';
-import type {AccountStore, TypedDeployments} from '$lib/core/connection/types';
+import type {
+	AccountStore,
+	TypedDeployments,
+} from '#lib/core/connection/types.js';
 import {
 	readStoredOperations,
 	type MultiAccountDataStore,
