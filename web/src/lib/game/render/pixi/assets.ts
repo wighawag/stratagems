@@ -21,6 +21,7 @@
 import {Assets, TextureStyle, type Spritesheet} from 'pixi.js';
 import {writable, type Readable} from 'svelte/store';
 import manifest from '#lib/manifest.json';
+import {url} from '#lib/kit/paths.js';
 
 // Pixel art: never smooth it. Set before anything is loaded, since it is the
 // default applied at texture construction.
@@ -68,7 +69,10 @@ export function loadWorldAssets(): Promise<void> {
 	if (loading) return loading;
 
 	loading = (async () => {
-		await Assets.init({manifest});
+		// The manifest's paths are relative to the app (`vite.assetpack.ts`), so
+		// pixi is handed the app's base: under a path gateway's `/ipfs/<cid>/`
+		// the sprites are asked for there, not at the site's root.
+		await Assets.init({manifest, basePath: url('/')});
 		await Assets.loadBundle(BUNDLE, (value) => setProgress(value));
 		ready = true;
 		setProgress(1);
