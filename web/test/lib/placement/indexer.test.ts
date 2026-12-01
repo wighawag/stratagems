@@ -36,13 +36,19 @@ import {
 	seatsPlayedByTheWorld,
 	tableOf,
 } from '#lib/game/lobby/seats.js';
-import {costOfPlacements, resolvePlacementConfig} from '#lib/placement/config.js';
+import {
+	costOfPlacements,
+	resolvePlacementConfig,
+} from '#lib/placement/config.js';
 import {buildPlacementChain} from '#lib/placement/commit-reveal.js';
 import {createOfflinePlayers, turnFor} from '#lib/offline-players.js';
 import {cellID, zoneOfCell} from '#lib/placement/cells.js';
 import {placementProcessor} from '#lib/placement/indexer/processor.js';
 import {readBoard, type Part} from '#lib/placement/indexer/queries.js';
-import {indexingSource, STREAM_FINALITY} from '#lib/placement/indexer/source.js';
+import {
+	indexingSource,
+	STREAM_FINALITY,
+} from '#lib/placement/indexer/source.js';
 import {createIndexedBoard} from '#lib/placement/indexer/board.js';
 
 /**
