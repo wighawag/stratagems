@@ -106,8 +106,12 @@ export function ensureManifest(): {hasArt: boolean} {
  * Rewrite the manifest's paths to the ones the browser will actually ask for.
  *
  * Works around https://github.com/pixijs/assetpack/issues/148: assetpack records
- * paths relative to its OUTPUT folder, and the app loads them from the site
- * root, so `sprites-X.png.json` has to become `/assets/sprites-X.png.json`.
+ * paths relative to its OUTPUT folder, and the app loads them relative to its
+ * own base (`game/render/pixi/assets.ts` hands pixi `basePath`), so
+ * `sprites-X.png.json` has to become `assets/sprites-X.png.json`. RELATIVE, not
+ * `/assets/...` from the site root, which is what this wrote until a path
+ * gateway's `/ipfs/<cid>/` showed the sprites leaving the CID (template-tree-
+ * features K5e); a root-absolute path an older build wrote is made relative.
  *
  * This prefix and {@link OUTPUT_FOLDER} are two halves of one decision and will
  * break silently if they drift, because nothing checks that a path in the
@@ -121,11 +125,14 @@ export function ensureManifest(): {hasArt: boolean} {
  * needs no test. Same split as `gestures.ts` and the input recognisers.
  */
 export function withServedPaths<T>(manifest: T): T {
+	// Idempotent: dev rewrites the same manifest on every change to the art.
+	function served(path: string): string {
+		const relative = path.replace(/^\/+/, '');
+		return relative.startsWith('assets/') ? relative : `assets/${relative}`;
+	}
 	function transform(value: string | {src: string}): string | {src: string} {
-		if (typeof value === 'string') {
-			return value.startsWith('/') ? value : `/assets/${value}`;
-		}
-		if (!value.src.startsWith('/')) value.src = `/assets/${value.src}`;
+		if (typeof value === 'string') return served(value);
+		value.src = served(value.src);
 		return value;
 	}
 
