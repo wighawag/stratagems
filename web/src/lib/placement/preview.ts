@@ -1,7 +1,7 @@
 /**
  * What the planned placements will do, from the contract's own rule.
  *
- * THE WORKED EXAMPLE of `$lib/game/simulation`: the contract exposes its rule
+ * THE WORKED EXAMPLE of `#lib/game/simulation/index.js`: the contract exposes its rule
  * as `resolvePlacements` (the `Simulation` route, `contracts/src/game/routes/
  * GameSimulation.sol`), the client runs that route's deployed bytecode in the
  * sandbox, and the view draws the answer. Nothing here knows what a placement
@@ -18,8 +18,8 @@
  * committed this cycle is a hash.
  */
 import {derived, type Readable} from 'svelte/store';
-import {latestResult, type LatestResult} from '$lib/game/simulation';
-import type {OnchainStateValue} from '$lib/game/core/seams';
+import {latestResult, type LatestResult} from '#lib/game/simulation/index.js';
+import type {OnchainStateValue} from '#lib/game/core/seams.js';
 import type {Placement} from './commit-reveal';
 import type {BoardState} from './state';
 import type {LocalPlan} from './view';

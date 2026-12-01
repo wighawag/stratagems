@@ -30,7 +30,7 @@
  *
  * Written first in stratagems (its `board/board-cycle.ts`).
  */
-import {calculateCycleInfo, type CycleConfig} from '$lib/game/core/cycle';
+import {calculateCycleInfo, type CycleConfig} from '#lib/game/core/cycle.js';
 
 /** The base's first cycle: cycle 1 is the hypothetical reveal phase before it. */
 export const FIRST_CYCLE_NUMBER = 2;

@@ -1,12 +1,12 @@
 import {describe, it, expect, vi} from 'vitest';
 import {get, writable} from 'svelte/store';
-import type {AccountDataLifecycle} from '$lib/account/lifecycle';
+import type {AccountDataLifecycle} from '#lib/account/lifecycle.js';
 import {
 	createHotseat,
 	signInAs,
 	type HotseatChainView,
 	type HotseatHuman,
-} from '$lib/game/lobby/hotseat';
+} from '#lib/game/lobby/hotseat.js';
 
 /**
  * THE HANDOVER, with the chain, the switch and the revealer as fakes: what is

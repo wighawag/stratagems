@@ -37,12 +37,12 @@ import type {HostProgress} from '@etherfold/browser';
 import {readable, writable, type Readable} from 'svelte/store';
 import type {EIP1193Provider} from 'viem';
 import {logs} from 'named-logs';
-import type {CycleConfig} from '$lib/game/core/cycle';
+import type {CycleConfig} from '#lib/game/core/cycle.js';
 import type {
 	OnchainStateStatus,
 	OnchainStateStore,
 	OnchainStateValue,
-} from '$lib/game/core/seams';
+} from '#lib/game/core/seams.js';
 import {
 	stampedCycleNumber,
 	stampNeedsTimestamp,

@@ -7,7 +7,7 @@
  * naming precisely and offering a remedy for.
  *
  * RECOGNISING it is not this file's job any more. That is
- * `isInsufficientFundsFailure` in `$lib/core/transaction`, upstream, where it
+ * `isInsufficientFundsFailure` in `#lib/core/transaction/index.js`, upstream, where it
  * sits next to `txErrorSummary` and is shared by every app on this path. This
  * file used to carry a private classifier written to be deleted once that
  * landed; it has landed, and it is better (it excludes contract reverts by type

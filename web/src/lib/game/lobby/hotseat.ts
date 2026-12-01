@@ -24,7 +24,7 @@
  * reload resumes at the right person, and always lands on the handover screen
  * rather than straight into somebody's plan.
  *
- * WHO REVEALS is the world's local revealer (`$lib/game/core/local-revealer`),
+ * WHO REVEALS is the world's local revealer (`#lib/game/core/local-revealer.js`),
  * handed each turn at commit. Its queue is in memory, so after a reload it holds
  * nothing it was given before; for a turn committed and not revealed on chain
  * that it does not hold, this switches to that person BEHIND the covering
@@ -40,9 +40,9 @@ import {
 	type Chain,
 	type PublicClient,
 } from 'viem';
-import type {ChainProvider} from '$lib/game/core/played';
-import type {Context} from '$lib/context/types';
-import type {AccountDataLifecycle} from '$lib/account/lifecycle';
+import type {ChainProvider} from '#lib/game/core/played.js';
+import type {Context} from '#lib/context/types.js';
+import type {AccountDataLifecycle} from '#lib/account/lifecycle.js';
 
 /** One person at the device, in seat order. */
 export type HotseatHuman = {

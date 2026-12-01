@@ -1,14 +1,14 @@
 import {describe, expect, it} from 'vitest';
 import {readable, writable} from 'svelte/store';
 import {decodeFunctionData, zeroAddress} from 'viem';
-import {createCommitRevealContractAdapter} from '$lib/game/core/commit-reveal/adapter';
-import type {RevealScheduler} from '$lib/game/core/seams';
+import {createCommitRevealContractAdapter} from '#lib/game/core/commit-reveal/adapter.js';
+import type {RevealScheduler} from '#lib/game/core/seams.js';
 import {
 	buildCommitmentChain,
 	NO_FURTHER_ACTIONS,
-} from '$lib/game/core/commit-reveal/chain';
-import {createMissedReveal} from '$lib/game/core/commit-reveal/missed-reveal';
-import type {ActionEncoding} from '$lib/game/core/commit-reveal/contract';
+} from '#lib/game/core/commit-reveal/chain.js';
+import {createMissedReveal} from '#lib/game/core/commit-reveal/missed-reveal.js';
+import type {ActionEncoding} from '#lib/game/core/commit-reveal/contract.js';
 
 /**
  * The base's client for a game that is NOT the reference game: a token

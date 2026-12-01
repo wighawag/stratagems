@@ -1,7 +1,7 @@
 import {describe, it, expect, afterEach} from 'vitest';
-import {createContext} from '$lib/context/index';
-import {createEmbeddedWorld, type EmbeddedWorld} from '$lib/embedded';
-import buildTimeDeployments from '$lib/deployments';
+import {createContext} from '#lib/context/index.js';
+import {createEmbeddedWorld, type EmbeddedWorld} from '#lib/embedded/index.js';
+import buildTimeDeployments from '#lib/deployments';
 import {
 	config,
 	extensions,
@@ -12,23 +12,23 @@ import {
 	stakeForEveryoneAtTheTable,
 	stakeForEveryoneInTheWorld,
 	stakeForOfflinePlayer,
-} from '$lib/offline';
+} from '#lib/offline.js';
 import {
 	MOST_SEATS,
 	SEATS_BY_DEFAULT,
 	seatsPlayedByTheWorld,
 	tableOf,
-} from '$lib/game/lobby/seats';
-import {resolvePlacementConfig} from '$lib/placement/config';
+} from '#lib/game/lobby/seats.js';
+import {resolvePlacementConfig} from '#lib/placement/config.js';
 import {createPublicClient, createWalletClient, custom} from 'viem';
 import {privateKeyToAccount} from 'viem/accounts';
-import {lobby as gameLobby} from '$lib/context/index';
-import {TABLE_SEATS} from '$lib/game/lobby/lobby';
+import {lobby as gameLobby} from '#lib/context/index.js';
+import {TABLE_SEATS} from '#lib/game/lobby/lobby.js';
 import {
 	seatTheOfflineTable,
 	type OfflineTableCreator,
-} from '$lib/game/lobby/offline-table';
-import {readRoster, NO_GAME_OPTIONS} from '$lib/game/lobby/table';
+} from '#lib/game/lobby/offline-table.js';
+import {readRoster, NO_GAME_OPTIONS} from '#lib/game/lobby/table.js';
 
 // No `.svelte.` infix, so this runs in the `server` project: node, no DOM.
 // That is not a compromise, it is the harness this deserves - webevm's core
@@ -43,7 +43,7 @@ import {readRoster, NO_GAME_OPTIONS} from '$lib/game/lobby/table';
 // describing the world it was given from one describing the app's build-time
 // chain, because they are the same. Here they are not: the chain id, the
 // contract addresses and the records all differ from the generated
-// `$lib/deployments`, so every assertion below fails if the context quietly
+// `#lib/deployments`, so every assertion below fails if the context quietly
 // falls back.
 //
 // AND WHAT IT DEPLOYS IS THIS GAME'S OWN OFFLINE DEPLOYMENT, not a copy of it.
@@ -387,7 +387,7 @@ describe('a table in this game\u2019s offline world', () => {
 		at: Awaited<ReturnType<typeof tableWorld>>,
 		seats = tableOf(3, 1, [], TABLE_SEATS),
 	) {
-		// THE BOOT'S OWN STEPS, as `$lib/offline` runs them (OT3-2): the opening,
+		// THE BOOT'S OWN STEPS, as `#lib/offline.js` runs them (OT3-2): the opening,
 		// this game's stake, and the start, each once.
 		const steps: string[] = [];
 		const callsBefore = at.calls.length;

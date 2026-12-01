@@ -5,8 +5,8 @@ import {
 	readAddress,
 	readBigInt,
 	readNumber,
-} from '$lib/game/core/linked-data';
-import {resolveCycleConfig} from '$lib/game/core/cycle';
+} from '#lib/game/core/linked-data.js';
+import {resolveCycleConfig} from '#lib/game/core/cycle.js';
 
 /**
  * Reading what the deployment declared.

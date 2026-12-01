@@ -1,5 +1,5 @@
 import {describe, it, expect} from 'vitest';
-import {placementLobby} from '$lib/placement/table';
+import {placementLobby} from '#lib/placement/table.js';
 
 /**
  * THE REFERENCE GAME'S TABLES: the deployment record a table is composed with.

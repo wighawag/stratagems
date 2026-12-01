@@ -91,7 +91,7 @@ export type Occupant =
 	 * What it DOES with that key is the game's pass (its `offline-players.ts`),
 	 * at the seat's LEVEL: absent means `random`, today's derived turn and the
 	 * smallest thing that gives a cycle somebody to wait for; another level is
-	 * the game's strategy (`$lib/game/core/strategy`). A level is chosen at the
+	 * the game's strategy (`#lib/game/core/strategy.js`). A level is chosen at the
 	 * lobby with the seats, and it changes how the seat plays, never which key
 	 * it plays with, so an AI seat is a world seat and not a kind of its own.
 	 */
@@ -103,7 +103,7 @@ export type Occupant =
 	  }
 	/**
 	 * A human at ANOTHER browser, seated at a table for a fixed set of players
-	 * by their own stake (`$lib/game/lobby/table`). Nothing here plays for
+	 * by their own stake (`#lib/game/lobby/table.js`). Nothing here plays for
 	 * them: the seat is only who the cycle waits for. `player` is their
 	 * identity as the contract keys it: an account widened to a number, or a
 	 * token, whichever the game plays as.
@@ -115,7 +115,7 @@ export type Occupant =
 	 * index of their account in the wallet the world announces (`you` is index
 	 * 0), because that wallet is what they play through, exactly as `you` does:
 	 * one account per player (the template's D4), switched at each handover
-	 * (`$lib/game/lobby/hotseat`). Like `you`, no key here and no address until
+	 * (`#lib/game/lobby/hotseat.js`). Like `you`, no key here and no address until
 	 * the world has booted and the wallet has derived it.
 	 */
 	| {kind: 'local-human'; account: number};
@@ -220,7 +220,7 @@ export const SEAT_CHOICES: readonly number[] = Array.from(
 /**
  * The fewest and most seats a lobby offers, which differ by MODE: the world's
  * are {@link WORLD_SEATS}, and a table in the offline world takes the online
- * table's (`$lib/game/lobby/lobby`'s `TABLE_SEATS`), where two is allowed
+ * table's (`#lib/game/lobby/lobby.js`'s `TABLE_SEATS`), where two is allowed
  * because a table's roster is closed and one person with one AI is a game.
  * Every count below is clamped to the bounds it is given, the world's when
  * none is.
@@ -419,7 +419,7 @@ export function humansAtThisDevice(
 
 /**
  * THE KEY THAT SENDS THE HUMANS' REVEALS in a hotseat world
- * (`$lib/game/core/local-revealer`): its own account, so the reveals are paid
+ * (`#lib/game/core/local-revealer.js`): its own account, so the reveals are paid
  * for by neither whoever happened to commit last nor anybody's stake, from the
  * same well-known list as the world's seats, at an index no seat can reach (the
  * world's seats stop at `FIRST_PLAYED_ACCOUNT + MOST_SEATS - 2`).
@@ -470,7 +470,7 @@ export type TableSeat = {occupant: Occupant | undefined};
  * A TABLE'S SEATS, as its roster holds them: each member a human, the one this
  * browser plays as being `you`, and the seats nobody has taken yet empty.
  * Members are the contract's identities, so `you` is this browser's identity
- * as the contract keys it (`$lib/game/identity`'s `onchainIdentity`), which is
+ * as the contract keys it (`#lib/game/identity.js`'s `onchainIdentity`), which is
  * the account widened to a number in a game that plays as the account and a
  * token in one that plays as a token.
  */

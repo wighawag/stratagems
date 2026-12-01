@@ -11,7 +11,7 @@ import {
 	localRevealerKey,
 	seatsPlayedByTheWorld,
 	tableOf,
-} from '$lib/game/lobby/seats';
+} from '#lib/game/lobby/seats.js';
 
 /**
  * THE SEAT MODEL, which is the part of the lobby that has to outlive the

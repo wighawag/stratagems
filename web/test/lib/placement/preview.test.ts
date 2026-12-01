@@ -1,14 +1,14 @@
 import {describe, expect, it, vi} from 'vitest';
 import {get, writable} from 'svelte/store';
-import type {OnchainStateValue} from '$lib/game/core/seams';
+import type {OnchainStateValue} from '#lib/game/core/seams.js';
 import {
 	createPlacementPreview,
 	withPreview,
 	type PlayerCell,
-} from '$lib/placement/preview';
-import type {BoardState, Cell} from '$lib/placement/state';
-import type {LocalPlan} from '$lib/placement/view';
-import type {Placement} from '$lib/placement/commit-reveal';
+} from '#lib/placement/preview.js';
+import type {BoardState, Cell} from '#lib/placement/state.js';
+import type {LocalPlan} from '#lib/placement/view.js';
+import type {Placement} from '#lib/placement/commit-reveal.js';
 
 /**
  * The preview's own part is the LOAD: which cells the rule is handed, and as

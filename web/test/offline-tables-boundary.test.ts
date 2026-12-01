@@ -6,12 +6,12 @@ import {readFileSync} from 'node:fs';
  * OT1, OT1-1): an invariant, held here as the framework boundary is held by
  * `framework-boundary.test.ts`.
  *
- * A game has online tables when its `$app-specific` module exports a `lobby`
- * (`$lib/context/index` reads it); it offers them offline when its
- * `$lib/offline` exports `startOfflineTable` beside `startOfflineWorld`, which
+ * A game has online tables when its `#app-specific` module exports a `lobby`
+ * (`#lib/context/index.js` reads it); it offers them offline when its
+ * `#lib/offline.js` exports `startOfflineTable` beside `startOfflineWorld`, which
  * is the one half of an offline table only the game can write: how a seat is
  * staked at a table. The lobby offers the table whenever both are there
- * (`$lib/offline-lobby`), so nothing else is asked of a game.
+ * (`#lib/offline-lobby.js`), so nothing else is asked of a game.
  *
  * WHY A TEST AND NOT A REQUIRED EXPORT: a required export would fail to compile
  * at the cascade in every game whose offline tables are not written yet, and an
@@ -44,11 +44,11 @@ const repo = (
 
 describe('a game with online tables offers them offline', () => {
 	it(
-		'exports startOfflineTable from its world when its $app-specific module exports a lobby',
+		'exports startOfflineTable from its world when its #app-specific module exports a lobby',
 		{timeout: 30_000},
 		async () => {
-			const app = (await import('$app-specific')) as Record<string, unknown>;
-			const offline = (await import('$lib/offline')) as Record<string, unknown>;
+			const app = (await import('#app-specific')) as Record<string, unknown>;
+			const offline = (await import('#lib/offline.js')) as Record<string, unknown>;
 			const hasTables = 'lobby' in app && app.lobby !== undefined;
 			const offersThem = typeof offline.startOfflineTable === 'function';
 
@@ -63,7 +63,7 @@ describe('a game with online tables offers them offline', () => {
 			if (hasTables) {
 				expect(
 					offersThem,
-					`${repo} has online tables (its $app-specific module exports a lobby) and its $lib/offline exports no startOfflineTable({table, cycles, gameOptions})`,
+					`${repo} has online tables (its #app-specific module exports a lobby) and its #lib/offline.js exports no startOfflineTable({table, cycles, gameOptions})`,
 				).toBe(true);
 			}
 		},

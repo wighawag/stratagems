@@ -1,8 +1,8 @@
 /**
  * THE REFERENCE GAME'S INDEXER LOGIC: an etherfold `EntityProcessor` folding
  * its own events into the board the game draws. This file is the GAME's, as
- * every game's indexer logic is its own (`$lib/indexer` hosts it, see its
- * README); a descendant deletes `$lib/placement` with it.
+ * every game's indexer logic is its own (`#lib/indexer/index.js` hosts it, see its
+ * README); a descendant deletes `#lib/placement` with it.
  *
  * WHAT IT FOLDS, and why each is enough:
  *
@@ -17,7 +17,7 @@
  * - `CycleAdvanced(cycleNumber, commiting, ...)` with `commiting` true: the
  *   cycle the last re-anchoring push opened and its block's timestamp, which
  *   an offline world's board (Manual policy) and a table's
- *   (`TimedWithEarlyAdvance`) are stamped with (`$lib/indexer/cycle-stamp`). A
+ *   (`TimedWithEarlyAdvance`) are stamped with (`#lib/indexer/cycle-stamp.js`). A
  *   push that opens a reveal phase moves no cycle number under either, so it
  *   is not folded.
  *
@@ -28,7 +28,7 @@ import {
 	declareEntities,
 	type EntityProcessor,
 } from '@etherfold/processor-entities';
-import type deployments from '$lib/deployments';
+import type deployments from '#lib/deployments';
 
 /** The ABI the handlers are typed against: a TYPE only, so the worker carries no address. */
 export type GameABI = (typeof deployments)['contracts']['Game']['abi'];
