@@ -6,7 +6,10 @@ import {
 	opensAWallet,
 	stipendFor,
 } from '#lib/game/acquire/index.js';
-import {availablePaymentMethods, paymentMethods} from '#lib/core/funding/index.js';
+import {
+	availablePaymentMethods,
+	paymentMethods,
+} from '#lib/core/funding/index.js';
 import {consentBullets} from '#lib/ui/delegation/grant.js';
 
 /**

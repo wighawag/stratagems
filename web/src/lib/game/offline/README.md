@@ -2,12 +2,12 @@
 
 An offline world of a commit-reveal game is three layers, and this is the middle one.
 
-| Layer                        | Where                                                    | What it knows                                                                                                                                       |
-| ---------------------------- | -------------------------------------------------------- | --------------------------------------------------------------------------------------------------------------------------------------------------- |
-| the mechanism                | `#lib/embedded/index.js` (jolly-roger `with/embedded-chain`)      | a chain in the tab, a deploy on it, a connection to it                                                                                              |
-| an app's world               | `#lib/offline-world.js` (jolly-roger `with/embedded-chain`) | the opener (the remembered chain id, the probe, a new id on an incoherent restore), the boot's memo and status, the world connecting its own wallet |
-| a commit-reveal game's world | here                                                     | the world's wallet and gas, the table walk, the world's table, the people at this device, the played seats, what starts with the board              |
-| the game's composition       | its `#lib/offline.js`                                    | its deployment, its stake, who an address plays as, how its seats decide, its own steps                                                             |
+| Layer                        | Where                                                        | What it knows                                                                                                                                       |
+| ---------------------------- | ------------------------------------------------------------ | --------------------------------------------------------------------------------------------------------------------------------------------------- |
+| the mechanism                | `#lib/embedded/index.js` (jolly-roger `with/embedded-chain`) | a chain in the tab, a deploy on it, a connection to it                                                                                              |
+| an app's world               | `#lib/offline-world.js` (jolly-roger `with/embedded-chain`)  | the opener (the remembered chain id, the probe, a new id on an incoherent restore), the boot's memo and status, the world connecting its own wallet |
+| a commit-reveal game's world | here                                                         | the world's wallet and gas, the table walk, the world's table, the people at this device, the played seats, what starts with the board              |
+| the game's composition       | its `#lib/offline.js`                                        | its deployment, its stake, who an address plays as, how its seats decide, its own steps                                                             |
 
 ## The steps
 
