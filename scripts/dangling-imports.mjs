@@ -12,7 +12,7 @@
  *    reported and correctly resolved; the build was broken by the part that had
  *    no conflict.
  *  - 2026-09-23: five files arrived as clean ADDS carrying nine imports of
- *    `$lib/placement`, which is THIS repo's game and a directory that one had
+ *    `#lib/placement`, which is THIS repo's game and a directory that one had
  *    deleted wholesale years of commits ago.
  *
  * Both are the same defect in two directions - a deletion that strands an
@@ -201,26 +201,66 @@ function scriptsIn(file, text) {
 }
 
 /**
+ * The subpath imports `web/package.json` declares (`#lib`, `#lib/*`, `#ui/*`,
+ * `#app-specific`), which is where SvelteKit 3 has the aliases `svelte.config.js`
+ * used to declare (template-tree-features K5-5). Read from the file rather than
+ * written down here, so a game that points `#app-specific` at its own module,
+ * or a node that adds an import, is checked against what it really declares.
+ * Only the string targets this tree writes (`"./src/lib/*"`); a conditional
+ * target object is not this tree's, and is skipped rather than guessed.
+ *
+ * @param {string} root
+ * @returns {Array<{key: string, target: string}>}
+ */
+function subpathImports(root) {
+	/** @type {Record<string, unknown>} */
+	let imports = {};
+	try {
+		const pkg = JSON.parse(
+			readFileSync(join(root, 'web/package.json'), 'utf8'),
+		);
+		imports = pkg.imports ?? {};
+	} catch {
+		// No web/package.json: nothing is declared, so no `#` specifier resolves,
+		// and each one is reported (see `targetOf`).
+	}
+	return Object.entries(imports).flatMap(([key, target]) =>
+		typeof target === 'string' ? [{key, target}] : [],
+	);
+}
+
+/**
  * Turn a specifier into an absolute path this repo should hold, or `undefined`
  * if it is not this repo's to answer for.
  *
  * @param {string} specifier
  * @param {string} file
  * @param {string} root
+ * @param {Array<{key: string, target: string}>} imports
  * @returns {string | undefined}
  */
-function targetOf(specifier, file, root) {
+function targetOf(specifier, file, root, imports) {
 	// `./$types` is SvelteKit's per-route generated types, which live in
 	// `.svelte-kit/types` under a parallel tree and are produced by
 	// `svelte-kit sync`. Resolving it would mean either running sync (which this
 	// check exists to avoid needing) or reproducing that mapping.
 	if (specifier.endsWith('$types')) return undefined;
-	if (specifier.startsWith('$lib/') || specifier === '$lib') {
-		return resolve(root, 'web/src/lib', specifier.slice('$lib'.length + 1));
+	if (specifier.startsWith('#')) {
+		const web = join(root, 'web');
+		for (const {key, target} of imports) {
+			if (key === specifier) return resolve(web, target);
+			if (key.endsWith('/*') && specifier.startsWith(key.slice(0, -1))) {
+				const rest = specifier.slice(key.length - 1);
+				return resolve(web, target.replace('*', rest));
+			}
+		}
+		// A `#` specifier web/package.json does not declare cannot resolve at
+		// all, so it is reported as dangling: a path the repo does not have.
+		return join(web, '<undeclared subpath import>', specifier);
 	}
-	// `$app/*`, `$env/*` and `$service-worker` are SvelteKit's own virtual
-	// modules with no file behind them, and the framework boundary test is what
-	// polices who may import them.
+	// `$app/*` (and the removed `$env/*`) are SvelteKit's virtual modules with no file
+	// behind them, and the framework boundary test is what polices who may
+	// import them.
 	if (specifier.startsWith('$')) return undefined;
 	if (specifier.startsWith('.')) return resolve(dirname(file), specifier);
 	// Bare, so it is a package. See the note on this module.
@@ -235,7 +275,7 @@ function exists(target) {
 	for (const suffix of CANDIDATES) {
 		const candidate = target + suffix;
 		if (!existsSync(candidate)) continue;
-		// A directory alone is not a module: `$lib/placement` with no `index.ts`
+		// A directory alone is not a module: `#lib/placement` with no `index.ts`
 		// is exactly the shape a deleted barrel leaves behind.
 		if (suffix === '' && statSync(candidate).isDirectory()) continue;
 		return true;
@@ -264,6 +304,7 @@ export function findDanglingImports(params = {}) {
 	const root = params.root ?? REPO;
 	/** @type {DanglingImport[]} */
 	const dangling = [];
+	const imports = subpathImports(root);
 	for (const rootDir of ROOTS) {
 		for (const file of walk(join(root, rootDir), []).sort()) {
 			const text = readFileSync(file, 'utf8');
@@ -272,7 +313,7 @@ export function findDanglingImports(params = {}) {
 				// and bare `import()` forms a `.js` file may use.
 				const found = ts.preProcessFile(script, true, true);
 				for (const {fileName: specifier} of found.importedFiles) {
-					const target = targetOf(specifier, file, root);
+					const target = targetOf(specifier, file, root, imports);
 					if (target === undefined) continue;
 					if (exists(target)) continue;
 					dangling.push({file: relative(root, file), specifier});
