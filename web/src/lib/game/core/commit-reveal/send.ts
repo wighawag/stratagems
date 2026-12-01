@@ -7,8 +7,8 @@
  * rather than each growing its own send.
  */
 import {get} from 'svelte/store';
-import type {CoreServices} from '$lib/context/core';
-import {isInsufficientFundsFailure} from '$lib/core/transaction';
+import type {CoreServices} from '#lib/context/core.js';
+import {isInsufficientFundsFailure} from '#lib/core/transaction/index.js';
 import {SignerOutOfFundsError} from './errors';
 
 /**

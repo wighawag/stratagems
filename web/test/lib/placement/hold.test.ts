@@ -1,5 +1,5 @@
 import {describe, expect, it} from 'vitest';
-import {holdResolvingCycle, type HeldBoardState} from '$lib/placement/hold';
+import {holdResolvingCycle, type HeldBoardState} from '#lib/placement/hold.js';
 
 const board = (cells: Record<string, number>): HeldBoardState => ({
 	cycleNumber: 4,

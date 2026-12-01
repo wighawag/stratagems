@@ -1,13 +1,13 @@
 import {describe, expect, it} from 'vitest';
 import {readable, writable} from 'svelte/store';
 import {zeroAddress} from 'viem';
-import {createCommitRevealContractAdapter} from '$lib/game/core/commit-reveal/adapter';
-import type {ActionEncoding} from '$lib/game/core/commit-reveal/contract';
+import {createCommitRevealContractAdapter} from '#lib/game/core/commit-reveal/adapter.js';
+import type {ActionEncoding} from '#lib/game/core/commit-reveal/contract.js';
 import {
 	createFuzdScheduler,
 	type FuzdClientLike,
 	type FuzdExtensions,
-} from '$lib/fuzd';
+} from '#lib/fuzd/index.js';
 
 /**
  * The layer's scheduler through the framework's REAL adapter: what reaches the

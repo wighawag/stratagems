@@ -3,12 +3,12 @@
  *
  * On `main` that is the IMMEDIATE renderer on a canvas-2d surface: the whole
  * picture, redrawn every frame, with no rendering library and nothing to
- * install. `board-immediate.ts`, on `$lib/game/render/immediate`.
+ * install. `board-immediate.ts`, on `#lib/game/render/immediate.js`.
  *
  * THE OTHER TWO STYLES.
  *
  * - STATEFUL (pixi, three.js): a scene graph diffed against the view state.
- *   The machinery is here on `main` - `$lib/game/render/stateful` and
+ *   The machinery is here on `main` - `#lib/game/render/stateful.js` and
  *   `reconcile.ts` import no rendering library and are what any scene-graph
  *   host builds on - but the pixi HOST and this game's pixi board live on the
  *   `with/pixi-js` branch, because `pixi.js` is a 79M install and `main` does
@@ -49,8 +49,8 @@
  * branch's edit into the page, which is a much worse file to be editing on a
  * branch. `test/lib/game/render/host-props.test.ts` pins it.
  */
-import type {GameRenderer} from '$lib/game/core/seams';
-import type {ViewStateStore} from '$lib/view';
+import type {GameRenderer} from '#lib/game/core/seams.js';
+import type {ViewStateStore} from '#lib/view/index.js';
 import type {BoardView} from '../view';
 import {createImmediateBoardRenderer} from './board-immediate';
 
@@ -65,7 +65,7 @@ export type GameSurface = CanvasRenderingContext2D;
 
 /** Loaded dynamically, and only in the browser: see `routes/play/+page.svelte`. */
 export const loadCanvasComponent = () =>
-	import('$lib/game/render/canvas2d/Canvas2DCanvas.svelte');
+	import('#lib/game/render/canvas2d/Canvas2DCanvas.svelte');
 
 export function createGameRenderer(params: {
 	viewState: ViewStateStore<BoardView>;

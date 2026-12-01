@@ -3,7 +3,7 @@ import {
 	boardIsBehindClock,
 	cyclePhaseOf,
 	type CyclePhase,
-} from '$lib/game/core/cycle-phase';
+} from '#lib/game/core/cycle-phase.js';
 
 /**
  * The four-part model the HUD draws and the move gate reads.

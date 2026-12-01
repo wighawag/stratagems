@@ -1,13 +1,13 @@
 import {
 	announceEmbeddedWallet,
 	type EmbeddedWallet,
-} from '$lib/embedded/wallet';
+} from '#lib/embedded/wallet.js';
 import {
 	humansAtThisDevice,
 	localRevealerKey,
 	seatsPlayedByTheWorld,
 	type Table,
-} from '$lib/game/lobby/seats';
+} from '#lib/game/lobby/seats.js';
 
 /** The world's node, as provisioning is handed it. */
 export type WorldNodeProvider = {request: (args: never) => Promise<unknown>};

@@ -16,7 +16,7 @@ import {
 	getParamsFromLocation,
 } from './core/utils/web/url';
 
-import {createServiceWorker} from '$lib/core/service-worker';
+import {createServiceWorker} from '#lib/core/service-worker/index.js';
 import {resolvePath} from './kit/paths';
 import {openFromNotification} from './kit/notification-navigation';
 import {pushHandoffs} from './push-handoffs';
@@ -66,7 +66,7 @@ export const {isParentRoute, isSameRoute, route, params} = createRouteHandler(
 			'tx-observer',
 			'burner',
 			// The table the app is at, kept on every link so the whole app stays
-			// at it: see `$lib/game/lobby/table`.
+			// at it: see `#lib/game/lobby/table.js`.
 			'game',
 		] as const,
 		// Dynamic routes that need hash-based URLs on path-based IPFS gateways

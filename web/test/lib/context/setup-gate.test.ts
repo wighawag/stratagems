@@ -1,7 +1,7 @@
 import {describe, it, expect} from 'vitest';
-import {setupNeeded as frameworkSetupNeeded} from '$lib/game/core/commit-reveal-game';
-import {stakeNeeded} from '$lib/placement/context';
-import type {DelegationValue} from '$lib/onchain/delegation';
+import {setupNeeded as frameworkSetupNeeded} from '#lib/game/core/commit-reveal-game.js';
+import {stakeNeeded} from '#lib/placement/context.js';
+import type {DelegationValue} from '#lib/onchain/delegation.js';
 
 /**
  * The gate in front of a player's first move.

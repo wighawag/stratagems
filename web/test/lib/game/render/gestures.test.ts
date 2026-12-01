@@ -2,7 +2,7 @@ import {describe, expect, it} from 'vitest';
 import {
 	createGestureRecognizer,
 	type GestureIntent,
-} from '$lib/game/render/gestures';
+} from '#lib/game/render/gestures.js';
 
 /**
  * The recogniser takes plain numbers rather than DOM events precisely so these

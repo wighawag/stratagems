@@ -6,13 +6,13 @@
 	a decision has to be made about what to show, it belongs in `hud.ts`.
 -->
 <script lang="ts">
-	import {getAppContext} from '$lib';
+	import {getAppContext} from '#lib';
 	import {createHud} from './hud';
-	import Button from '$lib/shadcn/ui/button/button.svelte';
-	import GameClock from '$lib/game/ui/GameClock.svelte';
-	import TablePanel from '$lib/game/lobby/ui/TablePanel.svelte';
-	import TableLobby from '$lib/game/lobby/ui/TableLobby.svelte';
-	import {tableSettingsOf} from '$lib/game/lobby/table';
+	import Button from '#lib/shadcn/ui/button/button.svelte';
+	import GameClock from '#lib/game/ui/GameClock.svelte';
+	import TablePanel from '#lib/game/lobby/ui/TablePanel.svelte';
+	import TableLobby from '#lib/game/lobby/ui/TableLobby.svelte';
+	import {tableSettingsOf} from '#lib/game/lobby/table.js';
 
 	const context = getAppContext();
 	const {game} = context;
@@ -23,12 +23,12 @@
 	const missedReveal = game.missedReveal;
 	// A commitment the chain holds that this browser has no submission for. The
 	// planned cells are offered as the candidate and the hash decides; nothing is
-	// sent either way. See $lib/game/core/recovery.
+	// sent either way. See #lib/game/core/recovery.js.
 	const recovery = game.recovery;
 	const plannedActions = game.planning.actions;
 	// Getting a stake is ONE transaction that also funds the play key; the rail
 	// refuses to run twice at once, including across a reload, which is why the
-	// button calls it rather than guarding itself. See $lib/game/acquire.
+	// button calls it rather than guarding itself. See #lib/game/acquire/index.js.
 	const acquisition = game.acquisition;
 	// One shared flow, built in the context, so the account panel and a blocked
 	// move cannot open two top-ups at once.
