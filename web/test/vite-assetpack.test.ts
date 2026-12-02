@@ -162,6 +162,20 @@ describe('withServedPaths', () => {
 		).toEqual([{src: 'assets/a.json'}]);
 	});
 
+	/**
+	 * THE MARK, NOT THE PATH, SAYS A MANIFEST WAS REWRITTEN: art in a subfolder
+	 * literally named `assets/` comes out of assetpack as `assets/x.png`, which
+	 * still needs its prefix, so a path that starts `assets/` proves nothing.
+	 * assetpack never writes a leading `/`, so `/assets/...` is unambiguously
+	 * this function's own older output.
+	 */
+	it('prefixes art in a subfolder named assets/, once', () => {
+		const manifest = bundleWith(['assets/x.png.json']);
+		const once = withServedPaths(manifest);
+		expect(srcOf(once)).toEqual(['assets/assets/x.png.json']);
+		expect(srcOf(withServedPaths(once))).toEqual(['assets/assets/x.png.json']);
+	});
+
 	it('rewrites every asset of every bundle, not just the first', () => {
 		const manifest = {
 			bundles: [
@@ -184,6 +198,9 @@ describe('withServedPaths', () => {
 	it('accepts the empty manifest a clone with no art gets', () => {
 		const empty = {bundles: [{name: 'default', assets: []}]};
 		expect(() => withServedPaths(empty)).not.toThrow();
-		expect(empty).toEqual({bundles: [{name: 'default', assets: []}]});
+		expect(empty).toEqual({
+			bundles: [{name: 'default', assets: []}],
+			servedPaths: true,
+		});
 	});
 });
