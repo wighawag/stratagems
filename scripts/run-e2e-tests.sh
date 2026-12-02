@@ -406,8 +406,7 @@ else
     # interleaves with the test report, and on shutdown the node's own pnpm
     # wrapper prints "ELIFECYCLE Command failed" as it is killed - which reads
     # like the run failed even when every test passed and the script exits 0.
-    # stratagems runs no purgatory: its node:local binds PORT_RPC itself.
-    PORT_NODE="$RPC_PORT" PORT_RPC="$RPC_PORT" setsid pnpm run node:local >"$NODE_LOG" 2>&1 &
+    PORT_NODE="$RPC_PORT" setsid pnpm run node:local >"$NODE_LOG" 2>&1 &
     NODE_PID=$!
 
     # Resolve the group the node actually landed in. Guard against ever
