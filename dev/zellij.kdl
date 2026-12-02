@@ -14,16 +14,16 @@ layout {
 
 	pane split_direction="vertical" {
 		pane name="local node" command="pnpm"  {
-			args "contracts:node:local" "--port" "8546"
+			args "contracts:node:local"
 		}
 		pane name="purgatory" command="pnpm"  {
-			args "contracts:node:purgatory" "--rpc-url" "http://localhost:8546"
+			args "contracts:node:purgatory"
 		}
 		pane name="faucet" command="pnpm"  {
 			args "contracts:faucet"
 		}
-		// The reveal scheduler (`with/fuzd`): on 34002, which web/.env.localhost
-		// points PUBLIC_FUZD_URI at, against the local chain on 8545.
+		// The reveal scheduler (`with/fuzd`): on FUZD_PORT (dev/ports.env), which
+		// web/.env.localhost points PUBLIC_FUZD_URI at, against the local chain.
 		pane name="fuzd" command="pnpm"  {
 			args "fuzd:dev"
 		}

@@ -93,6 +93,7 @@ package.json                                           the local fuzd service's 
 pnpm-lock.yaml                                         @fuzd/client and the local scheduler
 pnpm-workspace.yaml                                    helper-services/fuzd in the workspace, and drand-client's @noble/hashes declared
 dev/zellij.kdl                                         the local fuzd's pane
+dev/ports.env                                          the local fuzd's port, FUZD_PORT
 scripts/run-e2e-tests.sh                               the e2e starts the local fuzd
 web/.env                                               PUBLIC_FUZD_URI and the reveal mode
 web/.env.localhost                                     the local fuzd's URI
