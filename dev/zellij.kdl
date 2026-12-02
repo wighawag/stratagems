@@ -5,6 +5,11 @@ layout {
 			pane name="NODE" command="bash"  {
 				args "-c" "pnpm local_node; ${SHELL-bash}"
 			}
+			// purgatory, on PORT_RPC in front of the node (PORT_NODE): what the
+			// app, wallets and deploys talk to, as in the template
+			pane name="PURGATORY" command="bash"  {
+				args "-c" "pnpm local_purgatory; ${SHELL-bash}"
+			}
 			pane name="COMPILE" command="bash"  {
 				args "-c" "pnpm contracts:compile:watch; cd contracts; ${SHELL-bash}"
 			}

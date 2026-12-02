@@ -45,6 +45,7 @@
 		"_contracts:deploy": "pnpm run --filter ./contracts deploy $MODE  ~~ pnpm run export:dev $MODE --ts ../indexer/src/contracts.ts,../web/src/lib/deployments.ts ~~",
 		"---------------------- UTILITIES ----------------------": "",
 		"local_node": "ldenv pnpm --filter ./contracts node:local",
+		"local_purgatory": "ldenv pnpm --filter ./contracts node:purgatory",
 		"contracts:compile": "pnpm --filter ./contracts compile",
 		"contracts:compile:watch": "pnpm --filter ./contracts compile:watch",
 		"web:dev": "pnpm --filter ./web dev",
