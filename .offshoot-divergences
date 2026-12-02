@@ -9,13 +9,12 @@
 # cascade reviewer meeting one of these files knows the node's side is a
 # decision; meeting any other modified file, it is drift.
 #
-# WHY THIS FILE IS THIS REPO'S AND NOT JOLLY-ROGER'S, the one file of this node
-# that is not the stem's. A child repo's list is its own. jolly-roger's ends in
-# a `[with/indexer]` section, and the check takes a list's last marker as the
-# node it describes: here that would name THIS repo's `with/indexer`, whose
-# stems include this branch, so the check compared the node with itself and
-# failed. On a cascade from jolly-roger that conflicts on this file, keep this
-# side, always.
+# AND IT IS CHECKED, by `scripts/check-divergences.mjs` (the tree's one copy,
+# from template-svelte), run by `web/test/offshoot-divergences.test.ts` and by
+# `scripts/apply-omissions.sh` during a merge: it fails on a modified file with
+# no entry, on an entry whose file no longer differs, and on an entry with no
+# reason. A file at the stem's OLD version is drift, not a divergence:
+# `scripts/check-stem-drift.mjs` catches that.
 #
 # FORMAT. One file per line: its path, then its reason. `#` starts a comment.
 # A line `[<branch>]` starts a section.
