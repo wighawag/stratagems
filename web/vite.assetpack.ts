@@ -103,6 +103,12 @@ export function ensureManifest(): {hasArt: boolean} {
 }
 
 /**
+ * The key {@link withServedPaths} marks a manifest it rewrote with, so a second
+ * pass leaves it alone. pixi's `Assets.init` reads `bundles` and ignores it.
+ */
+export const SERVED_PATHS = 'servedPaths';
+
+/**
  * Rewrite the manifest's paths to the ones the browser will actually ask for.
  *
  * Works around https://github.com/pixijs/assetpack/issues/148: assetpack records
@@ -125,10 +131,15 @@ export function ensureManifest(): {hasArt: boolean} {
  * needs no test. Same split as `gestures.ts` and the input recognisers.
  */
 export function withServedPaths<T>(manifest: T): T {
-	// Idempotent: dev rewrites the same manifest on every change to the art.
+	// Idempotent, because dev rewrites the same manifest on every change to the
+	// art: a manifest this function rewrote carries {@link SERVED_PATHS}, and a
+	// path is never read for that (art in a subfolder named `assets/` comes out
+	// as `assets/x.png`, which still needs its prefix). A leading `/` is this
+	// function's own older output (assetpack never writes one), made relative.
+	const marked = manifest as {[SERVED_PATHS]?: true};
+	if (marked[SERVED_PATHS]) return manifest;
 	function served(path: string): string {
-		const relative = path.replace(/^\/+/, '');
-		return relative.startsWith('assets/') ? relative : `assets/${relative}`;
+		return path.startsWith('/') ? path.replace(/^\/+/, '') : `assets/${path}`;
 	}
 	function transform(value: string | {src: string}): string | {src: string} {
 		if (typeof value === 'string') return served(value);
@@ -150,6 +161,7 @@ export function withServedPaths<T>(manifest: T): T {
 			}
 		}
 	}
+	marked[SERVED_PATHS] = true;
 	return manifest;
 }
 
