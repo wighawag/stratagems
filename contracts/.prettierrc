@@ -23,7 +23,9 @@
 				"rocketh/**",
 				"test/js/**",
 				"utils/indexer.ts",
-				"utils/in-process-chain.ts"
+				"utils/in-process-chain.ts",
+				"scripts/dev-chain-name.ts",
+				"scripts/export-dev.ts"
 			],
 			"options": {
 				"printWidth": 80
