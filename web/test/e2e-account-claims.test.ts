@@ -49,6 +49,16 @@ function claimedIndices(source: string): number[] {
 	return matches.map((m) => Number(m[1]));
 }
 
+/**
+ * Suites that run in a Playwright run OF THEIR OWN, never beside another file:
+ * `dev-chain-id.e2e.ts` is the only test of the `dev-chain-id` project, which
+ * playwright.config.ts defines only for a run on a fresh chain id, and that run
+ * includes nothing else. They cannot race anyone for a nonce, so they keep the
+ * default account instead of taking one from a pool every node sizes for its
+ * own suites.
+ */
+const RUNS_ALONE = new Set(['dev-chain-id.e2e.ts']);
+
 /** A file that submits a transaction: it either connects a wallet or sends one. */
 function sendsTransactions(source: string): boolean {
 	return /connectedPage|submitGreeting|connectWallet/.test(source);
@@ -58,7 +68,8 @@ describe('e2e wallet account claims', () => {
 	const files = readdirSync(E2E_DIR)
 		.filter((name) => name.endsWith('.e2e.ts'))
 		.map((name) => ({name, source: readFileSync(join(E2E_DIR, name), 'utf8')}))
-		.filter(({source}) => sendsTransactions(source));
+		.filter(({source}) => sendsTransactions(source))
+		.filter(({name}) => !RUNS_ALONE.has(name));
 
 	it('finds the transaction-sending suites', () => {
 		// Guards the guard: a rename that broke the detection above would make
