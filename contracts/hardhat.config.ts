@@ -6,7 +6,7 @@ import HardhatViem from '@nomicfoundation/hardhat-viem';
 import HardhatNetworkHelpers from '@nomicfoundation/hardhat-network-helpers';
 import HardhatDeploy from 'hardhat-deploy';
 import HardhatExternalArtifactsPlugin from 'hardhat-external-artifacts';
-import {addForkConfiguration, addNetworksFromEnv} from 'hardhat-deploy/helpers';
+import {addForkConfiguration, addNetworksFromEnv, localDevChainId} from 'hardhat-deploy/helpers';
 
 loadEnv();
 
@@ -86,6 +86,12 @@ const config: HardhatUserConfig = {
 				node: {
 					type: 'edr-simulated',
 					chainType: 'l1',
+					// The dev node's chain id, from DEV_CHAIN_ID: unset or empty keeps 31337;
+					// `fresh` gives a new id in rocketh's local dev range on every start, so a
+					// browser wallet meets a chain it has no stale nonce for. Anything but a dev
+					// id is refused. Only `node:local` uses this network: the deploy reads the
+					// id from the node.
+					chainId: localDevChainId(),
 					allowUnlimitedContractSize: true,
 					initialBaseFeePerGas: 0n,
 					// WITHOUT THIS THE CHAIN RUNS AHEAD OF THE WALL CLOCK, as the template's
