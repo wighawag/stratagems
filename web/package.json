@@ -43,7 +43,7 @@
     "faucet-client": "^0.1.0",
     "ipfs-gateway-emulator": "^5.1.0",
     "json-stable-stringify": "^1.3.0",
-    "ldenv": "^0.6.0",
+    "ldenv": "^0.7.0",
     "mode-watcher": "^1.1.0",
     "observator": "^0.3.0",
     "pixi.js": "^8.19.0",
@@ -88,7 +88,7 @@
   "scripts": {
     "prepare": "pwag static/icon.png src/web-config.json",
     "generate-pwa-icons": "pwag static/icon.png src/web-config.json",
-    "dev": "echo 'waiting for src/lib/deployments.ts and the processor bundle...'; wait-on src/lib/deployments.ts ../indexer/dist/processor.bundle.js && ldenv vite dev",
+    "dev": "echo 'waiting for src/lib/deployments.ts and the processor bundle...'; wait-on src/lib/deployments.ts ../indexer/dist/processor.bundle.js && ldenv vite dev --port @@PORT_WEB",
     "build": "pnpm run prepare && node scripts/processor-bundle.js && ldenv vite build @@",
     "preview": "ldenv vite preview",
     "check": "svelte-kit sync && svelte-check --tsconfig ./tsconfig.json",

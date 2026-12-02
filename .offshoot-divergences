@@ -38,6 +38,7 @@ dev/zellij-remote-chain.kdl               the panes against a remote chain with 
 
 # The contracts package
 contracts/package.json                    stratagems-contracts: its name, dependencies, and scripts (two test runners, its docgen, its scripts' export; `export:dev`, which runs the stem's `scripts/export-dev.ts` for the root's dev deploy, as the stem's `:deploy:dev+export` does)
+scripts/run-e2e-tests.sh                  the node binds PORT_RPC itself (no purgatory here), so the run passes its port as PORT_RPC too
 contracts/hardhat.config.ts               solc 0.8.24 with viaIR in every profile (the game does not compile without it), and the node network's BLOCK_TIME and chain id (the stem's `localDevChainId()`, on its `local` network there)
 contracts/rocketh/config.ts               stratagems' accounts, environments and deploy data
 contracts/tsconfig.json                   compiles rocketh/ where the stem's compiles js/, which is omitted
