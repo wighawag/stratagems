@@ -198,6 +198,9 @@ describe('withServedPaths', () => {
 	it('accepts the empty manifest a clone with no art gets', () => {
 		const empty = {bundles: [{name: 'default', assets: []}]};
 		expect(() => withServedPaths(empty)).not.toThrow();
-		expect(empty).toEqual({bundles: [{name: 'default', assets: []}]});
+		expect(empty).toEqual({
+			bundles: [{name: 'default', assets: []}],
+			servedPaths: true,
+		});
 	});
 });
