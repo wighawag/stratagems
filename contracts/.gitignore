@@ -25,3 +25,5 @@ docs
 dist/
 
 purgatory.db
+purgatory.db-wal
+purgatory.db-shm
