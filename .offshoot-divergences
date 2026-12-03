@@ -39,7 +39,7 @@ pnpm-lock.yaml                                         the game's dependencies: 
 scripts/apply-omissions.sh                             the variant that also runs check-dangling-imports.mjs before the merge is committed, as its header says (keep both halves on a cascade)
 
 # The contracts: the commit-reveal game and its lobby
-contracts/.env                                         the dev faucet gives 1 ETH, enough for the signer's stipend
+contracts/.env                                         the dev faucet gives 1 ETH, enough for the signer's stipend; anvil (persistent mode) mines every second too (ANVIL_ARGS)
 contracts/.gitignore                                   the game's generated outputs
 contracts/hardhat.config.ts                            the dev node mines every second for the client's clock, and the game's compiler settings
 contracts/package.json                                 `dist` is a build input, so prepare builds it, and abitype 1.3
