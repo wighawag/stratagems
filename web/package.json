@@ -86,7 +86,7 @@
     "viem": "^2.55.19"
   },
   "scripts": {
-    "prepare": "pwag static/icon.png src/web-config.json",
+    "prepare": "ldenv pwag static/icon.png src/web-config.json",
     "generate-pwa-icons": "pwag static/icon.png src/web-config.json",
     "dev": "echo 'waiting for src/lib/deployments.ts and the processor bundle...'; wait-on src/lib/deployments.ts ../indexer/dist/processor.bundle.js && ldenv vite dev --port @@PORT_WEB",
     "build": "pnpm run prepare && node scripts/processor-bundle.js && ldenv vite build @@",
