@@ -122,10 +122,21 @@ export function thawFuzd(): void {
 	process.kill(-pgid(), 'SIGCONT');
 }
 
+/** The run's chain id, as its node reports it (fuzd follows the node's id). */
+async function runChainId(): Promise<string> {
+	const response = await fetch(required('E2E_RPC_URL'), {
+		method: 'POST',
+		headers: {'content-type': 'application/json'},
+		body: JSON.stringify({jsonrpc: '2.0', id: 1, method: 'eth_chainId'}),
+	});
+	const {result} = (await response.json()) as {result: string};
+	return BigInt(result).toString();
+}
+
 /** The remote account fuzd broadcasts from for this signing account. */
 export async function remoteAccountOf(signer: string): Promise<`0x${string}`> {
 	const response = await fetch(
-		`${FUZD_URL()}/api/execution/remoteAccount/31337/${signer.toLowerCase()}`,
+		`${FUZD_URL()}/api/execution/remoteAccount/${await runChainId()}/${signer.toLowerCase()}`,
 	);
 	const body = (await response.json()) as {account?: {address?: string}};
 	if (!body.account?.address)
