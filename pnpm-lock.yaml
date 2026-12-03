@@ -162,8 +162,8 @@ importers:
         specifier: ^0.12.0
         version: 0.12.0(@libsql/core@0.18.0)(hono@4.13.3)(typescript@6.0.3)
       ldenv:
-        specifier: ^0.7.0
-        version: 0.7.0
+        specifier: ^0.8.1
+        version: 0.8.1
 
   web:
     devDependencies:
