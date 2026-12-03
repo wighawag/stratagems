@@ -30,7 +30,7 @@
     "build:bundle": "ldenv esbuild ./src/processor.bundle.ts --bundle --format=esm --minify --outfile=dist/processor.bundle.js",
     "dev": "echo 'waiting for src/contracts.ts...'; wait-on src/contracts.ts && tsup src/index.ts --dts --format esm --watch --onSuccess 'pnpm build:bundle'",
     "---- INDEX: fold a deployment with `etherfold build` into data/<mode>.db and publish it (history none, no seed) into ../web/static/indexed-states/<mode>, which web/ serves and starts from ----": "",
-    "index": "ldenv tsx scripts/index.ts --mode @@MODE -n @@{ETH_NODE_URI_@@MODE,ETH_NODE_URI:-} @@",
+    "index": "ldenv tsx scripts/index.ts --mode @@MODE -n \"@@{ETH_NODE_URI_@@MODE,ETH_NODE_URI:-}\" @@",
     "---- the read tier over what `index` folded: GraphQL at /graphql (etherfold serve) ----": "",
     "serve": "ldenv etherfold serve --db file:./data/@@MODE.db @@",
     "typecheck": "tsc --noEmit -p tsconfig.json",
