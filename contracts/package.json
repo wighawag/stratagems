@@ -69,7 +69,7 @@
     "docgen": "ldenv -m localhost pnpm rocketh-doc -e @@MODE --except-suffix _Implementation,_Proxy,_Router,_Route -t docs_templates/{{contracts}}.hbs @@",
     "node:local": "BLOCK_TIME=${BLOCK_TIME:-1} ldenv hardhat --network node node --hostname 0.0.0.0 --port @@PORT_NODE",
     "node:purgatory": "ldenv purgatory --port @@PORT_RPC --rpc-url http://localhost:@@PORT_NODE --reset-db --db purgatory.db",
-    "_node:local": "The stem's name, which scripts/run-e2e-tests.sh runs. A block every BLOCK_TIME seconds, 1 unless the environment says otherwise (the root's `pnpm local_node` reads 5 from the root .env): the indexer needs blocks to see the chain move, and the app's clock is the chain's.",
+    "_node:local": "The stem's name, which scripts/run-e2e-tests.sh runs. A block every BLOCK_TIME seconds, 1 unless the environment says otherwise (the root's `pnpm local_node` gives it 5, or the shell's BLOCK_TIME): the indexer needs blocks to see the chain move, and the app's clock is the chain's.",
     "faucet": "ldenv -w faucet --no-captcha --port @@PORT_FAUCET",
     "compile": "ldenv hardhat compile",
     "compile:watch": "as-soon -w src pnpm compile",
