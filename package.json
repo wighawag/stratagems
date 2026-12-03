@@ -21,7 +21,7 @@
 		"stratagems-contracts": "workspace:*",
 		"ask-env": "^0.0.1",
 		"expand-vars": "^0.1.0",
-		"ldenv": "^0.7.0",
+		"ldenv": "^0.8.1",
 		"localup": "^0.1.0",
 		"prettier": "^3.9.6",
 		"prettier-plugin-svelte": "^4.1.1",
