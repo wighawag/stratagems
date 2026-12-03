@@ -8,6 +8,6 @@
 		"ldenv": "^0.7.0"
 	},
 	"scripts": {
-		"dev": "ldenv fuzd --port @@FUZD_PORT --chain \"31337=@@FUZD_CHAIN_RPC@:#finality=1&worstCaseBlockTime=2\" --mnemonic @@FUZD_MNEMONIC --time-lock-decryption false --process-interval 1"
+		"dev": "ldenv fuzd --port @@FUZD_PORT --chain \"31337=@@FUZD_CHAIN_RPC#finality=1&worstCaseBlockTime=2\" --mnemonic @@FUZD_MNEMONIC --time-lock-decryption false --process-interval 1"
 	}
 }
