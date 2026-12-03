@@ -148,6 +148,10 @@ Our founder, [Ronan Sandford](https://ronan.eth.limo) is also an active develope
 > pnpm web:dev
 > ```
 
+### Where the environment comes from
+
+Each package (`contracts`, `web`, `indexer`, `common`, `helper-services/fuzd`) loads its own `.env` files with [ldenv](https://github.com/wighawag/ldenv) (0.8) and declares the root as its base (`LDENV_BASE_FOLDER=..`), so the root's `.env` files fill in what the package does not set, kind by kind: root `.env` < package `.env` < the package's `LDENV_EXTRA_FILES` (`dev/ports.env`, then `.localup/env`) < root `.env.local` < package `.env.local` < root `.env.<mode>` < package `.env.<mode>` (then the `.local` of each mode) < your shell. Put a shared default in the root `.env`, your own values (a deployment key, a node URL) in the root `.env.local` or `.env.<mode>.local`. The root's scripts only forward, with `ldrun` (the same command line as ldenv, loading no file), so a command gives the same values from the root as inside its package.
+
 ## 👾 Play
 
 Just navigate to the url mentioned in the console. If you have no other thing running, it should be [http://localhost:5173/](<>)
