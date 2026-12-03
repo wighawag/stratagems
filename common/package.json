@@ -12,7 +12,7 @@
     "viem": "^2.13.7"
   },
   "devDependencies": {
-    "ldenv": "^0.7.0",
+    "ldenv": "^0.8.1",
     "prettier": "^3.9.6",
     "tsup": "^8.1.0",
     "typescript": "^5.4.5"
