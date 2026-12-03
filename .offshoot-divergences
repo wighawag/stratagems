@@ -37,12 +37,12 @@ dev/zellij-attach.kdl                     the panes against an existing deployme
 dev/zellij-remote-chain.kdl               the panes against a remote chain with local services, with the indexer
 
 # The contracts package
-contracts/package.json                    stratagems-contracts: its name, dependencies, and scripts (two test runners, its docgen, its scripts' export; `export:dev`, which runs the stem's `scripts/export-dev.ts` for the root's dev deploy, as the stem's `:deploy:dev+export` does); `node:purgatory`, purgatory in front of the dev node as in the template
+contracts/package.json                    stratagems-contracts: its name, dependencies, and scripts (two test runners, its docgen, its scripts' export; `export:dev`, which runs the stem's `scripts/export-dev.ts` for the root's dev deploy, as the stem's `:deploy:dev+export` does); `node:purgatory`, purgatory in front of the dev node as in the template; `node:local` runs the stem's launcher (`localup-ethereum node`) in front of its own hardhat `node` network with BLOCK_TIME
 contracts/hardhat.config.ts               solc 0.8.24 with viaIR in every profile (the game does not compile without it), and the node network's BLOCK_TIME and chain id (the stem's `localDevChainId()`, on its `local` network there)
 contracts/rocketh/config.ts               stratagems' accounts, environments and deploy data
 contracts/tsconfig.json                   compiles rocketh/ where the stem's compiles js/, which is omitted
 contracts/scripts/tsconfig.json           the operations scripts compile against deploy/, utils/ and the hardhat config
-contracts/.env                            ldenv reads the root .env too (LDENV_BASE_FOLDER), and the lan environment's defaults
+contracts/.env                            ldenv reads the root .env too (LDENV_BASE_FOLDER), and the lan environment's defaults; no faucet chain line (its dev stack runs no faucet); its ANVIL_ARGS mirror its `node` network (BLOCK_TIME, mixed mining, every interface, no size limit, zero base fee)
 contracts/.gitignore                      also ignores .keys, scripts/data/contracts.ts and .data/, written by the operations scripts
 contracts/.prettierignore                 also ignores the docs' templates (*.hbs) and the package build
 contracts/.prettierrc                     stratagems' contracts and tests are formatted at 120 columns, the stem's files it carries (the commit-reveal base, rocketh/, test/js, the dev export's two scripts) at the stem's 80
