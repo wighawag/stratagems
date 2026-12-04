@@ -3,14 +3,18 @@
   "version": "0.0.0",
   "private": true,
   "type": "module",
+  "license": "MIT",
   "lan": {
-    "pnpmDepsHash": "sha256-17OcYy5VALRiOisax1hJxEH3TN63g8ugT1fjMMEZ6wg="
+    "pnpmDepsHash": "sha256-fTbtSjgLYq2hGin6EIYKSF87Ooj+n47zQNn8ufpgWF0="
   },
-  "packageManager": "pnpm@10.28.1",
+  "packageManager": "pnpm@11.29.0",
+  "engines": {
+    "node": ">=24"
+  },
   "devDependencies": {
     "template-commit-reveal-contracts": "workspace:*",
     "expand-vars": "^0.1.0",
-    "ldenv": "^0.8.1",
+    "ldenv": "^0.10.0",
     "localup": "^0.1.1",
     "localup-ethereum": "^0.1.0",
     "set-defaults": "^0.0.5",
@@ -50,8 +54,12 @@
     "web:check:watch": "pnpm --filter ./web check:watch",
     "---------------------- SERVICES ----------------------": "",
     "fuzd:dev": "pnpm --filter ./helper-services/fuzd dev",
-    "---------------------- DEPLOY ----------------------": "",
+    "---------------------- TEST ----------------------": "",
     "test": "pnpm contracts:test",
+    "verify": "pnpm web:check && pnpm --filter ./web test:unit && pnpm --filter ./contracts typescript && pnpm contracts:test",
+    "-- 'verify' is what a green tree means, and .github/workflows/test.yml --": "",
+    "-- runs it, with format:check, on every push and pull request ----------": "",
+    "---------------------- DEPLOY ----------------------": "",
     "build": "ldrun --git -d localhost pnpm contracts:build @@MODE ~~ pnpm web:build @@MODE @@",
     "serve": "pnpm run --filter ./web serve",
     "---------------------- WEB USING EXISTING DEPLOYMENT ----------------------": "",
