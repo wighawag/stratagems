@@ -89,6 +89,7 @@ web/test/lib/view/operation.test.ts                    cycle, not epoch
 
 package.json                                           the LAN package's pnpmDepsHash for this branch's lockfile
 pnpm-lock.yaml                                         pixi.js and the asset pipeline
+pnpm-workspace.yaml                                    the asset pipeline's install scripts (sharp, ffmpeg's installer, cpu-features) skipped, as pnpm 10 did
 web/package.json                                       pixi.js and the asset pipeline
 web/vite.plugins.ts                                    the sprite pipeline's plugin, in the one slot whose job is to differ
 web/src/lib/placement/render/index.ts                  the reference game's board drawn by the pixi host instead of the immediate one
