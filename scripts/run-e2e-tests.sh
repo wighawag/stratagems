@@ -222,12 +222,6 @@ stop_group() { # <pgid>
     kill -9 -- "-$1" 2>/dev/null || true
 }
 
-# Cleanup function to kill background processes
-#
-# Only ever stops what THIS run started. Port 8545 (and 4173) may belong to a
-# node or server the developer is using for something else, and blanket
-# `lsof -ti:<port> | xargs kill -9` / `pkill -f hardhat` would take those down
-# too - including another project's chain, mid-session.
 # A process and every process under it, the deepest first.
 process_tree() { # <pid>
     local child
@@ -235,6 +229,12 @@ process_tree() { # <pid>
     echo "$1"
 }
 
+# Cleanup function to kill background processes
+#
+# Only ever stops what THIS run started. Port 8545 (and 4173) may belong to a
+# node or server the developer is using for something else, and blanket
+# `lsof -ti:<port> | xargs kill -9` / `pkill -f hardhat` would take those down
+# too - including another project's chain, mid-session.
 cleanup() {
     echo -e "\n${YELLOW}🧹 Cleaning up...${NC}"
 
