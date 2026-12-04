@@ -4,8 +4,9 @@
 	"description": "Template to develop fully decentralised app and games",
 	"private": true,
 	"type": "module",
+	"license": "AGPL-3.0-only",
 	"lan": {
-		"pnpmDepsHash": "sha256-9+bOMeU2XW7gu9I6AtdOJgV+RWH6s2kzIJAdhPTVj78=",
+		"pnpmDepsHash": "sha256-zfhgTdQxgOU2tPhwDIBUCtnSmrTrCqUUkvU8f6jnilU=",
 		"solc": {
 			"version": "0.8.24+commit.e11b9ed9",
 			"hash": "sha256-EbBUtVJz7FX2qz9EXrDrLIOiP+1D0QB500rD6r5u2LE="
@@ -16,12 +17,15 @@
 	"e2e": {
 		"linkBuilt": ["common/dist", "indexer/dist"]
 	},
-	"packageManager": "pnpm@10.28.1",
+	"packageManager": "pnpm@11.29.0",
+	"engines": {
+		"node": ">=24"
+	},
 	"devDependencies": {
 		"stratagems-contracts": "workspace:*",
 		"ask-env": "^0.0.1",
 		"expand-vars": "^0.1.0",
-		"ldenv": "^0.8.1",
+		"ldenv": "^0.10.0",
 		"localup": "^0.1.1",
 		"localup-ethereum": "^0.1.0",
 		"prettier": "^3.9.6",
@@ -54,6 +58,9 @@
 		"common:dev": "pnpm --filter ./common dev",
 		"contracts:export": "ldrun -d localhost pnpm run --filter ./contracts export @@MODE --ts ../indexer/src/contracts.ts,../web/src/lib/deployments.ts @@",
 		"contracts:test": "pnpm --filter ./contracts test",
+		"verify": "pnpm --filter ./web check && pnpm --filter ./web test:unit && pnpm --filter ./contracts typescript && pnpm contracts:test",
+		"-- 'verify' is what a green tree means, and .github/workflows/test.yml --": "",
+		"-- runs it, with format:check, on every push and pull request ----------": "",
 		"contracts:execute": "pnpm --filter ./contracts execute",
 		"contracts:docs": "ldrun -d localhost pnpm run --filter ./contracts docgen @@MODE -o ../docs/contracts",
 		"indexer:build": "ldrun pnpm run contracts:export @@MODE ~~ pnpm run --filter ./common build ~~ pnpm run --filter ./indexer build @@",
