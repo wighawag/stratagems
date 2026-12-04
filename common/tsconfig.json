@@ -1,6 +1,10 @@
 {
 	"compilerOptions": {
+		// tsup's declaration build sets baseUrl, which TypeScript 6 deprecates (and
+		// this package's node10 resolution): silenced until TypeScript 7.
+		"ignoreDeprecations": "6.0",
 		"moduleResolution": "node",
+		"types": ["node"],
 		"target": "es2020",
 		"declaration": true,
 		"declarationMap": true,
