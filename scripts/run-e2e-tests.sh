@@ -228,6 +228,13 @@ stop_group() { # <pgid>
 # node or server the developer is using for something else, and blanket
 # `lsof -ti:<port> | xargs kill -9` / `pkill -f hardhat` would take those down
 # too - including another project's chain, mid-session.
+# Send a signal to a process and every process under it, the deepest first.
+signal_tree() { # <signal> <pid>
+    local child
+    for child in $(pgrep -P "$2" 2>/dev/null); do signal_tree "$1" "$child"; done
+    kill -"$1" "$2" 2>/dev/null || true
+}
+
 cleanup() {
     echo -e "\n${YELLOW}🧹 Cleaning up...${NC}"
 
@@ -251,15 +258,17 @@ cleanup() {
     fi
 
     # fuzd, if the fuzd project's setup started it and its teardown did not get
-    # to stop it. Only the group it recorded, which is its own (`detached`).
+    # to stop it: the process it recorded and every process under it, the
+    # deepest first. Not its group or session: pnpm 11 runs the script in a
+    # session of its own, which a signal to the recorded group would miss.
     if [ -f "$E2E_FUZD_PGID_FILE" ]; then
-        FUZD_PGID="$(cat "$E2E_FUZD_PGID_FILE")"
-        if [ -n "$FUZD_PGID" ] && [ "$FUZD_PGID" != "$(ps -o pgid= -p $$ 2>/dev/null | tr -d ' ')" ]; then
-            echo "Stopping the fuzd this run started (PGID: $FUZD_PGID)..."
-            kill -CONT -- "-$FUZD_PGID" 2>/dev/null || true
-            kill -- "-$FUZD_PGID" 2>/dev/null || true
+        FUZD_ROOT="$(cat "$E2E_FUZD_PGID_FILE")"
+        if [ -n "$FUZD_ROOT" ] && [ "$FUZD_ROOT" != "$$" ]; then
+            echo "Stopping the fuzd this run started (PID: $FUZD_ROOT, and its children)..."
+            signal_tree CONT "$FUZD_ROOT"
+            signal_tree TERM "$FUZD_ROOT"
             sleep 1
-            kill -9 -- "-$FUZD_PGID" 2>/dev/null || true
+            signal_tree KILL "$FUZD_ROOT"
         fi
         rm -f "$E2E_FUZD_PGID_FILE"
     fi
@@ -388,6 +397,12 @@ fi
 # with the same lockfile, so a second install would spend a minute reproducing
 # a tree that already exists. pnpm's layout survives this - every link inside
 # node_modules is relative to its real path, which is still the main checkout.
+# And pnpm 11 must not install them again by itself: before a `pnpm run` it
+# checks the workspace's dependencies (verifyDepsBeforeRun) and, finding this
+# worktree's manifests newer than the install, installs, through the links,
+# INTO THE MAIN CHECKOUT'S node_modules, which it leaves broken (measured: the
+# web build then resolves nothing).
+export pnpm_config_verify_deps_before_run=false
 for pkg in . web contracts helper-services/fuzd; do
     if [ ! -d "$REPO_DIR/$pkg/node_modules" ]; then
         echo -e "${RED}✗ ${REPO_DIR}/$pkg/node_modules is missing. Run pnpm i first.${NC}"
