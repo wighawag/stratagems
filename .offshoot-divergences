@@ -140,5 +140,6 @@ web/src/lib/placement/context.ts                       the reference game reads 
 .offshoot-omissions                                    with/fuzd's omission (the faucet suite) and with/indexer's (jolly-roger's indexer demo), together
 package.json                                           the LAN package's pnpmDepsHash for the three stems' lockfile together
 pnpm-lock.yaml                                         the three stems' dependencies (fuzd, pixi, etherfold), resolved together
+pnpm-workspace.yaml                                    with/fuzd's fuzd workspace and drand-client fix beside with/pixi-js's asset pipeline build scripts
 web/package.json                                       the three stems' dependencies together
 web/src/lib/placement/context.ts                       fuzd's scheduler and the indexed board composed together in the reference game
