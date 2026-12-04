@@ -51,24 +51,24 @@ auditConfig:
 # its prebuilt platform package is missing, which pnpm 10 skipped too.
 allowBuilds:
   esbuild: true
-  "@parcel/watcher": false
+  '@parcel/watcher': false
   # The sprite pipeline's (assetpack): sharp ships prebuilt binaries, ffmpeg's
   # installer (one package per platform) only checks its binary, cpu-features is an optional native
   # speed-up; pnpm 10 skipped all three.
   sharp: false
-  "@ffmpeg-installer/darwin-arm64": false
-  "@ffmpeg-installer/darwin-x64": false
-  "@ffmpeg-installer/linux-arm": false
-  "@ffmpeg-installer/linux-arm64": false
-  "@ffmpeg-installer/linux-ia32": false
-  "@ffmpeg-installer/linux-x64": false
-  "@ffmpeg-installer/win32-ia32": false
-  "@ffmpeg-installer/win32-x64": false
+  '@ffmpeg-installer/darwin-arm64': false
+  '@ffmpeg-installer/darwin-x64': false
+  '@ffmpeg-installer/linux-arm': false
+  '@ffmpeg-installer/linux-arm64': false
+  '@ffmpeg-installer/linux-ia32': false
+  '@ffmpeg-installer/linux-x64': false
+  '@ffmpeg-installer/win32-ia32': false
+  '@ffmpeg-installer/win32-x64': false
   cpu-features: false
   # stratagems' own: Sentry's CLI (its install downloads a binary the build
   # uses only with a Sentry token) and vue-demi (a no-op here); pnpm 10
   # skipped both.
-  "@sentry/cli": false
+  '@sentry/cli': false
   vue-demi: false
 
 # pnpm 11 refuses to install a package published less than a day ago
@@ -78,18 +78,18 @@ allowBuilds:
 # covers every such package the template tree uses, at any level, so a
 # descendant never has to edit it.
 minimumReleaseAgeExclude:
-  - "@eip-1193/*"
-  - "@etherfold/*"
-  - "@etherkit/*"
-  - "@etherplay/*"
-  - "@fuzd/*"
-  - "@ldenv/*"
-  - "@missiv/*"
-  - "@observator/*"
-  - "@push-notification/*"
-  - "@rocketh/*"
-  - "purgatory*"
-  - "named-logs*"
+  - '@eip-1193/*'
+  - '@etherfold/*'
+  - '@etherkit/*'
+  - '@etherplay/*'
+  - '@fuzd/*'
+  - '@ldenv/*'
+  - '@missiv/*'
+  - '@observator/*'
+  - '@push-notification/*'
+  - '@rocketh/*'
+  - 'purgatory*'
+  - 'named-logs*'
   - ask-env
   - as-soon
   - chai-ethers

@@ -28,4 +28,5 @@ package.json
 /README.integration.md
 /README.pixi-js.md
 /scripts/*
+/dev/session.mjs
 !/scripts/stratagems-generated.mjs
