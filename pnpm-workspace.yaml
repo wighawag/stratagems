@@ -65,11 +65,17 @@ allowBuilds:
   '@ffmpeg-installer/win32-ia32': false
   '@ffmpeg-installer/win32-x64': false
   cpu-features: false
-  # stratagems' own: Sentry's CLI (its install downloads a binary the build
-  # uses only with a Sentry token) and vue-demi (a no-op here); pnpm 10
-  # skipped both.
+  # stratagems' own, none needed here (measured 2026-10-01,
+  # work/plans/join-template-commit-reveal.md, step 1): workerd and
+  # @sentry/cli get their linux-x64 binary from optionalDependencies (the
+  # script is a fallback download), vue-demi already defaults to Vue 3,
+  # @sveltejs/kit's postinstall is a 'svelte-kit sync' that web's check, dev
+  # and build run anyway, svelte-preprocess only prints a reminder.
   '@sentry/cli': false
+  '@sveltejs/kit': false
+  svelte-preprocess: false
   vue-demi: false
+  workerd: false
 
 # pnpm 11 refuses to install a package published less than a day ago
 # (minimumReleaseAge), even from a frozen lockfile. That guards against a
@@ -133,21 +139,6 @@ minimumReleaseAgeExclude:
   - webevm
   - zellij-launcher
   - zod-schema-for
-
-# Measured 2026-10-01 (work/plans/join-template-commit-reveal.md, step 1): none of
-# these needs its script here. sharp, workerd, @sentry/cli and @parcel/watcher get
-# their linux-x64 binary from optionalDependencies (the script is a fallback
-# download or build); vue-demi already defaults to Vue 3; @sveltejs/kit's
-# postinstall is a 'svelte-kit sync' that web's check, dev and build run anyway;
-# svelte-preprocess only prints a reminder.
-ignoredBuiltDependencies:
-  - '@parcel/watcher'
-  - '@sentry/cli'
-  - '@sveltejs/kit'
-  - sharp
-  - svelte-preprocess
-  - vue-demi
-  - workerd
 
 packageExtensions:
   # drand-client@1.2.5 (fuzd > tlock-js > drand-client) imports

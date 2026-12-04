@@ -29,7 +29,7 @@ web/static/preview.png                    the brand: stratagems' social preview
 web/src/app.html                          Plausible analytics on stratagems' own domains
 
 # The workspace and its configuration
-package.json                              the root of a workspace with common/ and the indexer: their scripts, the "lan" and "e2e" fields
+package.json                              the root of a workspace with common/ and the indexer: their scripts, the "lan" and "e2e" fields; its AGPL-3.0 licence
 pnpm-workspace.yaml                       common/ and indexer/ as workspace packages, the fuzd services' named-logs overrides, and the install scripts of its own dependencies skipped (Sentry's CLI, vue-demi)
 pnpm-lock.yaml                            the lockfile of this workspace's dependencies
 .gitignore                                also ignores .dev.vars, a legacy secrets file, so one left in a checkout is never committed
@@ -39,7 +39,7 @@ dev/zellij-remote-chain.kdl               the panes against a remote chain with 
 
 # The contracts package
 helper-services/fuzd/package.json         its AGPL-3.0 licence
-contracts/package.json                    stratagems-contracts: its name, dependencies, and scripts (two test runners, its docgen, its scripts' export; `export:dev`, which runs the stem's `scripts/export-dev.ts` for the root's dev deploy, as the stem's `:deploy:dev+export` does); `node:purgatory`, purgatory in front of the dev node as in the template; `node:local` runs the stem's launcher (`localup-ethereum node`) in front of its own hardhat `node` network with BLOCK_TIME
+contracts/package.json                    stratagems-contracts: its name, dependencies, and scripts (two test runners, its docgen, its scripts' export; `export:dev`, which runs the stem's `scripts/export-dev.ts` for the root's dev deploy, as the stem's `:deploy:dev+export` does); `node:purgatory`, purgatory in front of the dev node as in the template; `node:local` runs the stem's launcher (`localup-ethereum node`) in front of its own hardhat `node` network with BLOCK_TIME; its AGPL-3.0 licence
 contracts/hardhat.config.ts               solc 0.8.24 with viaIR in every profile (the game does not compile without it), and the node network's BLOCK_TIME and chain id (the stem's `localDevChainId()`, on its `local` network there)
 contracts/rocketh/config.ts               stratagems' accounts, environments and deploy data
 contracts/tsconfig.json                   compiles rocketh/ where the stem's compiles js/, which is omitted
@@ -51,7 +51,7 @@ contracts/.prettierrc                     stratagems' contracts and tests are fo
 contracts/zellij.kdl                      the contracts' own panes: the tests and node:local
 
 # The web app
-web/package.json                          stratagems-web: its dependencies (pixi, Sentry, common/, the indexer) and scripts, and `#app-specific` naming stratagems' game.ts, not the reference game's
+web/package.json                          stratagems-web: its dependencies (pixi, Sentry, common/, the indexer) and scripts, and `#app-specific` naming stratagems' game.ts, not the reference game's; its AGPL-3.0 licence
 web/.env                                  ldenv reads the root .env too, and stratagems' snapshot service
 web/.gitignore                            also ignores the indexed states and the processor bundle, generated from common/ and the indexer
 web/.prettierignore                       also ignores the indexed states, the processor bundle and robots.txt
