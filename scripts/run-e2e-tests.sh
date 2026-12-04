@@ -228,6 +228,13 @@ stop_group() { # <pgid>
 # node or server the developer is using for something else, and blanket
 # `lsof -ti:<port> | xargs kill -9` / `pkill -f hardhat` would take those down
 # too - including another project's chain, mid-session.
+# Send a signal to a process and every process under it, the deepest first.
+signal_tree() { # <signal> <pid>
+    local child
+    for child in $(pgrep -P "$2" 2>/dev/null); do signal_tree "$1" "$child"; done
+    kill -"$1" "$2" 2>/dev/null || true
+}
+
 cleanup() {
     echo -e "\n${YELLOW}🧹 Cleaning up...${NC}"
 
@@ -251,17 +258,17 @@ cleanup() {
     fi
 
     # fuzd, if the fuzd project's setup started it and its teardown did not get
-    # to stop it. Only the session it recorded, which is its own (`detached`):
-    # a session and not a process group, since pnpm 11 runs the script in a
-    # group of its own, which a signal to the recorded group would miss.
+    # to stop it: the process it recorded and every process under it, the
+    # deepest first. Not its group or session: pnpm 11 runs the script in a
+    # session of its own, which a signal to the recorded group would miss.
     if [ -f "$E2E_FUZD_PGID_FILE" ]; then
-        FUZD_SID="$(cat "$E2E_FUZD_PGID_FILE")"
-        if [ -n "$FUZD_SID" ] && [ "$FUZD_SID" != "$(ps -o sid= -p $$ 2>/dev/null | tr -d ' ')" ]; then
-            echo "Stopping the fuzd this run started (session: $FUZD_SID)..."
-            pkill -CONT -s "$FUZD_SID" 2>/dev/null || true
-            pkill -TERM -s "$FUZD_SID" 2>/dev/null || true
+        FUZD_ROOT="$(cat "$E2E_FUZD_PGID_FILE")"
+        if [ -n "$FUZD_ROOT" ] && [ "$FUZD_ROOT" != "$$" ]; then
+            echo "Stopping the fuzd this run started (PID: $FUZD_ROOT, and its children)..."
+            signal_tree CONT "$FUZD_ROOT"
+            signal_tree TERM "$FUZD_ROOT"
             sleep 1
-            pkill -KILL -s "$FUZD_SID" 2>/dev/null || true
+            signal_tree KILL "$FUZD_ROOT"
         fi
         rm -f "$E2E_FUZD_PGID_FILE"
     fi
