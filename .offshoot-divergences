@@ -38,6 +38,7 @@ dev/zellij-attach.kdl                     the panes against an existing deployme
 dev/zellij-remote-chain.kdl               the panes against a remote chain with local services, with the indexer
 
 # The contracts package
+helper-services/fuzd/package.json         its AGPL-3.0 licence
 contracts/package.json                    stratagems-contracts: its name, dependencies, and scripts (two test runners, its docgen, its scripts' export; `export:dev`, which runs the stem's `scripts/export-dev.ts` for the root's dev deploy, as the stem's `:deploy:dev+export` does); `node:purgatory`, purgatory in front of the dev node as in the template; `node:local` runs the stem's launcher (`localup-ethereum node`) in front of its own hardhat `node` network with BLOCK_TIME
 contracts/hardhat.config.ts               solc 0.8.24 with viaIR in every profile (the game does not compile without it), and the node network's BLOCK_TIME and chain id (the stem's `localDevChainId()`, on its `local` network there)
 contracts/rocketh/config.ts               stratagems' accounts, environments and deploy data
