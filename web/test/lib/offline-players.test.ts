@@ -930,7 +930,7 @@ describe('the world seats at the greedy level', () => {
 			measured['false'].random,
 		);
 		expect(measured['true'].greedy).toBeGreaterThan(measured['true'].random);
-	});
+	}, 30_000); // a seeded game played out: about 2 s here, over 5 s on a CI runner
 
 	it('decides within budget on a board of 30 claimed cells, in one simulation', async () => {
 		// A1-11's measurement, in node: the human claims 30 cells of the block
