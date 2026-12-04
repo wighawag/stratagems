@@ -1,4 +1,4 @@
-import {spawn} from 'node:child_process';
+import {execFileSync, spawn} from 'node:child_process';
 import {
 	closeSync,
 	existsSync,
@@ -11,9 +11,12 @@ import {
 /**
  * The fuzd the fuzd suite runs against (`with/fuzd`): started by its setup
  * project, stopped by its teardown, and frozen by the test that needs a fuzd
- * that does not answer. Everything here acts on the ONE process group this run
- * started, recorded in a file scripts/run-e2e-tests.sh names and cleans up
- * after, never on whatever else is listening on a port.
+ * that does not answer. Everything here acts on the ONE session this run
+ * started (`detached`: its first process leads a new session), recorded in a
+ * file scripts/run-e2e-tests.sh names and cleans up after, never on whatever
+ * else is listening on a port. A session and not a process group: pnpm 11 runs
+ * a script in a process group of its own, so the group of the process spawned
+ * here holds pnpm alone, and a SIGSTOP to it would not reach fuzd.
  */
 const env = (globalThis as any).process.env as Record<
 	string,
@@ -89,23 +92,30 @@ export async function startFuzd(): Promise<void> {
 }
 
 /** Stop the fuzd this run started, its whole group. */
-export async function stopFuzd(): Promise<void> {
-	const file = required('E2E_FUZD_PGID_FILE');
-	if (!existsSync(file)) return;
-	const group = pgid();
-	for (const signal of ['SIGCONT', 'SIGTERM'] as const) {
+/** Send `signal` to every process of the session this run started. */
+function signalSession(signal: NodeJS.Signals): void {
+	const session = pgid();
+	const table = execFileSync('ps', ['-e', '-o', 'pid=,sid='], {
+		encoding: 'utf8',
+	});
+	for (const line of table.split('\n')) {
+		const [pid, sid] = line.trim().split(/\s+/).map(Number);
+		if (sid !== session || !pid) continue;
 		try {
-			process.kill(-group, signal);
+			process.kill(pid, signal);
 		} catch {
 			// Already gone.
 		}
 	}
+}
+
+export async function stopFuzd(): Promise<void> {
+	const file = required('E2E_FUZD_PGID_FILE');
+	if (!existsSync(file)) return;
+	signalSession('SIGCONT');
+	signalSession('SIGTERM');
 	await new Promise((resolve) => setTimeout(resolve, 1000));
-	try {
-		process.kill(-group, 'SIGKILL');
-	} catch {
-		// Gone.
-	}
+	signalSession('SIGKILL');
 	rmSync(file, {force: true});
 }
 
@@ -115,11 +125,11 @@ export async function stopFuzd(): Promise<void> {
  * being free for anything else to take meanwhile.
  */
 export function freezeFuzd(): void {
-	process.kill(-pgid(), 'SIGSTOP');
+	signalSession('SIGSTOP');
 }
 
 export function thawFuzd(): void {
-	process.kill(-pgid(), 'SIGCONT');
+	signalSession('SIGCONT');
 }
 
 /** The run's chain id, as its node reports it (fuzd follows the node's id). */

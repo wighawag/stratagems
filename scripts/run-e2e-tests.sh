@@ -251,15 +251,17 @@ cleanup() {
     fi
 
     # fuzd, if the fuzd project's setup started it and its teardown did not get
-    # to stop it. Only the group it recorded, which is its own (`detached`).
+    # to stop it. Only the session it recorded, which is its own (`detached`):
+    # a session and not a process group, since pnpm 11 runs the script in a
+    # group of its own, which a signal to the recorded group would miss.
     if [ -f "$E2E_FUZD_PGID_FILE" ]; then
-        FUZD_PGID="$(cat "$E2E_FUZD_PGID_FILE")"
-        if [ -n "$FUZD_PGID" ] && [ "$FUZD_PGID" != "$(ps -o pgid= -p $$ 2>/dev/null | tr -d ' ')" ]; then
-            echo "Stopping the fuzd this run started (PGID: $FUZD_PGID)..."
-            kill -CONT -- "-$FUZD_PGID" 2>/dev/null || true
-            kill -- "-$FUZD_PGID" 2>/dev/null || true
+        FUZD_SID="$(cat "$E2E_FUZD_PGID_FILE")"
+        if [ -n "$FUZD_SID" ] && [ "$FUZD_SID" != "$(ps -o sid= -p $$ 2>/dev/null | tr -d ' ')" ]; then
+            echo "Stopping the fuzd this run started (session: $FUZD_SID)..."
+            pkill -CONT -s "$FUZD_SID" 2>/dev/null || true
+            pkill -TERM -s "$FUZD_SID" 2>/dev/null || true
             sleep 1
-            kill -9 -- "-$FUZD_PGID" 2>/dev/null || true
+            pkill -KILL -s "$FUZD_SID" 2>/dev/null || true
         fi
         rm -f "$E2E_FUZD_PGID_FILE"
     fi
