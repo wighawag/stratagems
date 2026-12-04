@@ -35,7 +35,8 @@ function required(name: string): string {
 
 export const FUZD_URL = () => required('E2E_FUZD_URL');
 
-function pgid(): number {
+/** The process this run started (the file's name keeps its older `pgid`). */
+function startedPid(): number {
 	const file = required('E2E_FUZD_PGID_FILE');
 	if (!existsSync(file)) throw new Error('fuzd was not started by this run');
 	return Number(readFileSync(file, 'utf8').trim());
@@ -60,8 +61,9 @@ export async function startFuzd(): Promise<void> {
 		);
 	}
 	const log = openSync(required('E2E_FUZD_LOG'), 'w');
-	// `detached`: a process group of its own, so stopping it reaches the CLI
-	// under pnpm's wrappers and nothing else.
+	// `detached`: its own session, apart from this test runner's; what is under
+	// it (pnpm, then the script pnpm 11 runs in a session of its own, then the
+	// CLI) is reached through the process tree (`processTree`).
 	const child = spawn('pnpm', ['run', 'dev'], {
 		cwd: required('E2E_FUZD_DIR'),
 		detached: true,
@@ -81,7 +83,7 @@ export async function startFuzd(): Promise<void> {
 	while (Date.now() < deadline) {
 		const version = await answers();
 		if (version) {
-			console.log(`[fuzd] ${version} on ${FUZD_URL()} (pgid ${child.pid})`);
+			console.log(`[fuzd] ${version} on ${FUZD_URL()} (pid ${child.pid})`);
 			return;
 		}
 		await new Promise((resolve) => setTimeout(resolve, 500));
@@ -91,13 +93,11 @@ export async function startFuzd(): Promise<void> {
 	);
 }
 
-/** Stop the fuzd this run started, its whole group. */
 /**
- * Send `signal` to the process this run started and to every process under it,
- * the deepest first (fuzd before the pnpm that waits on it).
+ * The process this run started and every process under it, the deepest first
+ * (fuzd before the pnpm that waits on it).
  */
-function signalTree(signal: NodeJS.Signals): void {
-	const root = pgid();
+function processTree(): number[] {
 	const table = execFileSync('ps', ['-e', '-o', 'pid=,ppid='], {
 		encoding: 'utf8',
 	});
@@ -112,23 +112,33 @@ function signalTree(signal: NodeJS.Signals): void {
 		for (const child of children.get(pid) ?? []) visit(child);
 		tree.push(pid);
 	};
-	visit(root);
-	for (const pid of tree) {
+	visit(startedPid());
+	return tree;
+}
+
+function signal(pids: number[], name: NodeJS.Signals): void {
+	for (const pid of pids) {
 		try {
-			process.kill(pid, signal);
+			process.kill(pid, name);
 		} catch {
 			// Already gone.
 		}
 	}
 }
 
+/**
+ * Stop the fuzd this run started, and everything under it. The tree is read
+ * once: once pnpm exits on the SIGTERM, a fuzd still running would hang from
+ * PID 1 and a second read would miss it.
+ */
 export async function stopFuzd(): Promise<void> {
 	const file = required('E2E_FUZD_PGID_FILE');
 	if (!existsSync(file)) return;
-	signalTree('SIGCONT');
-	signalTree('SIGTERM');
+	const tree = processTree();
+	signal(tree, 'SIGCONT');
+	signal(tree, 'SIGTERM');
 	await new Promise((resolve) => setTimeout(resolve, 1000));
-	signalTree('SIGKILL');
+	signal(tree, 'SIGKILL');
 	rmSync(file, {force: true});
 }
 
@@ -138,11 +148,11 @@ export async function stopFuzd(): Promise<void> {
  * being free for anything else to take meanwhile.
  */
 export function freezeFuzd(): void {
-	signalTree('SIGSTOP');
+	signal(processTree(), 'SIGSTOP');
 }
 
 export function thawFuzd(): void {
-	signalTree('SIGCONT');
+	signal(processTree(), 'SIGCONT');
 }
 
 /** The run's chain id, as its node reports it (fuzd follows the node's id). */

@@ -162,7 +162,7 @@ NODE_PGID=""
 # the opposite of what it is for, and worthless the moment two runs overlap.
 NODE_LOG="${TMPDIR:-/tmp}/$(basename "$REPO_DIR")-e2e-node.log"
 
-# Where the fuzd project's setup records the process group of the fuzd it
+# Where the fuzd project's setup records the process (the pnpm) of the fuzd it
 # starts (and its teardown removes it), and where fuzd logs. Read by cleanup
 # below as a BACKSTOP: a run interrupted between the two would otherwise leave
 # fuzd running, re-parented to PID 1, holding its port.
@@ -228,11 +228,11 @@ stop_group() { # <pgid>
 # node or server the developer is using for something else, and blanket
 # `lsof -ti:<port> | xargs kill -9` / `pkill -f hardhat` would take those down
 # too - including another project's chain, mid-session.
-# Send a signal to a process and every process under it, the deepest first.
-signal_tree() { # <signal> <pid>
+# A process and every process under it, the deepest first.
+process_tree() { # <pid>
     local child
-    for child in $(pgrep -P "$2" 2>/dev/null); do signal_tree "$1" "$child"; done
-    kill -"$1" "$2" 2>/dev/null || true
+    for child in $(pgrep -P "$1" 2>/dev/null); do process_tree "$child"; done
+    echo "$1"
 }
 
 cleanup() {
@@ -265,10 +265,12 @@ cleanup() {
         FUZD_ROOT="$(cat "$E2E_FUZD_PGID_FILE")"
         if [ -n "$FUZD_ROOT" ] && [ "$FUZD_ROOT" != "$$" ]; then
             echo "Stopping the fuzd this run started (PID: $FUZD_ROOT, and its children)..."
-            signal_tree CONT "$FUZD_ROOT"
-            signal_tree TERM "$FUZD_ROOT"
+            # read once: a fuzd still running once pnpm exits hangs from PID 1
+            FUZD_TREE="$(process_tree "$FUZD_ROOT")"
+            for pid in $FUZD_TREE; do kill -CONT "$pid" 2>/dev/null || true; done
+            for pid in $FUZD_TREE; do kill -TERM "$pid" 2>/dev/null || true; done
             sleep 1
-            signal_tree KILL "$FUZD_ROOT"
+            for pid in $FUZD_TREE; do kill -KILL "$pid" 2>/dev/null || true; done
         fi
         rm -f "$E2E_FUZD_PGID_FILE"
     fi
