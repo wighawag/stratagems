@@ -21,6 +21,7 @@
 
 # The repo's identity and its documents
 README.md                                 stratagems' README: the game, its modes, how to run it and read it against its stem
+LICENSE                                   the game's licence, AGPL-3.0 (the template's is MIT)
 AGENTS.md                                 the stem's text kept byte-identical below a correction section saying where it is false for stratagems
 .offshoot-omissions                       stratagems' own omissions (the reference game and what the game replaces)
 web/src/web-config.json                   the brand: stratagems' name, logo and description
@@ -29,7 +30,7 @@ web/src/app.html                          Plausible analytics on stratagems' own
 
 # The workspace and its configuration
 package.json                              the root of a workspace with common/ and the indexer: their scripts, the "lan" and "e2e" fields
-pnpm-workspace.yaml                       common/ and indexer/ as workspace packages, and the fuzd services' named-logs overrides
+pnpm-workspace.yaml                       common/ and indexer/ as workspace packages, the fuzd services' named-logs overrides, and the install scripts of its own dependencies skipped (Sentry's CLI, vue-demi)
 pnpm-lock.yaml                            the lockfile of this workspace's dependencies
 .gitignore                                also ignores .dev.vars, a legacy secrets file, so one left in a checkout is never committed
 dev/zellij.kdl                            the local stack's panes, with the indexer's and common/'s builds

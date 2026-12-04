@@ -3,6 +3,7 @@
   "version": "0.0.0",
   "description": "Common lib",
   "type": "module",
+  "license": "AGPL-3.0-only",
   "main": "dist/index.cjs",
   "module": "dist/index.js",
   "types": "dist/index.d.ts",
@@ -12,10 +13,10 @@
     "viem": "^2.13.7"
   },
   "devDependencies": {
-    "ldenv": "^0.8.1",
+    "ldenv": "^0.10.0",
     "prettier": "^3.9.6",
     "tsup": "^8.1.0",
-    "typescript": "^5.4.5"
+    "typescript": "^6"
   },
   "scripts": {
     "build": "ldenv tsup src/index.ts --dts --format esm,cjs",

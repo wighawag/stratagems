@@ -1,66 +1,29 @@
+# What a green tree means, on every push and pull request: the format check and
+# the root `verify` script. A descendant keeps this file as it is and changes
+# its own `verify` script in package.json instead.
 name: test
 
-# This game's CI, on every push to main and every pull request. It lives here,
-# not in the templates the game grows from, which ship no CI so that a project
-# made from them does not inherit one.
-#
-# `scripts/fetch-stems.mjs` gives the offshoot-divergences test what it
-# compares against (origin's branches with their history, and the stem's
-# branch); a CI checkout has only one commit of one branch.
 on:
   push:
-    branches: [main]
   pull_request:
-  workflow_dispatch: {}
-
-concurrency:
-  group: ${{ github.workflow }}-${{ github.ref }}
-  cancel-in-progress: true
-
-permissions:
-  contents: read
 
 jobs:
   test:
     runs-on: ubuntu-latest
     steps:
-      - name: Checkout
-        uses: actions/checkout@v5
-        with:
-          # The game's images are in Git LFS; the web build and checks read them.
-          lfs: true
-
-      - name: Setup pnpm
-        # NO `version` input: the action reads `packageManager` from package.json.
-        uses: pnpm/action-setup@v5
-
-      - name: Setup Node
-        uses: actions/setup-node@v5
+      - uses: actions/checkout@v5
+      # pnpm's version comes from package.json's packageManager (giving it a
+      # `version:` here as well fails with ERR_PNPM_BAD_PM_VERSION).
+      - uses: pnpm/action-setup@v4
+      - uses: actions/setup-node@v4
         with:
           node-version: 24
           cache: pnpm
-
-      - name: Fetch the stems
-        run: node scripts/fetch-stems.mjs
-
-      - name: Install
-        run: pnpm install --frozen-lockfile
-
-      - name: Format check
-        run: pnpm format:check
-
-      - name: Web check
-        run: pnpm --filter ./web check
-
-      # The client project runs in a browser (vitest browser mode).
-      - name: Install Chromium for the web unit tests
-        run: pnpm --filter ./web exec playwright install --with-deps chromium
-
-      - name: Web unit tests
-        run: pnpm --filter ./web test:unit
-
-      - name: Contract tests
-        run: pnpm contracts:test
-
-      - name: Contract types
-        run: pnpm --filter ./contracts typescript
+      # web/test/offshoot-divergences.test.ts compares against the stem, which
+      # a single-commit checkout does not have (see the script's header).
+      - run: node scripts/fetch-stems.mjs
+      - run: pnpm install --frozen-lockfile
+      # For a descendant's browser tests (vitest's browser mode).
+      - run: pnpm --filter ./web exec playwright install --with-deps chromium
+      - run: pnpm format:check
+      - run: pnpm verify
