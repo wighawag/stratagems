@@ -162,7 +162,7 @@ NODE_PGID=""
 # the opposite of what it is for, and worthless the moment two runs overlap.
 NODE_LOG="${TMPDIR:-/tmp}/$(basename "$REPO_DIR")-e2e-node.log"
 
-# Where the fuzd project's setup records the process group of the fuzd it
+# Where the fuzd project's setup records the process (the pnpm) of the fuzd it
 # starts (and its teardown removes it), and where fuzd logs. Read by cleanup
 # below as a BACKSTOP: a run interrupted between the two would otherwise leave
 # fuzd running, re-parented to PID 1, holding its port.
@@ -228,11 +228,11 @@ stop_group() { # <pgid>
 # node or server the developer is using for something else, and blanket
 # `lsof -ti:<port> | xargs kill -9` / `pkill -f hardhat` would take those down
 # too - including another project's chain, mid-session.
-# Send a signal to a process and every process under it, the deepest first.
-signal_tree() { # <signal> <pid>
+# A process and every process under it, the deepest first.
+process_tree() { # <pid>
     local child
-    for child in $(pgrep -P "$2" 2>/dev/null); do signal_tree "$1" "$child"; done
-    kill -"$1" "$2" 2>/dev/null || true
+    for child in $(pgrep -P "$1" 2>/dev/null); do process_tree "$child"; done
+    echo "$1"
 }
 
 cleanup() {
@@ -265,10 +265,12 @@ cleanup() {
         FUZD_ROOT="$(cat "$E2E_FUZD_PGID_FILE")"
         if [ -n "$FUZD_ROOT" ] && [ "$FUZD_ROOT" != "$$" ]; then
             echo "Stopping the fuzd this run started (PID: $FUZD_ROOT, and its children)..."
-            signal_tree CONT "$FUZD_ROOT"
-            signal_tree TERM "$FUZD_ROOT"
+            # read once: a fuzd still running once pnpm exits hangs from PID 1
+            FUZD_TREE="$(process_tree "$FUZD_ROOT")"
+            for pid in $FUZD_TREE; do kill -CONT "$pid" 2>/dev/null || true; done
+            for pid in $FUZD_TREE; do kill -TERM "$pid" 2>/dev/null || true; done
             sleep 1
-            signal_tree KILL "$FUZD_ROOT"
+            for pid in $FUZD_TREE; do kill -KILL "$pid" 2>/dev/null || true; done
         fi
         rm -f "$E2E_FUZD_PGID_FILE"
     fi
@@ -387,6 +389,13 @@ while IFS= read -r -d '' env_file; do
     cp "$env_file" "$target"
 done < <(find "$REPO_DIR" -maxdepth 2 -name '.env*.local' -not -path '*/node_modules/*' -print0)
 
+# No pnpm in this worktree installs anything by itself: before a `pnpm run`,
+# pnpm 11 checks the workspace's dependencies (verifyDepsBeforeRun) and, finding
+# this worktree's manifests newer than the install, installs, through the
+# node_modules links made below, INTO THE MAIN CHECKOUT'S node_modules, which it
+# leaves broken (measured: the web build then resolves nothing).
+export pnpm_config_verify_deps_before_run=false
+
 if [ -d "$REPO_DIR/web/static/pwa" ]; then
     cp -r "$REPO_DIR/web/static/pwa" "$WEB_DIR/static/pwa"
 else
@@ -397,12 +406,6 @@ fi
 # with the same lockfile, so a second install would spend a minute reproducing
 # a tree that already exists. pnpm's layout survives this - every link inside
 # node_modules is relative to its real path, which is still the main checkout.
-# And pnpm 11 must not install them again by itself: before a `pnpm run` it
-# checks the workspace's dependencies (verifyDepsBeforeRun) and, finding this
-# worktree's manifests newer than the install, installs, through the links,
-# INTO THE MAIN CHECKOUT'S node_modules, which it leaves broken (measured: the
-# web build then resolves nothing).
-export pnpm_config_verify_deps_before_run=false
 for pkg in . web contracts helper-services/fuzd; do
     if [ ! -d "$REPO_DIR/$pkg/node_modules" ]; then
         echo -e "${RED}✗ ${REPO_DIR}/$pkg/node_modules is missing. Run pnpm i first.${NC}"

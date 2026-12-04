@@ -53,8 +53,8 @@ allowBuilds:
   esbuild: true
   '@parcel/watcher': false
   # The sprite pipeline's (assetpack): sharp ships prebuilt binaries, ffmpeg's
-  # installer (one package per platform) only checks its binary, cpu-features is an optional native
-  # speed-up; pnpm 10 skipped all three.
+  # installer (one package per platform) only checks its binary, cpu-features
+  # is an optional native speed-up; pnpm 10 skipped all three.
   sharp: false
   '@ffmpeg-installer/darwin-arm64': false
   '@ffmpeg-installer/darwin-x64': false
