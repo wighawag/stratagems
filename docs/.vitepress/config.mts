@@ -113,7 +113,7 @@ export default defineConfig({
 		},
 
 		footer: {
-			message: 'Released under the GPL 3.0 License.',
+			message: 'Released under the AGPL-3.0 License.',
 			copyright: 'Copyright © 2022-present Ronan Sandford',
 		},
 	},
