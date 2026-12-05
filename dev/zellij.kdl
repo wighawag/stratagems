@@ -24,7 +24,7 @@ layout {
 		}
 		// The reveal scheduler (`with/fuzd`): on FUZD_PORT (dev/ports.env), which
 		// web/.env.localhost points PUBLIC_FUZD_URI at, against the local chain.
-		pane name="fuzd" command="pnpm"  {
+		pane name="fuzd" command="grun"  {
 			args "fuzd:dev"
 		}
 	}
