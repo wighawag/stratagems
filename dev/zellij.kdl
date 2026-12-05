@@ -3,34 +3,34 @@ layout {
 		pane {}
 		pane split_direction="vertical" {
 			pane name="NODE" command="bash"  {
-				args "-c" "pnpm local_node; ${SHELL-bash}"
+				args "-c" "grun local_node; ${SHELL-bash}"
 			}
 			// purgatory, on PORT_RPC in front of the node (PORT_NODE): what the
 			// app, wallets and deploys talk to, as in the template
 			pane name="PURGATORY" command="bash"  {
-				args "-c" "pnpm local_purgatory; ${SHELL-bash}"
+				args "-c" "grun local_purgatory; ${SHELL-bash}"
 			}
 			pane name="COMPILE" command="bash"  {
-				args "-c" "pnpm contracts:compile:watch; cd contracts; ${SHELL-bash}"
+				args "-c" "grun contracts:compile:watch; cd contracts; ${SHELL-bash}"
 			}
 			pane name="DEPLOY" command="bash"  {
-				args "-c" "pnpm contracts:deploy:watch; cd contracts; ${SHELL-bash}"
+				args "-c" "grun contracts:deploy:watch; cd contracts; ${SHELL-bash}"
 			}
 		}
 		pane split_direction="vertical" {
 			pane name="INDEXER" command="bash"  {
-				args "-c" "pnpm indexer:dev; cd indexer; ${SHELL-bash}"
+				args "-c" "grun indexer:dev; cd indexer; ${SHELL-bash}"
 			}
 			pane name="COMMON" command="bash"  {
-				args "-c" "pnpm common:dev; cd common; ${SHELL-bash}"
+				args "-c" "grun common:dev; cd common; ${SHELL-bash}"
 			}
 			pane name="WEB" command="bash"  {
-				args "-c" "pnpm web:dev; cd web; ${SHELL-bash}"
+				args "-c" "grun web:dev; cd web; ${SHELL-bash}"
 			}
 		}
 		// The reveal scheduler (`with/fuzd`): on FUZD_PORT (dev/ports.env), which
 		// web/.env.localhost points PUBLIC_FUZD_URI at, against the local chain.
-		pane name="fuzd" command="pnpm"  {
+		pane name="fuzd" command="grun"  {
 			args "fuzd:dev"
 		}
 	}

@@ -15,7 +15,10 @@
 		"preWebBuild": "(cd contracts && pnpm exec rocketh-export -e lan --ts ../indexer/src/contracts.ts) && pnpm --filter ./common build && pnpm --filter ./indexer build && node web/scripts/processor-bundle.js"
 	},
 	"e2e": {
-		"linkBuilt": ["common/dist", "indexer/dist"]
+		"linkBuilt": [
+			"common/dist",
+			"indexer/dist"
+		]
 	},
 	"packageManager": "pnpm@11.29.0",
 	"engines": {
@@ -25,7 +28,8 @@
 		"stratagems-contracts": "workspace:*",
 		"ask-env": "^0.0.1",
 		"expand-vars": "^0.1.0",
-		"ldenv": "^0.10.0",
+		"ghostrun": "^0.1.0",
+		"ldenv": "^0.10.1",
 		"localup": "^0.1.1",
 		"localup-ethereum": "^0.1.0",
 		"prettier": "^3.9.6",
