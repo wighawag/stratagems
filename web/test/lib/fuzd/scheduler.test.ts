@@ -4,6 +4,7 @@ import {roundAt, timelockDecrypt} from 'tlock-js';
 import {privateKeyToAccount} from 'viem/accounts';
 import {
 	createFuzdScheduler,
+	FuzdSchedulingError,
 	paymentFor,
 	revealStatusIntervalMs,
 	schedulesInClear,
@@ -91,7 +92,12 @@ function stubClient(options?: {
 		async scheduleExecution(submission) {
 			calls.scheduled.push(submission as BatchSubmission);
 			if (options?.fail === 'schedule') throw new Error('fuzd down');
-			if (options?.fail === 'refuse') return {success: false, error: 'no'};
+			if (options?.fail === 'refuse')
+				// fuzd's refusal as it answers it over HTTP (@fuzd/client 0.13's FailureResponse)
+				return {
+					success: false,
+					errors: [{message: 'not enough balance', code: 4022}],
+				};
 			return {
 				success: true,
 				info: {
@@ -484,6 +490,21 @@ describe('when there is nothing to schedule with (R2)', () => {
 				}),
 			).rejects.toThrow();
 		}
+	});
+
+	it("keeps fuzd's refusal as the error's cause", async () => {
+		const scheduler = schedulerWith(stubClient({fail: 'refuse'}));
+		const failure = await scheduler
+			.submit({
+				...request(),
+				commitTransaction: '0xc0',
+				payment: {payee: REMOTE, value: 1n},
+			})
+			.catch((error: unknown) => error);
+		expect(failure).toBeInstanceOf(FuzdSchedulingError);
+		expect((failure as Error).cause).toEqual([
+			{message: 'not enough balance', code: 4022},
+		]);
 	});
 
 	it('gives up on a fuzd that does not answer, inside its bound', async () => {
