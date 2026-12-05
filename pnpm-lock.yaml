@@ -168,8 +168,8 @@ importers:
   helper-services/fuzd:
     devDependencies:
       fuzd:
-        specifier: ^0.14.0
-        version: 0.14.0(@libsql/core@0.17.4)(hono@4.13.3)(typescript@6.0.3)
+        specifier: ^0.15.0
+        version: 0.15.0(@libsql/core@0.17.4)(hono@4.13.3)(typescript@6.0.3)
       ldenv:
         specifier: ^0.10.1
         version: 0.10.1
@@ -198,8 +198,8 @@ importers:
         specifier: ^0.5.0
         version: 0.5.0
       '@fuzd/client':
-        specifier: ^0.12.0
-        version: 0.12.0(@types/node@26.2.0)(lightningcss@1.33.0)(supports-color@7.2.0)(typescript@6.0.3)(zod@4.4.3)
+        specifier: ^0.14.0
+        version: 0.14.0(@types/node@26.2.0)(lightningcss@1.33.0)(supports-color@7.2.0)(typescript@6.0.3)(zod@4.4.3)
       '@internationalized/date':
         specifier: ^3.12.3
         version: 3.12.3
@@ -805,30 +805,18 @@ packages:
   '@floating-ui/utils@0.2.12':
     resolution: {integrity: sha512-HpCo8tmWzLVad5s2d19EhAz5zqrrQ6s69qd6moPMQvkOuSwDT1YgRfWSVuc4ennqrgv3OHppiOGMQ7oC13yIww==}
 
-  '@fuzd/chain-protocol@0.11.1':
-    resolution: {integrity: sha512-ZX+iTaCgRjM6Zz7Po1oGPeFcdOzvPTap7L2Owro2liHQCzbU7iYvdhPhMPhm78HVNhR+rcy9m9r9xgKtNsDbJA==}
-
   '@fuzd/chain-protocol@0.11.2':
     resolution: {integrity: sha512-J6q9Muh0pG7VAZPB2oVUwJgGr3vLC8T55Af7TURq3DiCFxp6dn/laMRI9H0X50hHklOF5nVXvaJc2I9Hz+Vptw==}
 
-  '@fuzd/client@0.12.0':
-    resolution: {integrity: sha512-0QhxLt0CQeBG4tZTnX2v7CUCKwe3ikCwbHqc6IGZcrZVsSKW/NFPurDpLHX4HtH+vBKRKQS9eZdScYqYgiFyWQ==}
+  '@fuzd/client@0.14.0':
+    resolution: {integrity: sha512-llkkaYN/MU3hMyKwlJb4L6YrKvYatLrLJapty8ABDW7Ro2pZnCvfc0yukuBF8f1Xb71kbgJUf4bc/q9YYIUUVg==}
     hasBin: true
-
-  '@fuzd/common@0.11.1':
-    resolution: {integrity: sha512-4+H/aBIseuB+qXmFKFYb7A3hiQllBHzUtOEvx6J8bPZhSqWAWv0FiYX7+RbZBp6lTzQnhUaEDvB8jxG3500Z8A==}
 
   '@fuzd/common@0.12.0':
     resolution: {integrity: sha512-mwux0SBbU1AhEL2dXtqpnRoSY5phi5AdnmVYSSS3+FdcDSRQ1iiO9zlWLISU2JirPF9+c8hFpBRZinsyx7byDg==}
 
-  '@fuzd/executor@0.11.1':
-    resolution: {integrity: sha512-AciPhpFWQSq4xPwOdViAsklGCuOrfsSQ8drVY4vW/iebLhskh0n188Akau+D7LU2/zyGvfDkkMkOWPSMvGqOLw==}
-
   '@fuzd/executor@0.12.0':
     resolution: {integrity: sha512-5aenjavNLzah++LET7BWpbVVr0Sm49kbQWgMhHad/J5y47EmWkt2NrCCPFlzAMnHAcp1JcRu/fr/+k+k+pm7bA==}
-
-  '@fuzd/scheduler@0.11.1':
-    resolution: {integrity: sha512-e9iyr0VhsJrCj8C+mkE3ObqosPysJk+V6CtDVXJ1cfR858JuGCJ/5QWi//AMxN0OLEH/VUmbuGC+AXBD0/ip2w==}
 
   '@fuzd/scheduler@0.12.0':
     resolution: {integrity: sha512-pBOec6sm+hUuMLmpVmEGSjaaukrUN7mgpNiT/yVid+brvU+f2HWg6+dA8JKrgTY89Kt1uNEeHLRsUp1uIeRVqQ==}
@@ -2669,8 +2657,8 @@ packages:
   function-bind@1.1.2:
     resolution: {integrity: sha512-7XHNxH7qX9xG5mIwxkhumTox/MIRNcOgDrxWsMt2pAr23WHp6MrRlN7FBSFpCpr+oVO0F744iUgR82nJMfG2SA==}
 
-  fuzd@0.14.0:
-    resolution: {integrity: sha512-bXm6yTlwjLLlD76giZN/GIw+TCE4biQB27zl92lIe3jEbtUO3JBeAYqNitRC24Ig8OxACBkQkVhbjaFG4Zhxcg==}
+  fuzd@0.15.0:
+    resolution: {integrity: sha512-nRANovJjLDvqbspAi2Nn9Dggp/Gw8Lmu58sEu2JUtKT4BM90a9gsmeraKXn0wUnfRfb2xWeC3YnOqTjDlhgcFQ==}
     hasBin: true
 
   get-intrinsic@1.3.0:
@@ -2838,10 +2826,6 @@ packages:
   ldenv@0.10.1:
     resolution: {integrity: sha512-LN5hcUh2PG4/1tb4edkifq0Rh6ghwMQtvq2MYdwYcnIaJOCEcriAKL1qNODliT7AaHFV9modKfSBEU/Vf6oxSw==}
     engines: {node: '>=18'}
-    hasBin: true
-
-  ldenv@0.3.16:
-    resolution: {integrity: sha512-ShaNPPzgUi+iGj9bsQ0TPRm6MuOcPpc1NklL0/IzJsvB0OdHwWoPhmeTVR5z0oC3zzLebrojozo/nt8d2XTZbQ==}
     hasBin: true
 
   ldenv@0.6.0:
@@ -4414,40 +4398,7 @@ snapshots:
 
   '@floating-ui/utils@0.2.12': {}
 
-  '@fuzd/chain-protocol@0.11.1(@types/node@26.2.0)(lightningcss@1.33.0)(supports-color@7.2.0)(typescript@6.0.3)(zod@4.4.3)':
-    dependencies:
-      '@fuzd/common': 0.11.1
-      '@noble/hashes': 1.8.0
-      '@scure/bip32': 1.7.0
-      '@scure/starknet': 1.1.2
-      eip-1193-signer: 0.1.1(typescript@6.0.3)(zod@4.4.3)
-      named-logs: 0.3.2
-      remote-account: 0.2.2
-      remote-procedure-call: 0.0.15(@types/node@26.2.0)(lightningcss@1.33.0)(supports-color@7.2.0)
-      starknet-core: 0.0.3
-      strk: 0.0.15
-    transitivePeerDependencies:
-      - '@edge-runtime/vm'
-      - '@types/node'
-      - '@vitest/browser'
-      - '@vitest/ui'
-      - bufferutil
-      - happy-dom
-      - jsdom
-      - less
-      - lightningcss
-      - msw
-      - sass
-      - sass-embedded
-      - stylus
-      - sugarss
-      - supports-color
-      - terser
-      - typescript
-      - utf-8-validate
-      - zod
-
-  '@fuzd/chain-protocol@0.11.2(typescript@6.0.3)(zod@4.4.3)':
+  '@fuzd/chain-protocol@0.11.2(@types/node@26.2.0)(lightningcss@1.33.0)(supports-color@7.2.0)(typescript@6.0.3)(zod@4.4.3)':
     dependencies:
       '@fuzd/common': 0.12.0
       '@noble/hashes': 1.8.0
@@ -4480,14 +4431,14 @@ snapshots:
       - utf-8-validate
       - zod
 
-  '@fuzd/client@0.12.0(@types/node@26.2.0)(lightningcss@1.33.0)(supports-color@7.2.0)(typescript@6.0.3)(zod@4.4.3)':
+  '@fuzd/client@0.14.0(@types/node@26.2.0)(lightningcss@1.33.0)(supports-color@7.2.0)(typescript@6.0.3)(zod@4.4.3)':
     dependencies:
-      '@fuzd/chain-protocol': 0.11.1(@types/node@26.2.0)(lightningcss@1.33.0)(supports-color@7.2.0)(typescript@6.0.3)(zod@4.4.3)
-      '@fuzd/common': 0.11.1
-      '@fuzd/executor': 0.11.1(@types/node@26.2.0)(lightningcss@1.33.0)(supports-color@7.2.0)(typescript@6.0.3)(zod@4.4.3)
-      '@fuzd/scheduler': 0.11.1(@types/node@26.2.0)(lightningcss@1.33.0)(supports-color@7.2.0)(typescript@6.0.3)(zod@4.4.3)
+      '@fuzd/chain-protocol': 0.11.2(@types/node@26.2.0)(lightningcss@1.33.0)(supports-color@7.2.0)(typescript@6.0.3)(zod@4.4.3)
+      '@fuzd/common': 0.12.0
+      '@fuzd/executor': 0.12.0(@types/node@26.2.0)(lightningcss@1.33.0)(supports-color@7.2.0)(typescript@6.0.3)(zod@4.4.3)
+      '@fuzd/scheduler': 0.12.0(@types/node@26.2.0)(lightningcss@1.33.0)(supports-color@7.2.0)(typescript@6.0.3)(zod@4.4.3)
       commander: 12.1.0
-      ldenv: 0.3.16
+      ldenv: 0.10.1
       named-logs: 0.3.2
       remote-account: 0.2.2
       tlock-js: 0.9.0(supports-color@7.2.0)
@@ -4513,44 +4464,13 @@ snapshots:
       - utf-8-validate
       - zod
 
-  '@fuzd/common@0.11.1':
-    dependencies:
-      named-logs: 0.3.2
-
   '@fuzd/common@0.12.0':
     dependencies:
       named-logs: 0.3.2
 
-  '@fuzd/executor@0.11.1(@types/node@26.2.0)(lightningcss@1.33.0)(supports-color@7.2.0)(typescript@6.0.3)(zod@4.4.3)':
+  '@fuzd/executor@0.12.0(@types/node@26.2.0)(lightningcss@1.33.0)(supports-color@7.2.0)(typescript@6.0.3)(zod@4.4.3)':
     dependencies:
-      '@fuzd/chain-protocol': 0.11.1(@types/node@26.2.0)(lightningcss@1.33.0)(supports-color@7.2.0)(typescript@6.0.3)(zod@4.4.3)
-      '@fuzd/common': 0.11.1
-      named-logs: 0.3.2
-      remote-account: 0.2.2
-    transitivePeerDependencies:
-      - '@edge-runtime/vm'
-      - '@types/node'
-      - '@vitest/browser'
-      - '@vitest/ui'
-      - bufferutil
-      - happy-dom
-      - jsdom
-      - less
-      - lightningcss
-      - msw
-      - sass
-      - sass-embedded
-      - stylus
-      - sugarss
-      - supports-color
-      - terser
-      - typescript
-      - utf-8-validate
-      - zod
-
-  '@fuzd/executor@0.12.0(typescript@6.0.3)(zod@4.4.3)':
-    dependencies:
-      '@fuzd/chain-protocol': 0.11.2(typescript@6.0.3)(zod@4.4.3)
+      '@fuzd/chain-protocol': 0.11.2(@types/node@26.2.0)(lightningcss@1.33.0)(supports-color@7.2.0)(typescript@6.0.3)(zod@4.4.3)
       '@fuzd/common': 0.12.0
       named-logs: 0.3.2
       remote-account: 0.2.2
@@ -4575,35 +4495,9 @@ snapshots:
       - utf-8-validate
       - zod
 
-  '@fuzd/scheduler@0.11.1(@types/node@26.2.0)(lightningcss@1.33.0)(supports-color@7.2.0)(typescript@6.0.3)(zod@4.4.3)':
+  '@fuzd/scheduler@0.12.0(@types/node@26.2.0)(lightningcss@1.33.0)(supports-color@7.2.0)(typescript@6.0.3)(zod@4.4.3)':
     dependencies:
-      '@fuzd/chain-protocol': 0.11.1(@types/node@26.2.0)(lightningcss@1.33.0)(supports-color@7.2.0)(typescript@6.0.3)(zod@4.4.3)
-      '@fuzd/common': 0.11.1
-      named-logs: 0.3.2
-    transitivePeerDependencies:
-      - '@edge-runtime/vm'
-      - '@types/node'
-      - '@vitest/browser'
-      - '@vitest/ui'
-      - bufferutil
-      - happy-dom
-      - jsdom
-      - less
-      - lightningcss
-      - msw
-      - sass
-      - sass-embedded
-      - stylus
-      - sugarss
-      - supports-color
-      - terser
-      - typescript
-      - utf-8-validate
-      - zod
-
-  '@fuzd/scheduler@0.12.0(typescript@6.0.3)(zod@4.4.3)':
-    dependencies:
-      '@fuzd/chain-protocol': 0.11.2(typescript@6.0.3)(zod@4.4.3)
+      '@fuzd/chain-protocol': 0.11.2(@types/node@26.2.0)(lightningcss@1.33.0)(supports-color@7.2.0)(typescript@6.0.3)(zod@4.4.3)
       '@fuzd/common': 0.12.0
       named-logs: 0.3.2
     transitivePeerDependencies:
@@ -4629,10 +4523,10 @@ snapshots:
 
   '@fuzd/server@0.14.0(typescript@6.0.3)':
     dependencies:
-      '@fuzd/chain-protocol': 0.11.2(typescript@6.0.3)(zod@4.4.3)
+      '@fuzd/chain-protocol': 0.11.2(@types/node@26.2.0)(lightningcss@1.33.0)(supports-color@7.2.0)(typescript@6.0.3)(zod@4.4.3)
       '@fuzd/common': 0.12.0
-      '@fuzd/executor': 0.12.0(typescript@6.0.3)(zod@4.4.3)
-      '@fuzd/scheduler': 0.12.0(typescript@6.0.3)(zod@4.4.3)
+      '@fuzd/executor': 0.12.0(@types/node@26.2.0)(lightningcss@1.33.0)(supports-color@7.2.0)(typescript@6.0.3)(zod@4.4.3)
+      '@fuzd/scheduler': 0.12.0(@types/node@26.2.0)(lightningcss@1.33.0)(supports-color@7.2.0)(typescript@6.0.3)(zod@4.4.3)
       '@fuzd/tlock-decrypter': 0.12.0(typescript@6.0.3)(zod@4.4.3)
       '@hono/swagger-ui': 0.5.3(hono@4.13.3)
       '@scure/bip32': 1.7.0
@@ -4681,7 +4575,7 @@ snapshots:
   '@fuzd/tlock-decrypter@0.12.0(typescript@6.0.3)(zod@4.4.3)':
     dependencies:
       '@fuzd/common': 0.12.0
-      '@fuzd/scheduler': 0.12.0(typescript@6.0.3)(zod@4.4.3)
+      '@fuzd/scheduler': 0.12.0(@types/node@26.2.0)(lightningcss@1.33.0)(supports-color@7.2.0)(typescript@6.0.3)(zod@4.4.3)
       named-logs: 0.3.2
       tlock-js: 0.9.0(supports-color@7.2.0)
     transitivePeerDependencies:
@@ -6460,13 +6354,13 @@ snapshots:
 
   function-bind@1.1.2: {}
 
-  fuzd@0.14.0(@libsql/core@0.17.4)(hono@4.13.3)(typescript@6.0.3):
+  fuzd@0.15.0(@libsql/core@0.17.4)(hono@4.13.3)(typescript@6.0.3):
     dependencies:
       '@fuzd/server': 0.14.0(typescript@6.0.3)
       '@hono/node-server': 1.19.17(hono@4.13.3)
       '@libsql/client': 0.18.0
       commander: 12.1.0
-      ldenv: 0.3.16
+      ldenv: 0.10.1
       named-logs-context: 0.1.1
       remote-sql-libsql: 0.0.7(@libsql/core@0.17.4)
     transitivePeerDependencies:
@@ -6717,11 +6611,6 @@ snapshots:
       '@ldenv/linux-arm64': 0.10.1
       '@ldenv/linux-x64': 0.10.1
       '@ldenv/windows-x64': 0.10.1
-
-  ldenv@0.3.16:
-    dependencies:
-      dotenv: 16.6.1
-      dotenv-expand: 10.0.0
 
   ldenv@0.6.0:
     dependencies:
