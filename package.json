@@ -15,7 +15,10 @@
 		"preWebBuild": "(cd contracts && pnpm exec rocketh-export -e lan --ts ../indexer/src/contracts.ts) && pnpm --filter ./common build && pnpm --filter ./indexer build && node web/scripts/processor-bundle.js"
 	},
 	"e2e": {
-		"linkBuilt": ["common/dist", "indexer/dist"]
+		"linkBuilt": [
+			"common/dist",
+			"indexer/dist"
+		]
 	},
 	"packageManager": "pnpm@11.29.0",
 	"engines": {
@@ -25,7 +28,7 @@
 		"stratagems-contracts": "workspace:*",
 		"ask-env": "^0.0.1",
 		"expand-vars": "^0.1.0",
-		"ghostrun": "^0.1.0",
+		"ghostrun": "^0.4.0",
 		"ldenv": "^0.10.1",
 		"localup": "^0.1.1",
 		"localup-ethereum": "^0.1.0",
@@ -52,9 +55,9 @@
 		"---------------------- UTILITIES ----------------------": "",
 		"local_node": "ldrun BLOCK_TIME=@@{BLOCK_TIME:-5} grun --filter ./contracts node:local",
 		"local_purgatory": "ldrun grun --filter ./contracts node:purgatory",
-		"contracts:compile": "pnpm --filter ./contracts compile",
-		"contracts:compile:watch": "pnpm --filter ./contracts compile:watch",
-		"web:dev": "pnpm --filter ./web dev",
+		"contracts:compile": "grun --filter ./contracts compile",
+		"contracts:compile:watch": "grun --filter ./contracts compile:watch",
+		"web:dev": "grun --filter ./web dev",
 		"indexer:dev": "pnpm --filter ./indexer dev",
 		"common:dev": "pnpm --filter ./common dev",
 		"contracts:export": "ldrun -d localhost pnpm run --filter ./contracts export @@MODE --ts ../indexer/src/contracts.ts,../web/src/lib/deployments.ts @@",
@@ -66,7 +69,7 @@
 		"contracts:docs": "ldrun -d localhost pnpm run --filter ./contracts docgen @@MODE -o ../docs/contracts",
 		"indexer:build": "ldrun pnpm run contracts:export @@MODE ~~ pnpm run --filter ./common build ~~ pnpm run --filter ./indexer build @@",
 		"indexer:index": "ldrun pnpm run indexer:build @@MODE ~~ pnpm --filter ./indexer index @@MODE @@",
-		"fuzd:dev": "pnpm --filter ./helper-services/fuzd dev",
+		"fuzd:dev": "grun --filter ./helper-services/fuzd dev",
 		"---------------------- DOCS ----------------------": "",
 		"docs:dev": "pnpm contracts:docs && vitepress dev docs",
 		"docs:build": "pnpm contracts:docs && vitepress build docs",
