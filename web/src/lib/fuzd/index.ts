@@ -15,8 +15,9 @@
  *   the HUD shows, and the switch to revealing at once when fuzd fails.
  */
 export {
-	LOCAL_CHAIN_ID,
+	revealStatusIntervalMs,
 	scheduleOf,
+	schedulesInClear,
 	slotFor,
 	type FuzdExtensions,
 	type FuzdSchedule,

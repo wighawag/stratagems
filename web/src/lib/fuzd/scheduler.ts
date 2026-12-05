@@ -20,8 +20,9 @@
  * - `submit`, once the commit is BROADCAST: the whole reveal as ONE batch,
  *   which fuzd broadcasts in order from the one remote account, at
  *   `revealDueAt`, with the reveal phase as its expiry. Timelocked to drand
- *   everywhere but the local chain, which schedules in clear so the local loop
- *   and the e2e need no internet (P6). It returns the layer's record,
+ *   everywhere but a local dev chain (`schedulesInClear`: 31337, 1337 or a
+ *   fresh dev id), which schedules in clear so the local loop and the e2e
+ *   need no internet (P6). It returns the layer's record,
  *   `{fuzd: FuzdSchedule}`, which the submission stores with the turn.
  *
  * EITHER HALF FAILING FAILS NOTHING: the adapter catches it, the turn commits,
@@ -42,7 +43,7 @@ import type {
 	SchedulerPayment,
 } from '#lib/game/core/seams.js';
 import {
-	LOCAL_CHAIN_ID,
+	schedulesInClear,
 	slotFor,
 	type FuzdExtensions,
 	type FuzdSchedule,
@@ -156,7 +157,7 @@ export function createFuzdScheduler<TIdentity extends PlayerIdentity>(
 	params: FuzdSchedulerParams,
 ): FuzdScheduler<TIdentity> {
 	const factory = params.createClient ?? defaultFactory;
-	const timelock = params.timelock ?? params.chainId !== LOCAL_CHAIN_ID;
+	const timelock = params.timelock ?? !schedulesInClear(params.chainId);
 	const chainId = String(params.chainId) as `${number}`;
 	const now = params.now ?? (() => Math.floor(Date.now() / 1000));
 	const prepareTimeout = params.timeouts?.prepare ?? 5_000;
