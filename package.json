@@ -5,16 +5,17 @@
   "type": "module",
   "license": "MIT",
   "lan": {
-    "pnpmDepsHash": "sha256-+YsBA0e26asYyZKIiRGPtI16/acvKrKdykuUo4NGOW8="
+    "pnpmDepsHash": "sha256-Wz9eY9Y9nKf0JUMlH3JAXbFgrN/WogabH77x68KvBFE="
   },
   "packageManager": "pnpm@11.29.0",
   "engines": {
     "node": ">=24"
   },
   "devDependencies": {
-    "jolly-roger-contracts": "workspace:*",
     "expand-vars": "^0.1.0",
-    "ldenv": "^0.10.0",
+    "ghostrun": "^0.1.0",
+    "jolly-roger-contracts": "workspace:*",
+    "ldenv": "^0.10.1",
     "localup": "^0.1.1",
     "localup-ethereum": "^0.1.0",
     "set-defaults": "^0.0.5",
