@@ -8,6 +8,7 @@
  * It is only a reader's key, never a secret, so losing it costs the HUD its
  * line and nothing else (the reveal is fuzd's and the chain's either way).
  */
+import {isLocalDevChainId} from '#lib/core/connection/dev-chain-id.js';
 
 /**
  * One turn's schedule, as fuzd knows it. Everything the status routes are
@@ -35,7 +36,7 @@ export type FuzdSchedule = {
 	revealDueAt: number;
 	/** How long after `revealDueAt` fuzd may still broadcast it. */
 	expiryDelta: number;
-	/** Sent in clear (the local chain) rather than timelocked to drand. */
+	/** Sent in clear (a local dev chain) rather than timelocked to drand. */
 	inClear: boolean;
 };
 
@@ -46,8 +47,23 @@ export type FuzdSchedule = {
  */
 export type FuzdExtensions = {fuzd?: FuzdSchedule};
 
-/** The local chain, which schedules in clear: see `createFuzdScheduler`. */
-export const LOCAL_CHAIN_ID = 31337;
+/**
+ * A LOCAL DEV CHAIN schedules in clear (see `createFuzdScheduler`): 31337,
+ * 1337, or rocketh's fresh dev id range (localup, `DEV_CHAIN_ID=fresh`), the
+ * rule `isLocalDevChainId` holds for the whole app. Its loop and the e2e need
+ * no internet (P6); every other chain is timelocked to drand.
+ */
+export function schedulesInClear(chainId: number): boolean {
+	return isLocalDevChainId(chainId);
+}
+
+/**
+ * How often the HUD asks fuzd about a scheduled reveal: every second on a
+ * local dev chain, whose reveal phase is seconds long, every five elsewhere.
+ */
+export function revealStatusIntervalMs(chainId: number): number {
+	return isLocalDevChainId(chainId) ? 1_000 : 5_000;
+}
 
 /**
  * One slot per cycle and game contract: a later schedule in the same slot

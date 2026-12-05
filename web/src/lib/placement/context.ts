@@ -56,6 +56,7 @@ import {
 	fuzdSettings,
 	revealModeFor,
 	revealOnScheduleFailure,
+	revealStatusIntervalMs,
 	scheduledTurn,
 	type FuzdExtensions,
 	type ScheduledReveal,
@@ -542,8 +543,8 @@ export function createGameContext(core: CoreServices): GameContext {
 		}),
 		cycleInfo: crg.game.cycleInfo,
 		endpoint: fuzdEndpoint,
-		// The local chain's reveal phase is seconds long.
-		intervalMs: deployments.chain.id === 31337 ? 1_000 : 5_000,
+		// A local dev chain's reveal phase is seconds long.
+		intervalMs: revealStatusIntervalMs(deployments.chain.id),
 	});
 
 	return {
