@@ -276,7 +276,7 @@ export function createFuzdScheduler<TIdentity extends PlayerIdentity>(
 		const result = await client.scheduleExecution(submission);
 		if (!result.success) {
 			throw new FuzdSchedulingError('fuzd refused the schedule', {
-				cause: result.error,
+				cause: result.errors,
 			});
 		}
 		const schedule: FuzdSchedule = {

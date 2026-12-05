@@ -5,7 +5,7 @@
 	"type": "module",
 	"license": "MIT",
 	"devDependencies": {
-		"fuzd": "^0.14.0",
+		"fuzd": "^0.15.0",
 		"ldenv": "^0.10.1"
 	},
 	"scripts": {
