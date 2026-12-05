@@ -6,7 +6,7 @@
 	"license": "AGPL-3.0-only",
 	"devDependencies": {
 		"fuzd": "^0.14.0",
-		"ldenv": "^0.10.0"
+		"ldenv": "^0.10.1"
 	},
 	"scripts": {
 		"dev": "ldenv fuzd --port @@FUZD_PORT --chain \"@@FUZD_CHAIN_RPC#finality=1&worstCaseBlockTime=2\" --db @@{FUZD_DB:-:memory:} --mnemonic @@FUZD_MNEMONIC --time-lock-decryption false --process-interval 1"

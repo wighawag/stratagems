@@ -4,10 +4,10 @@ layout {
 			args "-c" "${SHELL-bash}"
 		}
 		pane split_direction="vertical" {
-			pane name="live test" command="pnpm" {
+			pane name="live test" command="grun" {
 				args "test"
 			}
-			pane name="local node" command="pnpm"  {
+			pane name="local node" command="grun"  {
 				args "node:local"
 			}
 		}
