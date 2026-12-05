@@ -5,6 +5,8 @@ import {privateKeyToAccount} from 'viem/accounts';
 import {
 	createFuzdScheduler,
 	paymentFor,
+	revealStatusIntervalMs,
+	schedulesInClear,
 	slotFor,
 	type FuzdClientLike,
 	type FuzdSchedulerParams,
@@ -231,10 +233,19 @@ describe('the schedule (P4 to P6)', () => {
 		});
 	});
 
-	it('is in clear on the local chain (31337), and timelocked on any other', async () => {
+	it('is in clear on a local dev chain (31337, 1337, a fresh dev id), and timelocked on any other', async () => {
 		const local = stubClient();
 		await prepared(local);
 		expect(local.calls.scheduled[0].inClear).toBe(true);
+
+		// A fresh dev chain id (localup, `DEV_CHAIN_ID=fresh`) is as local as
+		// 31337: its loop needs no internet either (P6).
+		for (const chainId of [1337, 313370000000001, 313379999999999]) {
+			const fresh = stubClient();
+			await prepared(fresh, {chainId});
+			expect(fresh.calls.scheduled[0].inClear, String(chainId)).toBe(true);
+			expect(fresh.calls.scheduled[0].chainId).toBe(String(chainId));
+		}
 
 		const remote = stubClient();
 		await prepared(remote, {chainId: 8453});
@@ -400,6 +411,26 @@ describe('the schedule (P4 to P6)', () => {
 		} finally {
 			globalThis.fetch = realFetch;
 		}
+	});
+});
+
+describe('the local dev chain rule', () => {
+	it('schedules in clear on 31337, 1337 and the fresh dev id range only', () => {
+		for (const id of [
+			31337, 1337, 313370000000000, 313375555555555, 313379999999999,
+		]) {
+			expect(schedulesInClear(id), String(id)).toBe(true);
+		}
+		for (const id of [1, 8453, 11155111, 313369999999999, 313380000000000]) {
+			expect(schedulesInClear(id), String(id)).toBe(false);
+		}
+	});
+
+	it("polls a reveal's status every second on a local dev chain, every five seconds elsewhere", () => {
+		expect(revealStatusIntervalMs(31337)).toBe(1_000);
+		expect(revealStatusIntervalMs(1337)).toBe(1_000);
+		expect(revealStatusIntervalMs(313370000000001)).toBe(1_000);
+		expect(revealStatusIntervalMs(8453)).toBe(5_000);
 	});
 });
 
