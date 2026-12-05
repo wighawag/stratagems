@@ -54,7 +54,7 @@
     "web:check": "grun --filter ./web check",
     "web:check:watch": "grun --filter ./web check:watch",
     "---------------------- SERVICES ----------------------": "",
-    "fuzd:dev": "pnpm --filter ./helper-services/fuzd dev",
+    "fuzd:dev": "grun --filter ./helper-services/fuzd dev",
     "---------------------- TEST ----------------------": "",
     "test": "pnpm contracts:test",
     "verify": "pnpm web:check && pnpm --filter ./web test:unit && pnpm --filter ./contracts typescript && pnpm contracts:test",
