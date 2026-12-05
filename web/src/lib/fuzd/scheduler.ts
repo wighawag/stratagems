@@ -78,7 +78,10 @@ export type FuzdSchedulerParams = {
 	signerKey: () => `0x${string}` | undefined;
 	/** What an account holds on the chain, in wei. */
 	balanceOf: (address: `0x${string}`) => Promise<bigint>;
-	/** Timelock to drand. Defaults to every chain but the local one (P6). */
+	/**
+	 * Timelock to drand. Defaults to every chain but a local dev chain
+	 * (`schedulesInClear`, P6).
+	 */
 	timelock?: boolean;
 	/** The drand network to timelock to. fuzd's client defaults to mainnet. */
 	drand?: HttpChainClient;
