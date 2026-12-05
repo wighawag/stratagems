@@ -6,7 +6,7 @@
 	"type": "module",
 	"license": "AGPL-3.0-only",
 	"lan": {
-		"pnpmDepsHash": "sha256-Yl/iaMVxef31V4MiUAnbCJsa2OmXVvp6/CpxVg9POis=",
+		"pnpmDepsHash": "sha256-RsKtYsSwbwmS6935NqVhiK3p+hnIzPjhSaWn/0fDU5g=",
 		"solc": {
 			"version": "0.8.24+commit.e11b9ed9",
 			"hash": "sha256-EbBUtVJz7FX2qz9EXrDrLIOiP+1D0QB500rD6r5u2LE="
