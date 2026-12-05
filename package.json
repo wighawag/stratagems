@@ -15,10 +15,7 @@
 		"preWebBuild": "(cd contracts && pnpm exec rocketh-export -e lan --ts ../indexer/src/contracts.ts) && pnpm --filter ./common build && pnpm --filter ./indexer build && node web/scripts/processor-bundle.js"
 	},
 	"e2e": {
-		"linkBuilt": [
-			"common/dist",
-			"indexer/dist"
-		]
+		"linkBuilt": ["common/dist", "indexer/dist"]
 	},
 	"packageManager": "pnpm@11.29.0",
 	"engines": {
