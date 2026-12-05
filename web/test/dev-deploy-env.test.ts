@@ -10,7 +10,7 @@ import {describe, expect, it} from 'vitest';
  * PROCESS environment, which outranks the files `deploy:dev`'s own ldenv reads.
  * So as-soon must resolve `ETH_NODE_URI_localhost="http://127.0.0.1:${PORT_RPC}"`
  * (contracts/.env) as ldenv does, through `LDENV_EXTRA_FILES` (dev/ports.env,
- * then .localup/env). as-soon 0.1 and older bundled ldenv 0.3, which ignores
+ * then .localup/env). Every as-soon before 0.2.0 bundled ldenv 0.3, which ignores
  * LDENV_EXTRA_FILES: the value became `http://127.0.0.1:` and every dev deploy
  * posted to port 80.
  */
@@ -49,7 +49,7 @@ function seen(bin: string, args: string[]): Promise<string> {
 		};
 		child.stdout.on('data', (data) => {
 			out += data;
-			const match = new RegExp(`^${MARK}(.*)$`, 'm').exec(out);
+			const match = new RegExp(`^${MARK}(.*)\\r?\\n`, 'm').exec(out);
 			if (match) done(match[1]);
 		});
 		child.stderr.on('data', (data) => (err += data));
@@ -69,7 +69,8 @@ function seen(bin: string, args: string[]): Promise<string> {
 describe("the contracts' deploy watcher", () => {
 	it("gives its command the node's URL as the package's ldenv resolves it", async () => {
 		const ldenv = await seen('ldenv', []);
-		expect(ldenv).toMatch(/^http:\/\/127\.0\.0\.1:\d+$/);
+		// not empty and not cut at the port (a .env.local may point it elsewhere)
+		expect(ldenv).toMatch(/[^:]$/);
 		// -w deploy: as deploy:watch, a small folder to watch
 		expect(await seen('as-soon', ['-w', 'deploy'])).toBe(ldenv);
 	}, 60000);
