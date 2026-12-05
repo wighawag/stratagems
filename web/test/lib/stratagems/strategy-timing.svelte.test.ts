@@ -4,6 +4,19 @@
  * `StratagemsSimulation` in a Worker, as the offline world's seats run it
  * (`#lib/game/simulation/index.js`'s default node in a browser). The board is played by
  * the contract's own code (`./board.ts`).
+ *
+ * THE BOUND IS RELATIVE TO THE MACHINE (2026-12-04, the human's choice): the
+ * decision's median at most `DECISION_PER_REFERENCE` times a reference call timed
+ * in the same Worker in the same run (one simulated move on its neighbourhood,
+ * which is what a candidate costs a few of). The absolute 500 ms it asserted
+ * before swung with the machine: on GitHub's runners the same tree measured a
+ * median of 354 ms on one run and 453 to 533 ms on others, and 663 to 688 ms on a
+ * loaded developer machine, where the ratio stayed at 42 to 46. What the gate is
+ * for still fails it: doubling the candidates (a cap of 24 measured 82.3), or
+ * scoring a candidate on the whole board rather than its neighbourhood (about 16
+ * times a candidate's cost in node, `strategy.ts`, so a ratio in the hundreds).
+ * What it no longer catches is the sandbox getting slower as a whole, since the
+ * reference slows with it; the absolute figures are logged for that.
  */
 import {describe, expect, it} from 'vitest';
 import {zeroAddress} from 'viem';
@@ -15,6 +28,7 @@ import type {StoredCell} from '#lib/stratagems/preview.js';
 import {
 	createStratagemsStrategy,
 	GREEDY_CANDIDATES,
+	within,
 	type DecisionMeasure,
 	type StratagemsSimulator,
 } from '#lib/stratagems/strategy.js';
@@ -28,6 +42,9 @@ import {
 	type Played,
 } from './board';
 import {SIMULATION_CONFIG} from './simulation';
+
+/** Measured 42.5 to 46.2 (see above); the margin is for a noisier machine. */
+const DECISION_PER_REFERENCE = 70;
 
 const NO_START = {owner: zeroAddress, cycle: 0, life: 0} as const;
 const EMPTY = {
@@ -43,7 +60,7 @@ const EMPTY = {
 };
 
 describe('a greedy decision in the browser (A2-8)', () => {
-	it('takes at most 500 ms, median, on a board of 30 moves', async () => {
+	it(`takes at most ${DECISION_PER_REFERENCE} reference calls, median, on a board of 30 moves`, async () => {
 		let s = 7;
 		const next = () => (
 			(s = (s * 1103515245 + 12345) % 2147483648),
@@ -103,6 +120,7 @@ describe('a greedy decision in the browser (A2-8)', () => {
 			poke: (b, cycle, positions) =>
 				call('poke', [[...b], cycle, [...positions]]),
 		};
+		const reference: number[] = [];
 		const measures: DecisionMeasure[] = [];
 		const strategy = createStratagemsStrategy({
 			readBoard: async (positions) =>
@@ -123,6 +141,20 @@ describe('a greedy decision in the browser (A2-8)', () => {
 		try {
 			// the first call starts the Worker and deploys: not a decision's cost
 			await simulator.poke([], 1, []);
+			// THE REFERENCE: one move on an empty cell beside a coloured one, on its neighbourhood
+			const centre = [...board.keys()]
+				.flatMap((key) => within(BigInt(key), 1))
+				.find((position) => !board.has(position.toString()))!;
+			const context = within(centre, 1)
+				.map((position) => board.get(position.toString()))
+				.filter((cell): cell is StoredCell => cell !== undefined);
+			for (let i = 0; i < 21; i++) {
+				const start = performance.now();
+				await simulator.resolveMoves(context, ALICE, 20, [
+					{position: centre, color: Color.Blue},
+				]);
+				reference.push(performance.now() - start);
+			}
 			for (let i = 0; i < 5; i++) {
 				await strategy({
 					identity: BigInt(ALICE),
@@ -141,12 +173,14 @@ describe('a greedy decision in the browser (A2-8)', () => {
 			sandbox.dispose();
 		}
 		const ms = measures.map((m) => m.ms).sort((a, b) => a - b);
+		const referenceMs = reference.sort((a, b) => a - b)[10];
+		const ratio = ms[2] / referenceMs;
 		console.log(
-			`greedy in the browser on 30 moves, ${GREEDY_CANDIDATES} candidates: ${ms.join(', ')} ms`,
+			`greedy in the browser on 30 moves, ${GREEDY_CANDIDATES} candidates: ${ms.join(', ')} ms; reference ${referenceMs.toFixed(1)} ms; median ${ratio.toFixed(1)} references`,
 		);
 		expect(measures.every((m) => m.candidates === GREEDY_CANDIDATES)).toBe(
 			true,
 		);
-		expect(ms[2]).toBeLessThanOrEqual(500);
+		expect(ratio).toBeLessThanOrEqual(DECISION_PER_REFERENCE);
 	}, 120_000);
 });
