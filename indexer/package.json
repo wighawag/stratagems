@@ -18,7 +18,7 @@
     "esbuild": "0.28.2",
     "etherfold": "0.12.0",
     "fake-indexeddb": "^6.2.5",
-    "ghostrun": "^0.1.0",
+    "ghostrun": "^0.4.0",
     "ldenv": "^0.10.1",
     "prettier": "^3.9.6",
     "tsup": "^8.1.0",
