@@ -286,6 +286,9 @@ importers:
       fake-indexeddb:
         specifier: ^6.2.5
         version: 6.2.5
+      ghostrun:
+        specifier: ^0.1.0
+        version: 0.1.0
       ldenv:
         specifier: ^0.10.1
         version: 0.10.1
