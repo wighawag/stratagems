@@ -97,7 +97,7 @@ function stubClient(options?: {
 				return {
 					success: false,
 					errors: [{message: 'not enough balance', code: 4022}],
-				} as never;
+				};
 			return {
 				success: true,
 				info: {

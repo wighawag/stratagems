@@ -82,7 +82,8 @@ function stub(fail?: 'prepare' | 'submit'): FuzdClientLike {
 			return {amountReserved: 0n, totalMaxCost: 30n, balanceRequired: 30n};
 		},
 		async scheduleExecution(submission) {
-			if (fail === 'submit') return {success: false, error: 'refused'};
+			if (fail === 'submit')
+				return {success: false, errors: [{message: 'refused'}]};
 			return {
 				success: true,
 				info: {
