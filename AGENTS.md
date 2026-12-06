@@ -31,7 +31,7 @@ The second of these (no `.svelte.ts` file, no rune outside a `.svelte` component
 ## Ethereum
 
 - **Onchain logic is logic.** Blockchain calls, transaction building and balance checks are among what "Svelte conventions" above keeps out of `.svelte` files: they live in plain `.ts` modules and reach components as stores (see the existing stores under `web/src/lib/**` and `web/src/routes/**/lib/stores/`).
-- **`web/src/lib/deployments.ts` is generated and gitignored.** The root `prepare` script (`scripts/ensure-deployments.mjs`) writes it on install, and never overwrites one that exists. A `check` or test failure that names it, or contract types that look stale, means delete it and run `node scripts/ensure-deployments.mjs` before suspecting shared code.
+- **`web/src/lib/deployments.ts` is generated and gitignored.** The root `prepare` script writes it on `pnpm i` when it is missing, and never overwrites one that exists (`scripts/ensure-deployments.mjs` says from what). A `check` or test failure that names it means it is missing: run `pnpm i` again before suspecting shared code.
 
 ## Contracts
 
@@ -42,10 +42,10 @@ The second of these (no `.svelte.ts` file, no rune outside a `.svelte` component
 
 **`CONTEXT.md` at the root is the glossary, and it is opinionated on purpose.** It says what a cycle is, what a submission is, and which words the framework deliberately does NOT take so that your game can have them: `round` and `turn` are yours, and the framework never uses either. Read it before naming anything new, and extend it when your game settles a word of its own.
 
-- **The interval is a `cycle`, its index a `cycleNumber`, and one player's pass through a cycle a `submission`.** `epoch` names the interval nowhere in `web/src` or `contracts/src`: one found there is drift, and worth fixing. A game must not use `cycle` for something that is not the framework's interval.
+- **The interval is a `cycle`, its index a `cycleNumber`, and one player's pass through a cycle a `submission`.** `epoch` names the interval nowhere in `web/src` or `contracts/src`: one found there is drift, and worth fixing (a comment that records a past name is history, not drift). A game must not use `cycle` for something that is not the framework's interval.
 - **A commitment is the head of a hash chain**, each link holding one **chunk** and the hash of the next, because a turn may be bigger than a transaction. The framework owns that on both sides: the commit-reveal base (`contracts/src/commit-reveal/`) is the chain, the bond and both settlements, and it is what a game keeps from the template's contracts (the rest of a game's contracts are its own); on the client, `reveal` on the adapter is one call that may be several transactions. What a game must not do is chain the commitment in its contracts and leave its client sending the whole turn, which fails only in the reveal phase and costs the stake.
 - **Two files keep an old word on purpose; leave both.** `web/src/lib/core/transaction/in-flight.ts` says `ms since epoch`: that is the UNIX epoch, a wall-clock origin, not the interval. `web/test/svelte-conventions-boundary.test.ts` cites `game/core/round.ts` and `RoundState`: a record of what another project called its file at the time.
-- **An ADR number is only meaningful with a repo attached.** A bare citation in the code (`ADR-0002`, `ADR-0004`) means jolly-roger's; template-commit-reveal's own sequence starts again at 0001 and is cited as "ADR-0001 (template-commit-reveal `work`)", which is where the reasoning behind these words is. `web/README.md` says where both are read.
+- **An ADR number is only meaningful with a repo attached.** A bare citation in the code (`ADR-0002`, `ADR-0004`) means jolly-roger's; template-commit-reveal's own sequence starts again at 0001 and is always cited with its name, as "ADR-0001 (template-commit-reveal `work`)", which is where the reasoning behind these words is. `web/README.md` says where both are read.
 
 ## Commit-reveal rules
 
