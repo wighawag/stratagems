@@ -67,4 +67,4 @@ This template exists to build simultaneous-turn games. Three rules follow from t
 
 ## After taking an update from the template
 
-**Run `node scripts/check-dangling-imports.mjs`.** It takes about a second and needs no install. A hunk that merges cleanly can still import a file your game deleted: every game deletes the template's reference game (`#lib/placement`) and writes its own, so a template file that arrives or changes may import a directory that is no longer there, and no conflict reports it. `scripts/apply-omissions.sh` runs the check for you when it resolves a modify/delete conflict.
+**Run `node scripts/check-dangling-imports.mjs`.** It takes about a second and needs no build. A hunk that merges cleanly can still import a file your game deleted: every game deletes the template's reference game (`#lib/placement`) and writes its own, so a template file that arrives or changes may import a directory that is no longer there, and no conflict reports it. `scripts/apply-omissions.sh` runs the check for you when it resolves a modify/delete conflict.
