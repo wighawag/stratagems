@@ -5,7 +5,7 @@
   "type": "module",
   "license": "MIT",
   "lan": {
-    "pnpmDepsHash": "sha256-OHFaOjHc7HmgkuwWoOzZPMeZE0wSX/G4y9OlkYqXt1A="
+    "pnpmDepsHash": "sha256-RGEos0q1hVZWpWXH7INNjyuLp0yyS4WXKYLjiarjpTU="
   },
   "packageManager": "pnpm@11.29.0",
   "engines": {
