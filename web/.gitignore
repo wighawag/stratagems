@@ -47,7 +47,7 @@ blob-report/
 # been on that branch leaves these behind, and without this they show up as
 # untracked files and fail `format:check` on a generated manifest - a false red
 # in a gate, which is the thing that teaches people to stop reading gates. It
-# also keeps `.gitignore` off the branch's shared-file edit list (rule N1).
+# also keeps `.gitignore` out of that branch's section of `.offshoot-divergences`.
 static/assets
 src/lib/manifest.json
 .assetpack

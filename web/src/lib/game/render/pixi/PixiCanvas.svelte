@@ -177,8 +177,9 @@
 ></canvas>
 
 <!--
-	Rendered by the HOST rather than by the page, which is what keeps this branch's
-	shared-file edit list to the renderer selector alone. See LoadingGate.svelte.
+	Rendered by the HOST rather than by the page, which is what keeps the page
+	byte-identical to `main`'s: of the app's source, this branch changes the
+	renderer selector alone (`.offshoot-divergences`). See LoadingGate.svelte.
 -->
 <LoadingGate />
 
