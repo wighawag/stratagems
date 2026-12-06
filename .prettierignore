@@ -12,6 +12,9 @@ node_modules/
 pnpm-lock.yaml
 package.json
 
+# The template tree's, the same at every node (offshoot.config.json from template-svelte)
+offshoot.config.json
+
 # ignore folders
 /common
 /contracts
