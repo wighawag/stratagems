@@ -463,7 +463,8 @@ export function createCommitRevealContractAdapter<
 					// reveal, which is a MISSED reveal and forfeits the stake. Three
 					// things stand behind it: the figure is measured against the
 					// game's own contracts rather than inherited from a template that
-					// runs different ones (ADR-0003); a gas-budget test fails if the
+					// runs different ones (ADR-0003, template-commit-reveal `work`); a
+					// gas-budget test fails if the
 					// worst case a chunk can reach ever grows within 10% of it; and
 					// gas USAGE is a property of the code and the pinned EVM revision
 					// rather than of the chain, so what varies per deployment is the

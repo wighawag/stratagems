@@ -3,8 +3,9 @@
 	 * THE CHROME OF AN OFFLINE WORLD: the bar at the top of a page the world owns.
 	 *
 	 * It replaces the app's navbar on `/offline` rather than parameterising it,
-	 * and that is a decision with a reason (ADR-0004 on the `work` branch,
-	 * jolly-roger's ADR-0009 for the mechanism). The app's navbar answers an
+	 * and that is a decision with a reason (template-commit-reveal's ADR-0004
+	 * on the `work` branch, jolly-roger's ADR-0009 for the mechanism). The
+	 * app's navbar answers an
 	 * online player's questions, and on a page an offline world OWNS two of its
 	 * answers have no truthful form: the ACCOUNT is one this world generated, so
 	 * showing it where the app shows the player's own says "your account changed"
