@@ -34,7 +34,7 @@ Each file is in `.offshoot-divergences`, under `[with/pixi-js]`, with its reason
 - **`web/src/lib/placement/render/index.ts` selects the pixi host** instead of the canvas-2d one. It is "the one file to edit to change the renderer", as its header says on `main` too.
 - **`web/vite.plugins.ts` adds `assetpackPlugin()`** beside the inherited `tailwindcss()`. The entry is one unconditional line, because `assetpackPlugin()` returns `false` when there is no art and under vitest, and vite filters falsy plugins: the decision stays with the paths it depends on, in `web/vite.assetpack.ts`. `web/vite.config.ts` is untouched, which is what this small file exists for.
 
-The rest is what any branch that adds a dependency touches: `web/package.json` (`pixi.js`, `@assetpack/core`), the lockfile, and `pnpm-workspace.yaml` (the pipeline's install scripts skipped).
+The rest is what any branch that adds a dependency touches: `web/package.json` (`pixi.js`, `@assetpack/core`), the lockfile, `pnpm-workspace.yaml` (the pipeline's install scripts skipped), and the root `package.json` (the LAN package's hash for this lockfile).
 
 ## What stays identical to `main`, on purpose
 
