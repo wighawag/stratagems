@@ -52,6 +52,9 @@ importers:
       localup-ethereum:
         specifier: ^0.1.0
         version: 0.1.0
+      offshoot:
+        specifier: ^0.4.1
+        version: 0.4.1
       prettier:
         specifier: ^3.9.6
         version: 3.9.10
@@ -4320,6 +4323,10 @@ packages:
   estree-walker@3.0.3:
     resolution: {integrity: sha512-7RUKfXgSMMkzt6ZuXmqapOurLGPPfgj6l9uRZ7lRGolvk0y2yocc35LdcxKC5PQZdn2DMqioAQ2NoWcrTKmm6g==}
 
+  eta@4.6.1:
+    resolution: {integrity: sha512-odwOCWIEfyStcDCfVBp54924ZnaqXxUUHR9HV8Mt+Kir9pA+EfJ6V8alZRZlLjthQ5jz+Ibm8kscnMYp9qXpMA==}
+    engines: {node: '>=20'}
+
   ethereum-contracts-test-suite@0.2.5:
     resolution: {integrity: sha512-Ms4N4OLbhNprcIc4PZvA/7ap4WGrvM4ZdQwE6QF79dqsH3F8Y5vgk8hKkesOn5yRSTJU5jJLYbIQYj/n44JxRw==}
 
@@ -4553,6 +4560,10 @@ packages:
 
   gifwrap@0.10.1:
     resolution: {integrity: sha512-2760b1vpJHNmLzZ/ubTtNnEx5WApN/PYWJvXvgS+tL1egTTthayFYIQQNi136FLEDcN/IyEY2EcGpIITD6eYUw==}
+
+  giget@3.3.1:
+    resolution: {integrity: sha512-r+mvuDjrjMpsdw46Kmeydb8bdHm7wOKw8wNBtTndkjbPjgAp5oUJUxRE76wZFknxIPokfWvep2qSXK37aXE6zg==}
+    hasBin: true
 
   glob-parent@5.1.2:
     resolution: {integrity: sha512-AOIgSQCepiJYwP3ARnGx+5VnTu2HBYdzbGP45eLw1vr3zB3vZLeyed1sC9hnbcOc9/SrMyM5RPQrkGz4aS9Zow==}
@@ -5477,6 +5488,11 @@ packages:
   obug@2.2.1:
     resolution: {integrity: sha512-XrsrhT5sybtKI6wakr2SPOlGZWWYbUXZ7a0jT8/QOeAPau+1X/bSegNe5YR75oJmEZQbKningirmGOEJCIk61Q==}
     engines: {node: '>=12.20.0'}
+
+  offshoot@0.4.1:
+    resolution: {integrity: sha512-rMBCDK82K0dCBYzv09I1kPfHsaG0e6WW5/d4PGeIT39WZy6BIex+rLbgYvOctGQMUD2+hG4FtfgbJRFIif1q5g==}
+    engines: {node: '>=20'}
+    hasBin: true
 
   omggif@1.0.10:
     resolution: {integrity: sha512-LMJTtvgc/nugXj0Vcrrs68Mn2D1r0zf630VNtqtpI1FEO7e+O9FP4gqs9AcnBaSEeoHIPm28u6qgPR0oyEpGSw==}
@@ -11497,6 +11513,8 @@ snapshots:
     dependencies:
       '@types/estree': 1.0.5
 
+  eta@4.6.1: {}
+
   ethereum-contracts-test-suite@0.2.5:
     dependencies:
       chai: 4.4.1
@@ -11867,6 +11885,8 @@ snapshots:
     dependencies:
       image-q: 4.0.0
       omggif: 1.0.10
+
+  giget@3.3.1: {}
 
   glob-parent@5.1.2:
     dependencies:
@@ -12783,6 +12803,15 @@ snapshots:
       radiate: 0.3.2
 
   obug@2.2.1: {}
+
+  offshoot@0.4.1:
+    dependencies:
+      change-case: 5.4.4
+      eta: 4.6.1
+      giget: 3.3.1
+      jiti: 2.7.0
+      picomatch: 4.0.7
+      prompts: 2.4.2
 
   omggif@1.0.10: {}
 
