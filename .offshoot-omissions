@@ -81,8 +81,9 @@ web/src/routes/demo
 # would mean two offline routes, one of them exercising an app this repo no
 # longer has. Note that the two are not interchangeable as examples of the chrome
 # decision: the demo keeps the app's chrome and `routes/offline` declares its own,
-# because a world that owns the page makes the app's claims false (ADR-0004 on
-# the `work` branch, and jolly-roger's ADR-0009).
+# because a world that owns the page makes the app's claims false
+# (template-commit-reveal's ADR-0004 on the `work` branch, and jolly-roger's
+# ADR-0009).
 web/src/routes/offline-demo
 
 # ---------------------------------------------------------------------------

@@ -100,8 +100,8 @@ describe('Playing offline', () => {
 		//
 		// ASSERTED AS ABSENCE, because that is the rule rather than a shortcut: a
 		// control whose only truthful value here is "not applicable" is ABSENT, not
-		// disabled and not showing a placeholder (ADR-0004 on the `work` branch, and
-		// jolly-roger's ADR-0009 for the mechanism).
+		// disabled and not showing a placeholder (template-commit-reveal's ADR-0004
+		// on the `work` branch, and jolly-roger's ADR-0009 for the mechanism).
 		//
 		// EACH ONE NAMES A DIFFERENT SOURCE, deliberately, because they can fail
 		// separately. `wallet-status` is the navbar's account block, `[data-connected]`
