@@ -55,7 +55,8 @@ export function createAttendanceReader(deps: {
  * Send `advanceCycle`, and resolve once it has been mined.
  *
  * NO DECLARED GAS LIMIT, and that is a deliberate exception to what commit and
- * reveal do rather than an omission. ADR-0003 has the deployment declare those
+ * reveal do rather than an omission. ADR-0003 (template-commit-reveal `work`)
+ * has the deployment declare those
  * two because they are measured against the game's own contracts and because
  * an `eth_estimateGas` round trip inside a reveal window is time a multi-chunk
  * turn cannot spare. Neither argument reaches here: an advance is one small
