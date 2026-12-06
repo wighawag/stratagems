@@ -1,6 +1,7 @@
 {
   "name": "stratagems-indexer",
   "version": "0.1.0",
+  "private": true,
   "description": "stratagems processor (an etherfold EntityProcessor), its indexing source, and the GraphQL questions the web app asks of the state",
   "type": "module",
   "license": "AGPL-3.0-only",

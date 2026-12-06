@@ -1,6 +1,7 @@
 {
   "name": "stratagems-common",
   "version": "0.0.0",
+  "private": true,
   "description": "Common lib",
   "type": "module",
   "license": "AGPL-3.0-only",
