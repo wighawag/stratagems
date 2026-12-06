@@ -6,8 +6,8 @@
 # beside `main` (a branch has in-repo stems or one cross-repo stem, never both;
 # plan F1b, decision F1-2, on jolly-roger `work`). It modifies none of the
 # stem's files, which is what the empty section below says, and it is checked
-# like every list, by `scripts/check-divergences.mjs` (run by
-# `web/test/offshoot-divergences.test.ts`).
+# like every list, by `offshoot tree check divergences` (run by
+# `web/test/offshoot-tree.test.ts`).
 #
 # WHY THIS FILE IS THIS REPO'S AND NOT JOLLY-ROGER'S, the one file of this node
 # that is not the stem's. A child repo's list is its own. jolly-roger's ends in
