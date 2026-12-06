@@ -10,8 +10,9 @@
 #
 # Listing the path here does not change what git does - the conflict still
 # happens - but it makes the answer a lookup instead of an excavation, and
-# `scripts/apply-omissions.sh` turns the resolution into one command.
-# `web/test/offshoot-omissions.test.ts` fails if any listed path comes back, so
+# `pnpm exec offshoot tree apply-omissions` turns the resolution into one
+# command.
+# `offshoot tree check omissions` fails if any listed path comes back, so
 # a cascade that silently reintroduces one cannot be committed quietly.
 #
 # FORMAT. One path per line, relative to the repo root. `#` starts a comment.
@@ -22,12 +23,14 @@
 # but name one only when the whole directory is what you replaced, because the
 # entry also asserts that nothing under it exists.
 #
-# AND IT IS CHECKED NOW, which is the only reason to trust it. Three guards, all
-# pointing different ways:
+# AND IT IS CHECKED NOW, which is the only reason to trust it, by offshoot's
+# `offshoot tree` (configured in `offshoot.config.json`, run by
+# `web/test/offshoot-tree.test.ts`):
 #
-#   web/test/offshoot-omissions.test.ts   every LISTED path is still absent
-#   scripts/check-omissions.mjs           every ABSENT path is listed (needs the stem)
-#   scripts/apply-omissions.sh            re-drop them all, and run both checks
+#   offshoot tree check omissions     every LISTED path is absent, and every
+#                                     path dropped from the stem is listed
+#   offshoot tree apply-omissions     re-drop them all, then run the checks
+#                                     against the stem being merged
 #
 # ENTRIES ARE STEM-RELATIVE, which is the one thing to understand before editing.
 # What belongs here is what THIS repo, stratagems, drops from ITS stem,
@@ -35,7 +38,7 @@
 # from jolly-roger: the greeting demo, its contract and its suites) is deliberately
 # NOT copied down: those paths are absent from our stem too, so an entry for them
 # would be an assertion that passes forever while meaning nothing.
-# `check-omissions.mjs` only ever reports a path that is present in the stem and
+# `offshoot tree check omissions` only ever reports a path that is present in the stem and
 # absent here.
 #
 # STRATAGEMS JOINED THE TEMPLATE ON 2026-10-24 by one merge with
