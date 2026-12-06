@@ -114,7 +114,8 @@ export type CommitRevealLinkedData = DeclaredValues & {
  *
  * The figure is measured against THESE contracts, because the deployment
  * declares it rather than an inherited file carrying one game's number into
- * another game's build (ADR-0003). The gas-budget test fails if the worst case
+ * another game's build (ADR-0003, template-commit-reveal `work`). The
+ * gas-budget test fails if the worst case
  * a chunk can reach ever comes within 10% of it, so the headroom is a tested
  * property rather than an accident of when it was last looked at. And gas USAGE
  * is a property of the contract code and the pinned EVM revision rather than of
