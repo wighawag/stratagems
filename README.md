@@ -44,6 +44,7 @@ stratagems is a game built on [template-commit-reveal](https://github.com/wighaw
 - `git diff stem/with/fuzd-pixi-indexer main`: the files added are stratagems' own (its contracts, `common/`, the indexer, `web/src/lib/stratagems/`, its e2e suites); every other file is the stem's byte for byte, but for the two lists below.
 - `.offshoot-omissions`: the stem's files stratagems does not carry, each with its reason (the template's reference game, and what the game replaces), checked by `web/test/offshoot-omissions.test.ts` and `scripts/check-omissions.mjs`.
 - `.offshoot-divergences`: the stem's files stratagems carries modified, each with its reason, checked by `web/test/offshoot-divergences.test.ts`; `scripts/check-stem-drift.mjs` refuses a file left at an older version of the stem's by a merge resolved "ours".
+- [`TEMPLATE-TREE-NODE.md`](TEMPLATE-TREE-NODE.md): how a repository of the tree takes an update from its stem, and the words these files use (stem, omission, divergence); [`TEMPLATE-TREE.md`](TEMPLATE-TREE.md): the templates, and what a project inherits from them.
 - `git log --first-parent 32635ebf..main`: the history since stratagems' own history joined the template's (the merge 32635ebf, 2026-10-24), each cascade from the stem a merge. The history is kept as it was written, with no rewrite and no squash: every cascade needs its merge base, and the app as it was before the port is the tag `alpha1-final`.
 
 ## ♟️ What is stratagems exactly ?
@@ -147,6 +148,10 @@ Our founder, [Ronan Sandford](https://ronan.eth.limo) is also an active develope
 > ```bash
 > pnpm web:dev
 > ```
+
+[`dev/README.md`](dev/README.md) says more about the dev stack stratagems inherits from its template: the ports and how to move them, several checkouts side by side with `pnpm localup start`, and what to do when a browser wallet signs with a stale nonce after the local chain restarted.
+
+`pnpm verify` is what a green tree means. In a fresh clone, run `node scripts/fetch-stems.mjs` once before it: one of its tests compares this repository with its template, and fails until that has been fetched.
 
 ### Where the environment comes from
 
