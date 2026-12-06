@@ -51,7 +51,7 @@ import OfflineWorldBar from '#lib/ui/offline-world/OfflineWorldBar.svelte';
  * and it arrives in the same commit as the surface it is about. A game repo that
  * keeps `routes/offline` keeps a world that owns the page and therefore keeps a
  * true answer; one that deletes the route deletes this file's only consumer, and
- * `scripts/check-dangling-imports.mjs` says so on the merge that does it. There
+ * `offshoot tree check imports` says so on the merge that does it. There
  * is no third place for a stale answer to sit, which is exactly what the finding
  * says to arrange.
  */
