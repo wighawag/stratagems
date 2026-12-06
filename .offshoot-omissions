@@ -87,6 +87,19 @@ web/src/routes/demo
 web/src/routes/offline-demo
 
 # ---------------------------------------------------------------------------
+# JOLLY-ROGER'S BRANCH PAGES. A `README.<variant>.md` describes one branch of
+# the repository it is written in, and is true only there: these two name the
+# offline demo's route and suite, which this repo omits too. They stay in
+# jolly-roger, where a reader of this repo finds them:
+#   https://github.com/wighawag/jolly-roger/blob/with/embedded-chain/README.embedded-chain.md
+#   https://github.com/wighawag/jolly-roger/blob/integration/README.integration.md
+# (this repo's `main` grows from jolly-roger's `integration`; `TEMPLATE-TREE.md`
+# says which branch of which template each variant is). This repo's own branch
+# pages (`README.pixi-js.md`, ...) are at the root of their branches.
+README.embedded-chain.md
+README.integration.md
+
+# ---------------------------------------------------------------------------
 # THE APP DEMO'S CONTRACT, and everything that deploys, scripts or tests it.
 #
 # `GreetingsRegistry` is jolly-roger's demo contract: one string per account,
