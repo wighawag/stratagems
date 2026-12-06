@@ -39,7 +39,7 @@ We expand on that idea in our latest essay: ["Natural Compoability in Autonomous
 
 ## 🧬 Reading this repository against its template
 
-stratagems is a game built on [template-commit-reveal](https://github.com/wighawag/template-commit-reveal), merged from its `with/fuzd-pixi-indexer` branch (the `stem` remote; the `offshoot` branch's `fanout.config.json` names it). Since step C2 of `work/plans/join-template-commit-reveal.md` (2026-11-15) the difference between the two is a clean extension, and it reads in four places:
+stratagems is a game built on [template-commit-reveal](https://github.com/wighawag/template-commit-reveal), merged from its `with/fuzd-pixi-indexer` branch (the `stem` remote; the `offshoot` branch's `fanout.config.json` names it). Since step C2 of `work/plans/join-template-commit-reveal.md` (2026-11-15) the difference between the two is a clean extension, and it reads in these places:
 
 - `git diff stem/with/fuzd-pixi-indexer main`: the files added are stratagems' own (its contracts, `common/`, the indexer, `web/src/lib/stratagems/`, its e2e suites); every other file is the stem's byte for byte, but for the two lists below.
 - `.offshoot-omissions`: the stem's files stratagems does not carry, each with its reason (the template's reference game, and what the game replaces), checked by `web/test/offshoot-omissions.test.ts` and `scripts/check-omissions.mjs`.
