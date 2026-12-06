@@ -11,9 +11,8 @@
 # Listing the path here does not change what git does - the conflict still
 # happens - but it makes the answer a lookup instead of an excavation, and
 # `pnpm exec offshoot tree apply-omissions` turns the resolution into one
-# command.
-# `offshoot tree check omissions` fails if any listed path comes back, so
-# a cascade that silently reintroduces one cannot be committed quietly.
+# command. `offshoot tree check omissions` fails if any listed path comes back,
+# so a cascade that silently reintroduces one cannot be committed quietly.
 #
 # FORMAT. One path per line, relative to the repo root. `#` starts a comment.
 # Give every entry a reason: the next person's question is never "which file",
@@ -37,8 +36,8 @@
 # `integration`). jolly-roger's own list names three paths it drops from
 # template-svelte-shadcn; those are absent from its `integration` too, so they are
 # not in this repo's stem, so they are not omissions HERE and are deliberately not
-# copied down. `offshoot tree check omissions` is what makes that unambiguous: it only ever
-# reports a path that is present in the stem and absent here.
+# copied down. `offshoot tree check omissions` is what makes that unambiguous:
+# it only ever reports a path that is present in the stem and absent here.
 #
 # ---------------------------------------------------------------------------
 # THE MACHINERY IS OFFSHOOT'S (`offshoot tree`), configured by the same
