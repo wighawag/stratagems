@@ -107,8 +107,8 @@ void _identityIsCarryable;
  *
  * The game is deliberately not named, and neither is what it calls an identity:
  * a citation is only correct while it spells what that repo actually uses, and
- * this file is inherited by every one of them. See `AGENTS.md`, which keeps the
- * list of places where naming one was worth the risk.
+ * this file is inherited by every one of them. See "The words" in `AGENTS.md`
+ * for the one place that still names another project's file.
  */
 export type ActiveIdentityStore = Readable<GameIdentity | undefined>;
 
