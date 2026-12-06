@@ -13,7 +13,8 @@
  * branch affordable, and `web/test/render-host-boundary.test.ts` (inherited
  * from `main`) fails if it stops being true. See D11 in
  * `work:work/specs/proposed/games-on-this-foundation.md`, and this branch's
- * `README.pixi-js.md` for the full shared-file edit list.
+ * `README.pixi-js.md`; `.offshoot-divergences` lists every shared file the
+ * branch changes.
  *
  * The diffing machinery is NOT on this branch. `#lib/game/render/stateful.js` and
  * `reconcile.ts` import no rendering library and live on `main`, where a
