@@ -33,7 +33,7 @@
 
 # The repo's identity, documents and workspace
 AGENTS.md                                              the commit-reveal framework's rules for agents (the seams, the cycle, a game's contracts are its own) below jolly-roger's
-package.json                                           the root's contracts dependency names this repo's contracts package, and the LAN package's pnpmDepsHash
+package.json                                           the root's contracts dependency names this repo's contracts package
 pnpm-lock.yaml                                         the game's dependencies: webevm for the offline world, the simulation sandbox, the contracts package's name
 .offshoot-omissions                                    this repo's own omissions from jolly-roger integration (the greetings demo and what the game replaces)
 
@@ -86,7 +86,6 @@ web/test/lib/view/operation.test.ts                    cycle, not epoch
 # AND BELOW THIS LINE, WHAT `with/pixi-js` MODIFIES FROM `main`: the pixi
 # render host, the art pipeline and its sprites.
 
-package.json                                           the LAN package's pnpmDepsHash for this branch's lockfile
 pnpm-lock.yaml                                         pixi.js and the asset pipeline
 pnpm-workspace.yaml                                    the asset pipeline's install scripts (sharp, ffmpeg's installer, cpu-features) skipped, as pnpm 10 did
 web/package.json                                       pixi.js and the asset pipeline
