@@ -33,7 +33,7 @@
 
 # The repo's identity, documents and workspace
 AGENTS.md                                              the commit-reveal framework's rules for agents (the seams, the cycle, a game's contracts are its own) below jolly-roger's
-package.json                                           the root's contracts dependency names this repo's contracts package, and the LAN package's pnpmDepsHash
+package.json                                           the root's contracts dependency names this repo's contracts package
 pnpm-lock.yaml                                         the game's dependencies: webevm for the offline world, the simulation sandbox, the contracts package's name
 .offshoot-omissions                                    this repo's own omissions from jolly-roger integration (the greetings demo and what the game replaces)
 
