@@ -39,6 +39,7 @@ import {
 } from './table-gate.js';
 import {resolveURLForThisPage} from '#lib/core/env/same-host.js';
 import {PUBLIC_NODE_URL} from '#lib/kit/env.js';
+import {accountDataSync} from '#lib/sync/index.js';
 
 /**
  * THE GAME'S TABLES, if it has any: the `lobby` its `#app-specific` module
@@ -130,6 +131,12 @@ export function createContext(options?: {
 		establishConnection:
 			options?.establishConnection ??
 			(table && lobby ? establishTableConnection(lobby, table) : undefined),
+		// `with/sync`: the account data syncs through waxdb (#lib/sync), for the
+		// app's own chain (a table is on it) only; a world beside it keeps its
+		// data to itself.
+		accountDataSync: options?.establishConnection
+			? undefined
+			: accountDataSync(),
 		table: table?.address,
 		...(options?.seatLabels ? {tableSeatLabels: options.seatLabels} : {}),
 		...(options?.scheduler ? {scheduler: options.scheduler} : {}),
