@@ -106,7 +106,6 @@ web/src/lib/placement/ui/hud.ts                        the same, in the HUD's mo
 # AND BELOW THIS LINE, WHAT `with/pixi-js` MODIFIES FROM `main`: the pixi
 # render host, the art pipeline and its sprites.
 
-package.json                                           the LAN package's pnpmDepsHash for this branch's lockfile
 pnpm-lock.yaml                                         pixi.js and the asset pipeline
 pnpm-workspace.yaml                                    the asset pipeline's install scripts (sharp, ffmpeg's installer, cpu-features) skipped, as pnpm 10 did
 web/package.json                                       pixi.js and the asset pipeline
