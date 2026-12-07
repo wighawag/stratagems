@@ -18,7 +18,5 @@ jobs:
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v5
-        with:
-          lfs: true
       - uses: cachix/install-nix-action@v31
       - run: nix build .#lan -L

@@ -22,7 +22,7 @@
 # The repo's identity and its documents
 README.md                                 stratagems' README: the game, its modes, how to run it and read it against its stem
 LICENSE                                   the game's licence, AGPL-3.0 (the template's is MIT)
-AGENTS.md                                 the stem's text kept byte-identical around a section of stratagems' own (the game on the framework, fuzd, the storage wire, what is generated, its checks)
+AGENTS.md                                 the stem's text kept byte-identical around a section of stratagems' own (the game on the framework, fuzd, the storage wire, what is generated, its LAN package (flake, nix/pnpm-deps.hash), its checks)
 .offshoot-omissions                       stratagems' own omissions (the reference game and what the game replaces)
 web/src/web-config.json                   the brand: stratagems' name, logo and description
 web/static/preview.png                    the brand: stratagems' social preview
