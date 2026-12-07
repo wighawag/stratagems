@@ -33,7 +33,7 @@
 
 # The repo's identity, documents and workspace
 AGENTS.md                                              the commit-reveal framework's rules for agents (the seams, the cycle, a game's contracts are its own) below jolly-roger's
-package.json                                           the root's contracts dependency names this repo's contracts package, and the LAN package's pnpmDepsHash
+package.json                                           the root's contracts dependency names this repo's contracts package
 pnpm-lock.yaml                                         the game's dependencies: webevm for the offline world, the simulation sandbox, the contracts package's name
 .offshoot-omissions                                    this repo's own omissions from jolly-roger integration (the greetings demo and what the game replaces)
 
@@ -88,7 +88,7 @@ web/test/lib/view/operation.test.ts                    cycle, not epoch
 # e2e, and the fallback when it is down.
 
 .offshoot-omissions                                    this branch's own omission below main's: faucet.e2e.ts, since every burner account is claimed here
-package.json                                           the local fuzd service's scripts, and the LAN package's pnpmDepsHash for this lockfile
+package.json                                           the local fuzd service's scripts
 pnpm-lock.yaml                                         @fuzd/client and the local scheduler
 pnpm-workspace.yaml                                    helper-services/fuzd in the workspace, and drand-client's @noble/hashes declared
 dev/zellij.kdl                                         the local fuzd's pane
