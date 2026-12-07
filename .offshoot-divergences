@@ -92,7 +92,6 @@ web/test/lib/view/operation.test.ts                    cycle, not epoch
 
 .offshoot-omissions                                    jolly-roger's indexer demo (the greetings' counts, its tests and suite) and main's Sepolia records, which upstream/with/indexer brings and this repo cannot build
 README.indexer.md                                      this node's account of the two halves: the commit-reveal one here, the framework one from upstream/with/indexer, and why a second root
-package.json                                           the LAN package's pnpmDepsHash for this branch's lockfile
 pnpm-lock.yaml                                         etherfold's packages and libSQL
 contracts/package.json                                 etherfold's packages and the ./utils/* export, for indexInProcess in Node
 contracts/tsconfig.json                                compiles utils/ (indexInProcess) beside js/ and the two generated indexes
