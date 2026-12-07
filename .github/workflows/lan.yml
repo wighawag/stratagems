@@ -1,0 +1,24 @@
+# The LAN package, on every push to main and every pull request: the game built
+# as an ethereum-lan-node box runs it (`nix build .#lan`, by its
+# lib.mkRockethGame). It fails on a stale nix/pnpm-deps.hash (a lockfile
+# change, one merged from the template included), on a deploy the box could
+# not replay (a contract not deployed with `deterministic: true`, a setup call
+# without a guard) and on a web build that breaks with no network. Here and
+# not in the verify: on a machine that has already built the old hash, Nix
+# trusts it, so a stale one can pass there.
+name: lan
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+
+jobs:
+  lan:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v5
+        with:
+          lfs: true
+      - uses: cachix/install-nix-action@v31
+      - run: nix build .#lan -L

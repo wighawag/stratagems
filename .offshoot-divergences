@@ -29,7 +29,7 @@ web/static/preview.png                    the brand: stratagems' social preview
 web/src/app.html                          Plausible analytics on stratagems' own domains
 
 # The workspace and its configuration
-package.json                              the root of a workspace with common/ and the indexer: their scripts, the "lan" and "e2e" fields; its AGPL-3.0 licence
+package.json                              the root of a workspace with common/ and the indexer: their scripts, the "lan" and "e2e" fields (the LAN package's values; its hash is in nix/pnpm-deps.hash); its AGPL-3.0 licence
 pnpm-workspace.yaml                       common/ and indexer/ as workspace packages, the fuzd services' named-logs overrides, and the install scripts of its own dependencies skipped (Sentry's CLI, vue-demi)
 pnpm-lock.yaml                            the lockfile of this workspace's dependencies
 .gitignore                                also ignores .dev.vars, a legacy secrets file, so one left in a checkout is never committed
