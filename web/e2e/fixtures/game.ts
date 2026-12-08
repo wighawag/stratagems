@@ -1,4 +1,5 @@
 import {expect, type Page} from '@playwright/test';
+import {rewriteStoredAccountData} from './account-data';
 
 /**
  * Reading the game out of the app, for tests that drive it through the UI.
@@ -418,36 +419,29 @@ export async function clickCanvas(
  * the player is, and reload.
  *
  * The submission lives in the ACCOUNT DATA (step 8, P8): the `submissions` and
- * `committedTurns` fields of every `__private__` record in `localStorage`.
- * They are emptied by a script that runs BEFORE the app on the reload, once:
+ * `committedTurns` fields of every `__private__` record in `localStorage`,
+ * encrypted there with the signed-in account's data secret. They are emptied
+ * with no app running (`rewriteStoredAccountData` steps out to a static file):
  * emptied from the running page instead, the account data still holds them in
  * memory and its next save (any transaction update) would write them back.
  */
 export async function forgetSubmissionAndReload(page: Page): Promise<void> {
-	const once = `__e2e_forget_submission_${Date.now()}`;
-	await page.addInitScript((flag) => {
-		if (sessionStorage.getItem(flag)) return;
-		sessionStorage.setItem(flag, '1');
-		for (let i = 0; i < localStorage.length; i++) {
-			const key = localStorage.key(i);
-			if (!key?.startsWith('__private__')) continue;
-			try {
-				const blob = JSON.parse(localStorage.getItem(key) ?? '') as {
-					data?: Record<string, unknown>;
-					$itemTimestamps?: Record<string, unknown>;
-				};
-				if (!blob?.data) continue;
-				blob.data.submissions = {};
-				blob.data.committedTurns = {};
-				if (blob.$itemTimestamps) {
-					blob.$itemTimestamps.submissions = {};
-					blob.$itemTimestamps.committedTurns = {};
-				}
-				localStorage.setItem(key, JSON.stringify(blob));
-			} catch {
-				// Other things share the prefix; only account data parses this way.
-			}
-		}
-	}, once);
-	await page.reload();
+	await rewriteStoredAccountData(page, (envelope) => {
+		if (!envelope.data) return envelope;
+		const timestamps = envelope.$itemTimestamps as
+			Record<string, unknown> | undefined;
+		return {
+			...envelope,
+			data: {...envelope.data, submissions: {}, committedTurns: {}},
+			...(timestamps
+				? {
+						$itemTimestamps: {
+							...timestamps,
+							submissions: {},
+							committedTurns: {},
+						},
+					}
+				: {}),
+		};
+	});
 }
