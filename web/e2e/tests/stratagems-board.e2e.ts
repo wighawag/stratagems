@@ -1,3 +1,4 @@
+import {keptSignInOrigins} from '../fixtures/account-data';
 import type {Page, Route} from '@playwright/test';
 import {test, expect, describe} from '../fixtures/test';
 import {
@@ -56,13 +57,15 @@ describe('Stratagems board', () => {
 
 	test('refuses a click before the board has loaded, saying so, and plays once it has', async ({
 		browser,
+		baseURL,
 		connectWallet,
 	}) => {
 		// A context of its own, with NO service worker: a page the app's service
 		// worker controls sends its requests through it, and Playwright's routes
 		// do not see a request the worker handles, so nothing could be held.
 		const context = await browser.newContext({
-			storageState: {cookies: [], origins: []},
+			// The sign-in kept, as the fixture's own page keeps it.
+			storageState: {cookies: [], origins: keptSignInOrigins(baseURL)},
 			serviceWorkers: 'block',
 		});
 		try {

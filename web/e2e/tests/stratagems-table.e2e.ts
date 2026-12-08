@@ -1,3 +1,4 @@
+import {keptSignInOrigins} from '../fixtures/account-data';
 import type {Page} from '@playwright/test';
 import {
 	test,
@@ -201,6 +202,7 @@ describe('A stratagems table for a fixed set of players', () => {
 	test('is created, joined by link, started, advanced early and by the clock, and a vanished member forfeited', async ({
 		connectedPage,
 		browser,
+		baseURL,
 		authoriseBrowser,
 	}) => {
 		// Three cycles of a 45 s commit phase and a 15 s reveal, two browsers.
@@ -249,7 +251,8 @@ describe('A stratagems table for a fixed set of players', () => {
 
 		// THE GUEST, in a browser of their own, from the invite link.
 		const guestContext = await browser.newContext({
-			storageState: {cookies: [], origins: []},
+			// The sign-in kept, as the fixture's own page keeps it.
+			storageState: {cookies: [], origins: keptSignInOrigins(baseURL)},
 		});
 		const guest = await guestContext.newPage();
 		let second: Awaited<ReturnType<typeof cycleOf>>;
@@ -405,6 +408,7 @@ describe('A stratagems table for a fixed set of players', () => {
 	test('ends after its cycles: a stake and a board of its own, played to its end, settled, and the same winner in both browsers', async ({
 		connectedPage,
 		browser,
+		baseURL,
 		authoriseBrowser,
 	}) => {
 		test.setTimeout(600_000);
@@ -431,7 +435,8 @@ describe('A stratagems table for a fixed set of players', () => {
 		await authoriseToPlay(host, authoriseBrowser);
 
 		const guestContext = await browser.newContext({
-			storageState: {cookies: [], origins: []},
+			// The sign-in kept, as the fixture's own page keeps it.
+			storageState: {cookies: [], origins: keptSignInOrigins(baseURL)},
 		});
 		const guest = await guestContext.newPage();
 		try {

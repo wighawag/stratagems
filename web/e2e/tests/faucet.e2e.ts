@@ -1,3 +1,4 @@
+import {keptSignInOrigins} from '../fixtures/account-data';
 import type {Page} from '@playwright/test';
 import {
 	test,
@@ -282,6 +283,7 @@ describe('Players with no ETH', () => {
 	test('get ETH from the faucet, take a seat at a table, and play a cycle', async ({
 		page,
 		browser,
+		baseURL,
 		authoriseBrowser,
 	}) => {
 		test.setTimeout(900_000);
@@ -313,7 +315,8 @@ describe('Players with no ETH', () => {
 
 		// THE GUEST, in a browser of their own, from the invite link.
 		const guestContext = await browser.newContext({
-			storageState: {cookies: [], origins: []},
+			// The sign-in kept, as the fixture's own page keeps it.
+			storageState: {cookies: [], origins: keptSignInOrigins(baseURL)},
 		});
 		const guest = await guestContext.newPage();
 		watch(guest, claims, errors);
