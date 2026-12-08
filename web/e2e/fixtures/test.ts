@@ -8,6 +8,7 @@ import {
 import {createPublicClient, createWalletClient, http} from 'viem';
 import {mnemonicToAccount} from 'viem/accounts';
 import {E2E_ACCOUNT_POOL_SIZE, assertImpersonationOff} from './accounts';
+import {keptSignInOrigins} from './account-data';
 
 /**
  * Extended test fixtures for E2E testing with wallet interactions.
@@ -473,6 +474,15 @@ export interface WalletOptions {
 	 * suite ever share a burner across contexts.
 	 */
 	walletAccountIndex: number;
+	/**
+	 * Whether a wallet sign-in is kept on the device ("do not ask again").
+	 * The app's default is not to (core/connection/sign-in-choice): a reload
+	 * then asks to sign in again, and the account data is unreadable until it
+	 * does. The suites keep it by default, since they navigate and reload a
+	 * signed-in page as a user who ticked it would; a test of the app's own
+	 * default says `test.use({keepWalletSignIn: false})`.
+	 */
+	keepWalletSignIn: boolean;
 }
 
 export interface WalletFixtures {
@@ -1292,6 +1302,7 @@ export const test = base.extend<WalletFixtures & WalletOptions>({
 	// Option fixture: which burner account the connect flow selects.
 	// Override per file/describe with `test.use({walletAccountIndex: 1})`.
 	walletAccountIndex: [0, {option: true}],
+	keepWalletSignIn: [true, {option: true}],
 	/**
 	 * Override the default page fixture to ensure each test starts with clean storage.
 	 *
@@ -1299,7 +1310,7 @@ export const test = base.extend<WalletFixtures & WalletOptions>({
 	 * then navigates to the app to clear any storage on the correct origin,
 	 * ensuring no previous wallet connection state persists between tests.
 	 */
-	page: async ({browser}, use) => {
+	page: async ({browser, baseURL, keepWalletSignIn}, use) => {
 		// A brand-new context is already storage-isolated, and the explicit
 		// storageState states that: no cookies, no origin storage. So there is
 		// nothing to clear before the test runs.
@@ -1315,7 +1326,10 @@ export const test = base.extend<WalletFixtures & WalletOptions>({
 		// addInitScript): the app persists the wallet connection there, and tests
 		// that navigate between pages rely on it surviving.
 		const context = await browser.newContext({
-			storageState: {cookies: [], origins: []},
+			storageState: {
+				cookies: [],
+				origins: keepWalletSignIn ? keptSignInOrigins(baseURL) : [],
+			},
 		});
 
 		const page = await context.newPage();
