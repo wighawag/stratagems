@@ -92,7 +92,7 @@
     "prepare": "ldenv pwag static/icon.png src/web-config.json",
     "generate-pwa-icons": "pwag static/icon.png src/web-config.json",
     "dev": "echo 'waiting for src/lib/deployments.ts and the processor bundle...'; wait-on src/lib/deployments.ts ../indexer/dist/processor.bundle.js && ldenv vite dev --port @@PORT_WEB",
-    "build": "pnpm run prepare && node scripts/processor-bundle.js && ldenv vite build @@",
+    "build": "pnpm generate-pwa-icons && node scripts/processor-bundle.js && ldenv vite build @@",
     "preview": "ldenv vite preview",
     "check": "svelte-kit sync && svelte-check --tsconfig ./tsconfig.json",
     "check:watch": "svelte-kit sync && svelte-check --tsconfig ./tsconfig.json --watch",
