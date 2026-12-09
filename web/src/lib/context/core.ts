@@ -1765,6 +1765,7 @@ export function createCoreContext<App extends AppContext>(params: {
 			signerGrant,
 			deployments,
 			accountExecutor,
+			signerExecutor,
 			accountBalance,
 			publicClient,
 			balanceCheck,
