@@ -105,7 +105,7 @@
 			>
 			<input
 				id="table-cycles"
-				class="mt-2 w-24 rounded-md border bg-background px-2 py-1 text-sm"
+				class="mt-2 w-24 rounded-md border bg-background px-2 py-1 text-base md:text-sm"
 				type="number"
 				min={FEWEST_TABLE_CYCLES}
 				max={MOST_TABLE_CYCLES}
