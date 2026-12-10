@@ -28,7 +28,7 @@
 		>
 		<select
 			id={`table-option-${field.id}`}
-			class="mt-2 rounded-md border bg-background px-2 py-1 text-sm"
+			class="mt-2 rounded-md border bg-background px-2 py-1 text-base md:text-sm"
 			data-testid={`table-option-${field.id}`}
 			value={values[field.id]}
 			onchange={(event) => onchange(field.id, event.currentTarget.value)}
@@ -48,7 +48,7 @@
 		>
 		<input
 			id={`table-option-${field.id}`}
-			class="mt-2 w-24 rounded-md border bg-background px-2 py-1 text-sm"
+			class="mt-2 w-24 rounded-md border bg-background px-2 py-1 text-base md:text-sm"
 			type="number"
 			min={field.min}
 			max={field.max}
