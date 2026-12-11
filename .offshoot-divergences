@@ -134,5 +134,5 @@ web/src/lib/placement/context.ts                       the reference game reads 
 .offshoot-omissions                                    with/fuzd's omission (the faucet suite) and with/indexer's (main's Sepolia records), together
 pnpm-lock.yaml                                         the stems' dependencies (fuzd, pixi; etherfold is main's), resolved together
 pnpm-workspace.yaml                                    with/fuzd's fuzd workspace and drand-client fix beside with/pixi-js's asset pipeline build scripts
-web/package.json                                       the three stems' dependencies together
+web/package.json                                       with/fuzd's and with/pixi-js's dependencies together (etherfold's are main's)
 web/src/lib/placement/context.ts                       fuzd's scheduler and the indexed board composed together in the reference game
