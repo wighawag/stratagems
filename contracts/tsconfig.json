@@ -19,6 +19,7 @@
 		"generated/artifacts/index.ts",
 		"generated/abis/index.ts",
 		"js",
+		"utils",
 		"hardhat.config.ts"
 	]
 }
