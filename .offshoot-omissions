@@ -178,3 +178,7 @@ web/test/lib/view/pending-operations.test.ts
 # greetings' counts, was listed here too; it is jolly-roger `main`'s since the
 # conquest-tree plan's CB1a, and omitted in `main`'s list above.)
 contracts/deployments/sepolia
+# And, for the same reason, jolly-roger `main`'s sepolia build configuration
+# (it turns the indexer's switch off for that deployment), which `integration`
+# drops beside it.
+web/.env.sepolia
