@@ -137,6 +137,9 @@ export function createContext(options?: {
 		accountDataSync: options?.establishConnection
 			? undefined
 			: accountDataSync(),
+		// the same line for `ownWorld` (DF19a): a table is on the app's own
+		// chain, only a world given here is beside it
+		ownWorld: !options?.establishConnection,
 		table: table?.address,
 		...(options?.seatLabels ? {tableSeatLabels: options.seatLabels} : {}),
 		...(options?.scheduler ? {scheduler: options.scheduler} : {}),
