@@ -150,6 +150,17 @@ web/e2e/tests/offline-demo.e2e.ts
 # The demo route's unit tests, which went with the route.
 web/test/routes/demo
 
+# jolly-roger's demo of the indexer, which jolly-roger `main` carries since the
+# conquest-tree plan's CB1a (from its old `with/indexer`, by `integration`): it
+# counts the greetings each account has sent, and its tests fold
+# GreetingsRegistry. The contract is omitted above, so none of them can build or
+# run here. The framework half they exercise (`#lib/indexer/`,
+# `contracts/utils/`) is kept, and tested at its home.
+web/src/lib/onchain/indexer
+web/test/lib/onchain/indexer.test.ts
+web/test/lib/indexer/indexed.test.ts
+web/e2e/tests/greeting-counts.e2e.ts
+
 # The template's own reads and merge, tested against `GreetingsRegistry` and the
 # `Message` shape it returns. Both seams survive and are this game's now:
 # `onchain/state.ts` reads the board (tested by `onchain/refresh-policy.test.ts`)
