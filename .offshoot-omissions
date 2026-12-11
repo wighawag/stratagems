@@ -154,8 +154,8 @@ web/test/routes/demo
 # conquest-tree plan's CB1a (from its old `with/indexer`, by `integration`): it
 # counts the greetings each account has sent, and its tests fold
 # GreetingsRegistry. The contract is omitted above, so none of them can build or
-# run here. The framework half they exercise (`#lib/indexer/`,
-# `contracts/utils/`) is kept, and tested at its home.
+# run here. The framework half (`#lib/indexer/`, `contracts/utils/`) is kept
+# and tested here, except the store's test, which folds GreetingsRegistry.
 web/src/lib/onchain/indexer
 web/test/lib/onchain/indexer.test.ts
 web/test/lib/indexer/indexed.test.ts
