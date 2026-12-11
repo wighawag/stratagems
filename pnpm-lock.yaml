@@ -22,7 +22,7 @@ importers:
         version: 0.10.1
       localup:
         specifier: ^0.1.1
-        version: 0.1.2
+        version: 0.1.1
       localup-ethereum:
         specifier: ^0.1.0
         version: 0.1.0
@@ -1328,8 +1328,8 @@ packages:
   '@polka/url@1.0.0-next.29':
     resolution: {integrity: sha512-wwQAWhWSuHaag8c4q/KN/vCoeOJYshAIvMQwD4GpSb3OiZklFfvAgmj0VCBBImRpuF/aFgIRzllXlVX93Jevww==}
 
-  '@pothos/core@4.16.0':
-    resolution: {integrity: sha512-csiYUWWgxdpw7drDAIPcsuFu4/FFCZpooa3OWsItwlbcYCfMzTr3//tRev6H7FivKanhX6c9TGwGEpDfppQb8g==}
+  '@pothos/core@4.18.1':
+    resolution: {integrity: sha512-BkrVQ9e50jL+hRiR7bF5LVhJ62uzgpMATM4wANsiLQXPCpBCOSw5OTT3cEJYob1j8YaZYJe/gm+2K9O0tPHOEw==}
     peerDependencies:
       graphql: ^16.10.0 || ^17.0.0
 
@@ -2522,8 +2522,8 @@ packages:
     engines: {node: '>=20'}
     hasBin: true
 
-  localup@0.1.2:
-    resolution: {integrity: sha512-anOVPinmE+xgnTpybYnCd4Fy8QApG99tJDo3BtYFswBtXFw4iCuPmlzcqIUpwNJUXn8TyTyUrYJwia3lNYNqDg==}
+  localup@0.1.1:
+    resolution: {integrity: sha512-AlKimxm2WNVl7JeGTkI5pon/cJn6/l/fC7YlKw4rOTWyf52OLEEW9eW3I3GtA5W/9WMm4gjdZ77N1c8FlnY1Mw==}
     engines: {node: '>=20'}
     hasBin: true
 
@@ -3697,7 +3697,7 @@ snapshots:
     dependencies:
       '@etherfold/accessor': 0.1.2(vitest@4.1.11)
       '@etherfold/state-store': 0.5.1
-      '@pothos/core': 4.16.0(graphql@16.15.0)
+      '@pothos/core': 4.18.1(graphql@16.15.0)
       graphql: 16.15.0
     optionalDependencies:
       '@etherfold/browser': 0.13.0(typescript@6.0.3)(vitest@4.1.11)(zod@3.25.76)
@@ -3707,7 +3707,7 @@ snapshots:
     dependencies:
       '@etherfold/accessor': 0.1.2(vitest@4.1.11)
       '@etherfold/state-store': 0.5.1
-      '@pothos/core': 4.16.0(graphql@16.15.0)
+      '@pothos/core': 4.18.1(graphql@16.15.0)
       graphql: 16.15.0
     optionalDependencies:
       '@etherfold/browser': 0.13.0(typescript@6.0.3)(vitest@4.1.11)(zod@4.4.3)
@@ -4347,7 +4347,7 @@ snapshots:
 
   '@polka/url@1.0.0-next.29': {}
 
-  '@pothos/core@4.16.0(graphql@16.15.0)':
+  '@pothos/core@4.18.1(graphql@16.15.0)':
     dependencies:
       graphql: 16.15.0
 
@@ -5643,7 +5643,7 @@ snapshots:
 
   localup-ethereum@0.1.0: {}
 
-  localup@0.1.2: {}
+  localup@0.1.1: {}
 
   locate-character@3.0.0: {}
 
