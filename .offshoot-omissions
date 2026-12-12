@@ -176,19 +176,3 @@ web/test/lib/view/pending-operations.test.ts
 # (fuzd changes who sends the reveal), and it runs on main and with/pixi-js.
 # `scripts/rehearse-lan.sh` therefore needs this branch's suites named.
 web/e2e/tests/faucet.e2e.ts
-
-# FROM `with/indexer`'S SECOND STEM, `upstream/with/indexer` (jolly-roger
-# `with/indexer`, plan F1b), and so on `with/indexer` and the branches built on
-# it, never on `main`: jolly-roger `main`'s Sepolia deployment of
-# GreetingsRegistry, which jolly-roger's `integration`, this repo's first stem,
-# already drops (its `with/local-signer` entry): these records describe a
-# contract this repo does not have. (jolly-roger's demo of the indexer, the
-# greetings' counts, was listed here too; it is jolly-roger `main`'s since the
-# conquest-tree plan's CB1a, and omitted in `main`'s list above. Since CB1b
-# `with/indexer` is `main` and this second stem, so these two entries are all
-# it keeps until CB1c removes it from the tree.)
-contracts/deployments/sepolia
-# And, for the same reason, jolly-roger `main`'s sepolia build configuration
-# (it turns the indexer's switch off for that deployment), which `integration`
-# drops beside it.
-web/.env.sepolia

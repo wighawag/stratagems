@@ -115,22 +115,11 @@ web/package.json                                       pixi.js and the asset pip
 web/vite.plugins.ts                                    the sprite pipeline's plugin, in the one slot whose job is to differ
 web/src/lib/placement/render/index.ts                  the reference game's board drawn by the pixi host instead of the immediate one
 
-[with/indexer]
-# AND BELOW THIS LINE, WHAT `with/indexer` MODIFIES FROM ITS TWO STEMS, `main`
-# and `upstream/with/indexer` (jolly-roger `with/indexer`, which is jolly-roger
-# `main`). A file is listed only when it differs from both. Since the
-# conquest-tree plan's CB1b the commit-reveal half is `main`'s too, behind the
-# indexer's switch, so this node is `main` and its second stem, and leaves the
-# tree in CB1c.
+[with/fuzd-pixi]
+# AND BELOW THIS LINE, WHAT `with/fuzd-pixi` MODIFIES FROM ITS TWO STEMS,
+# `with/fuzd` and `with/pixi-js`: where they meet, a file holds both. Every
+# other file is one stem's.
 
-.offshoot-omissions                                    main's Sepolia records, which upstream/with/indexer brings and this repo cannot build
-
-[with/fuzd-pixi-indexer]
-# AND BELOW THIS LINE, WHAT `with/fuzd-pixi-indexer` MODIFIES FROM ALL THREE
-# ITS STEMS, `with/fuzd`, `with/pixi-js` and `with/indexer`: where they meet,
-# a file holds all of them. Every other file is one stem's.
-
-.offshoot-omissions                                    with/fuzd's omission (the faucet suite) and with/indexer's (main's Sepolia records), together
 pnpm-lock.yaml                                         the stems' dependencies (fuzd, pixi; etherfold is main's), resolved together
 pnpm-workspace.yaml                                    with/fuzd's fuzd workspace and drand-client fix beside with/pixi-js's asset pipeline build scripts
 web/package.json                                       with/fuzd's and with/pixi-js's dependencies together (etherfold's are main's)
