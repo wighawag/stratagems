@@ -263,12 +263,15 @@ describe("the reference game's indexer", () => {
 				numClaimants: Number(stored.numClaimants),
 			});
 		}
-		// a cell the human took in each of three cycles counts one claimant
+		// a cell the human took in each of three cycles counts one claimant: a
+		// returning claimant is one who still holds stake on it. Where a
+		// placement costs nothing (with/nft-identity, whose stake is custody of
+		// an avatar) no stake is ever held, so the contract counts each of the
+		// three as a new claim, and so does the fold.
+		const {placementCost} = resolvePlacementConfig(records);
 		const shared = data.cells.get(cellID(20, 20));
-		expect(shared?.numClaimants).toBe(1);
-		expect(shared?.totalStake).toBe(
-			3n * resolvePlacementConfig(records).placementCost,
-		);
+		expect(shared?.numClaimants).toBe(placementCost === 0n ? 3 : 1);
+		expect(shared?.totalStake).toBe(3n * placementCost);
 		expect([...data.cells.values()].some((c) => c.numClaimants >= 2)).toBe(
 			true,
 		);
