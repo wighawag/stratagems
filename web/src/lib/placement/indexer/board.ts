@@ -1,8 +1,8 @@
 /**
  * THE REFERENCE GAME'S BOARD FROM ITS INDEXER: what `../board.ts` hands
  * `createCommitRevealGame` as its `board` in place of the poller when the
- * indexer's switch is on. The same `BoardState` the poller gives, so nothing downstream (the
- * hold, the preview, the view) knows which one it reads.
+ * indexer's switch is on. The same `BoardState` the poller gives, so nothing
+ * downstream (the hold, the preview, the view) knows which one it reads.
  *
  * Everything here is the game's answer to one of `createIndexedState`'s
  * questions: which workers (its two entries, started by literal
