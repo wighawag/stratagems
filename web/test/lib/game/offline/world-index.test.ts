@@ -82,6 +82,22 @@ describe('forgetPreviousWorldIndex', () => {
 		}
 	});
 
+	it('with the indexer switched off, touches nothing: no deletion, no key written', () => {
+		const storage = memoryStorage({[INDEXED_CHAIN_ID_STORAGE_KEY]: '111'});
+		const deleted: number[] = [];
+		forgetPreviousWorldIndex({
+			prefix: 'placement',
+			chainId: 222,
+			indexerEnabled: false,
+			storage,
+			deleteIndex: async (_, chainId) => {
+				deleted.push(chainId);
+			},
+		});
+		expect(deleted).toEqual([]);
+		expect(storage.items.get(INDEXED_CHAIN_ID_STORAGE_KEY)).toBe('111');
+	});
+
 	it('keeps the key every world on this branch has written', () => {
 		expect(INDEXED_CHAIN_ID_STORAGE_KEY).toBe('offline-world:indexed-chain-id');
 	});

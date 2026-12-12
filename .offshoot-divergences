@@ -33,6 +33,7 @@
 
 # The repo's identity, documents and workspace
 AGENTS.md                                              the commit-reveal framework's rules for agents (the seams, the cycle, a game's contracts are its own) below jolly-roger's
+README.md                                              Indexed State is the reference game's board behind the switch, off here, and no greetings' counts (the greetings demo is omitted)
 package.json                                           the root's contracts dependency names this repo's contracts package
 pnpm-lock.yaml                                         the game's dependencies: webevm for the offline world, the simulation sandbox, the contracts package's name
 .offshoot-omissions                                    this repo's own omissions from jolly-roger integration (the greetings demo and what the game replaces)
@@ -51,6 +52,7 @@ web/package.json                                       webevm for the offline wo
 web/.gitignore                                         the sprite pipeline's output, generated in with/pixi-js and ignored here
 web/playwright.config.ts                               two workers feeding the node, and the workers note's contention story corrected
 web/src/web-config.json                                the template calls itself Commit Reveal
+web/.env                                               the indexer's switch is off: a new game starts on eth_call, and one that indexes turns it on
 
 # The framework composed around the game
 web/src/lib/index.ts                                   the table (?game=) kept on every link, so the whole app stays at it
@@ -60,7 +62,8 @@ web/src/lib/context/index.ts                           a table resolved before i
 web/src/lib/context/types.ts                           the lobby's and the submission's types in the context
 web/src/lib/account/connectors.ts                      the connector takes any state seam, so the game's board (a poller or an indexer) sits in its list
 web/src/lib/onchain/state.ts                           the game's onchain state: the poller on the cycle's length, uncached block numbers, the reveal-log range
-web/src/lib/offline.ts                                 the reference game's offline world, composed on #lib/game/offline's steps and the stem's opener: its seats, a greedy world seat, its deploy and stake
+web/src/lib/offline.ts                                 the reference game's offline world, composed on #lib/game/offline's steps and the stem's opener: its seats, a greedy world seat, its deploy and stake, and the index of the world before it forgotten when the indexer is on
+web/src/lib/indexer/README.md                          the framework's account for a game: both halves (jolly-roger main's and the commit-reveal one), the switch off here, the reference game as the worked example in place of the greetings' counts
 web/src/lib/view/index.ts                              the game's view of the onchain state through the seams, in place of the greetings
 web/src/lib/ui/chrome.ts                               `round` is a descendant's word, `cycle` the template's (CONTEXT.md)
 web/src/lib/ui/delegation/registration.ts              cycle, not epoch
@@ -85,13 +88,9 @@ web/test/lib/view/operation.test.ts                    cycle, not epoch
 [with/indexer]
 # AND BELOW THIS LINE, WHAT `with/indexer` MODIFIES FROM ITS TWO STEMS, `main`
 # and `upstream/with/indexer` (jolly-roger `with/indexer`, which is jolly-roger
-# `main` since the conquest-tree plan's CB1a: the framework half, the host, the
-# follower, the worker choice, the store, comes through `main` now). A file is
-# listed only when it differs from both. What this node adds is the
-# commit-reveal half: the game's state folded by an etherfold processor, in a
-# worker in the tab, beside the direct read (README.indexer.md).
+# `main`). A file is listed only when it differs from both. Since the
+# conquest-tree plan's CB1b the commit-reveal half is `main`'s too, behind the
+# indexer's switch, so this node is `main` and its second stem, and leaves the
+# tree in CB1c.
 
 .offshoot-omissions                                    main's Sepolia records, which upstream/with/indexer brings and this repo cannot build
-web/src/lib/indexer/README.md                          this node's account of the framework, both halves (jolly-roger main's and the commit-reveal one), until CB1b of the conquest-tree plan merges it with main's into one
-web/src/lib/offline.ts                                 the offline world deletes the index of the world before it (game/offline/world-index), so its board folds afresh
-web/src/lib/placement/context.ts                       the reference game reads its board from its processor, held to the contract's storage

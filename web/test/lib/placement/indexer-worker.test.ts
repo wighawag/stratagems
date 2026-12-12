@@ -5,7 +5,7 @@ import type {ContractsInfo} from '#lib/placement/indexer/source.js';
 
 /**
  * WHICH WORKER FOLDS THE REFERENCE GAME'S BOARD. jolly-roger's
- * `worker-choice.ts` (`upstream/with/indexer`) calls no chain a world unless
+ * `worker-choice.ts` (jolly-roger `main`'s) calls no chain a world unless
  * the app says which are, so this game passes `isEmbeddedChainId`: without it
  * the offline world's board would be folded by the live worker, under a tab
  * election, with no world database to forget when the world is.
