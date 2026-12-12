@@ -134,4 +134,3 @@ web/src/lib/placement/render/index.ts                  the reference game's boar
 pnpm-lock.yaml                                         the stems' dependencies (fuzd, pixi; etherfold is main's), resolved together
 pnpm-workspace.yaml                                    with/fuzd's fuzd workspace and drand-client fix beside with/pixi-js's asset pipeline build scripts
 web/package.json                                       with/fuzd's and with/pixi-js's dependencies together (etherfold's are main's)
-web/src/lib/placement/context.ts                       fuzd's scheduler and the indexed board composed together in the reference game
