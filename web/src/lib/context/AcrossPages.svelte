@@ -1,10 +1,10 @@
 <script lang="ts">
 	import {getAppContext, params} from '#lib';
+	import {APP_OVERLAYS, CONNECTION_FLOW_VIEWS} from '#app-specific';
 	import ConnectionFlow from '#lib/core/connection/ConnectionFlow.svelte';
 	import {DebugOperations} from '#lib/ui/debug/index.js';
 	import {PendingOperationModal} from '#lib/ui/pending-operation/index.js';
 	import TxObserverDebugOverlay from '#lib/debug/TxObserverDebugOverlay.svelte';
-	import {startDiagnostics} from '#app-specific';
 
 	import InsufficientFundsModal from '#lib/core/transaction/InsufficientFundsModal.svelte';
 	import {TopUpModal} from '#lib/ui/credits/index.js';
@@ -13,22 +13,16 @@
 	import ErrorDetailsModal from '#lib/core/transaction/ErrorDetailsModal.svelte';
 	import InFlightRequestsModal from '#lib/core/transaction/InFlightRequestsModal.svelte';
 
-	const context = getAppContext();
-	const {connection, payment, inFlight, signInChoice} = context;
-
-	// A running commentary on the transitions that are over before they can be
-	// described: a modal that flashes, a banner that comes and goes. Started
-	// here because this component is already where the app's debug surfaces
-	// live, and it is mounted for the whole session rather than per route.
-	//
-	// Only with `?debug`. The subscriptions are cheap and `logs()` returns
-	// no-ops for a namespace nobody enabled, but a subscription that exists only
-	// to be thrown away is still a subscription. The logging switch itself is
-	// the inline script in `src/app.html`, which runs before any module; see
-	// #lib/game/core/diagnostics.js for the spelling and for why it watches from
-	// outside instead of instrumenting `core/`.
-	$effect(() => (params.debug ? startDiagnostics(context) : undefined));
+	const {connection, payment, inFlight, signInChoice} = getAppContext();
 </script>
+
+<!-- THE APP'S OWN app-wide components (`APP_OVERLAYS` of its `#app-specific`
+     module), first: declaration order is stacking order, so their surfaces sit
+     below every modal here and the connection flow. An app adds one there, and
+     never edits this file. -->
+{#each APP_OVERLAYS as Overlay}
+	<Overlay />
+{/each}
 
 {#if params.transactions}
 	<DebugOperations />
@@ -101,8 +95,16 @@
      work/notes/findings/one-ledger-two-connections-two-wallet-modals.md.
 
      This is the connection the app dispatches through: context/index guards its
-     client, and the local signer's. -->
-<ConnectionFlow {connection} name="connection" {inFlight} {signInChoice} />
+     client, and the local signer's. `views` is the app's own views for this
+     flow's modals (`CONNECTION_FLOW_VIEWS` of its `#app-specific` module; none,
+     core's). -->
+<ConnectionFlow
+	{connection}
+	name="connection"
+	{inFlight}
+	{signInChoice}
+	views={CONNECTION_FLOW_VIEWS}
+/>
 <!-- The PAYMENT connection needs its own flow, or any step that requires the
      user (choosing between two installed wallets, approving a connection)
      happens with nothing on screen: the click just hangs. It is a separate
@@ -111,5 +113,6 @@
 
      Its own `name`, so its escape hatch is a DIFFERENT overlay: the label is the
      identity in the registry, and sharing one would mean opening the hatch here
-     also opened it over there. No ledger, so it speaks only for itself. -->
+     also opened it over there. No ledger, so it speaks only for itself, and no
+     views: a payment's steps are core's. -->
 <ConnectionFlow connection={payment.connection} name="payment" />
