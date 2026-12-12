@@ -74,12 +74,11 @@ import {
 	createMissedReveal,
 	type MissedRevealStore,
 } from '#lib/placement/missed-reveal.js';
-import {
-	createBoardReader,
-	emptyBoard,
-	zonesForCamera,
-	type BoardState,
-} from '#lib/placement/state.js';
+import type {BoardState} from '#lib/placement/state.js';
+import type {EIP1193Provider} from 'viem';
+import {createPlacementBoard} from '#lib/placement/board.js';
+import {indexerEnabled} from '#lib/indexer/switch.js';
+import {PUBLIC_INDEXER_ENABLED} from '#lib/kit/env.js';
 import {mergeBoardView, type BoardView} from '#lib/placement/view.js';
 import {createPlacementPreview, withPreview} from '#lib/placement/preview.js';
 import {createBytecodeSandbox} from '#lib/game/simulation/index.js';
@@ -364,11 +363,18 @@ export function createGameContext(core: CoreServices): GameContext {
 		// opened, and it is part of the commitment's hash (see `buildCommitment`).
 		actionsPerReveal: config.actionsPerReveal,
 		camera: config.camera,
-		board: ({poll}) =>
-			poll<BoardState>({
-				zonesForCamera,
-				read: createBoardReader({publicClient: core.publicClient, deployments}),
-				emptyState: emptyBoard,
+		// THE INDEXER'S SWITCH (`#lib/placement/board.js`): off (this template's
+		// default), the poller the skeleton offers; on, the game's processor
+		// folding its events in a worker (`#lib/indexer/index.js`).
+		board: (source) =>
+			createPlacementBoard(source, {
+				indexerEnabled: indexerEnabled(PUBLIC_INDEXER_ENABLED),
+				provider: core.connection.provider as unknown as EIP1193Provider,
+				publicClient: core.publicClient,
+				deployments,
+				cycle: config.cycle,
+				// Waits for the chain to be readable, as the poller does.
+				gate: core.chainFetchGate,
 			}),
 		// The forfeit comes out of the reserve, so the number on screen changes.
 		// The committed turn is what lets a missed reveal be settled WITH its

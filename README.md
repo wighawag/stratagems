@@ -331,23 +331,18 @@ The frontend ships several ready-made routes you can keep, adapt, or remove:
 - **Contracts** (`/contracts`) - a generic read/write UI generated from deployed ABIs.
 - **Explorer** (`/explorer`) - a built-in block/transaction/address explorer.
 
-The demo also shows how many greetings each account has sent, from the indexer (below).
-
 These are wired only through links in [`web/src/lib/ui/navbar/navbar.svelte`](web/src/lib/ui/navbar/navbar.svelte) (and the landing page for Demo). To **disable** a feature, remove its link there; to remove it entirely, also delete its folder under `web/src/routes/`. The reusable building blocks live in `web/src/lib/core/` and are independent of these routes.
 
 ### Indexed State
 
-Some state no direct read gives: the contract keeps each account's LAST greeting, and how many each account has sent is an aggregate over its history. The app folds it from the chain's events with an [etherfold](https://github.com/wighawag/etherfold) processor, in a worker in the tab (one tab indexes, the others read), and reads it back with GraphQL. No backend is involved, and the worker reads through the provider the app already uses.
+A game whose board is best built from its events (a long cycle, a board too big to poll by camera, history the contract does not keep) can fold it with an [etherfold](https://github.com/wighawag/etherfold) processor, in a worker in the tab (one tab indexes, the others read; an offline world gets a worker of its own), and read it back with GraphQL. No backend is involved, and the worker reads through the provider the app already uses.
 
-It augments the direct read, it never replaces it: the greetings list is still the poll of `getLastMessages` (`web/src/lib/onchain/state.ts`), and each message gains an optional count, shown as a badge only once the indexer has answered.
+It is behind ONE switch, the public variable `PUBLIC_INDEXER_ENABLED` (`web/src/lib/indexer/switch.ts`), and it is OFF in this template's `web/.env`: a new game starts on eth_call, the reference game's board polled by camera from the contract's storage (`web/src/lib/placement/state.ts`). Set it to `true` and the reference game reads its board from its own processor instead (`web/src/lib/placement/indexer/`, chosen in `web/src/lib/placement/board.ts`), offline world included; anything else composes nothing indexed and starts no worker. A game that indexes turns it on in its own `web/.env`.
 
-- The framework half, app-agnostic: [`web/src/lib/indexer/`](web/src/lib/indexer/README.md) (its README says what an app writes: a processor, its questions, a ten-line worker entry, the store in its composition).
-- The app half, the greetings': `web/src/lib/onchain/indexer/`, composed in `web/src/lib/context/app.ts`.
-- In Node, for tests and scripts: `contracts/utils/indexer.ts` (`indexInProcess`, over SQLite) and `contracts/utils/in-process-chain.ts` (`deployInProcess`).
+- The framework half, app-agnostic, is jolly-roger `main`'s and arrives through this repo's stem: [`web/src/lib/indexer/`](web/src/lib/indexer/README.md) (`host.ts`, `follower.ts`, `worker-choice.ts`, `indexed.ts`, the switch) and, in Node, `contracts/utils/indexer.ts` (`indexInProcess`, over SQLite) and `contracts/utils/in-process-chain.ts` (`deployInProcess`).
+- The commit-reveal half is this repo's: `indexed-state.ts` and `cycle-stamp.ts` in the same folder (a board stamped with its cycle), the offline world's index forgotten with the world (`web/src/lib/game/offline/world-index.ts`), and the reference game's processor.
 
-It is behind ONE switch, the public variable `PUBLIC_INDEXER_ENABLED` (`web/src/lib/indexer/switch.ts`): `true` runs it; anything else composes nothing indexed, starts no worker, and every read is the direct one (eth_call), so a project can run on the chain's RPC alone. It is on in `web/.env` (the counts are this template's demo); a build mode turns it off in its own file, as jolly-roger `main`'s `web/.env.sepolia` does for its Sepolia build (`pnpm build sepolia` reads it over `web/.env`).
-
-An app that does not want it at all removes `web/src/lib/onchain/indexer/`, its composition in `context/app.ts`, the badge on the demo page and their tests; a template that drops the greetings drops the app half with them and keeps the switch for its own indexer.
+The folder's README says what a game writes: a processor, its questions, two ten-line worker entries, and the board handed to `createCommitRevealGame` behind the switch.
 
 ## Writing Deploy Scripts
 
@@ -453,7 +448,7 @@ Every one is inlined at build time, so a change needs a rebuild, and every one i
 | `PUBLIC_IMPERSONATE_ADDRESSES`        | Comma-separated addresses the burner offers to impersonate. Dev only; e2e runs set it empty.                                               |
 | `PUBLIC_USE_INTERNAL_EXPLORER`        | `true` to link addresses and transactions to the built-in `/explorer` instead of an external block explorer.                               |
 | `PUBLIC_EXPLORER_BLOCK_INDEX_ENABLED` | `true` to enable the explorer's block-index listing.                                                                                       |
-| `PUBLIC_INDEXER_ENABLED`              | `true` to run the in-browser indexer (see [Indexed State](#indexed-state)); anything else runs every read by eth_call, with no worker. On in `web/.env`; a mode's own file may turn it off. |
+| `PUBLIC_INDEXER_ENABLED`              | `true` to run the in-browser indexer (see [Indexed State](#indexed-state)); anything else runs every read by eth_call, with no worker. Off in `web/.env`; a game that indexes turns it on in its own. |
 | `PUBLIC_ENS_NODE_URL`                 | Mainnet RPC used for ENS name and avatar lookups. Empty disables ENS resolution, which is a pure enhancement.                              |
 | `PUBLIC_FAUCET_LINK`                  | Faucet URL opened in a popup for the user to claim from.                                                                                   |
 | `PUBLIC_FAUCET_API`                   | Faucet HTTP API, claimed from directly when set. Takes precedence over the link.                                                           |
