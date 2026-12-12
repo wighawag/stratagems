@@ -8,7 +8,7 @@
  * `contracts/deploy/030_deploy_lobby.ts` records on the factory. The simulation
  * route the preview runs is the lobby implementation's, built with that config.
  * Its `startBlock` is the table's own, the block it was created in, so a
- * reader of its history (the indexer at `with/indexer`) starts there rather
+ * reader of its history (the indexer, when its switch is on) starts there rather
  * than at the implementation's deployment. Everything else (the token, the
  * sale) is the world's.
  */
