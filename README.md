@@ -75,7 +75,7 @@ Start with `0001-capabilities-vs-app-context` (how things are passed down the co
 │   │   │   ├── account/          # Per-account data, operations, connectors
 │   │   │   ├── ui/               # This app's UI: navbar, banners, pending operations
 │   │   │   ├── view/             # View models derived from onchain + account state
-│   │   │   ├── onchain/          # Contract reads, and the greetings' indexer logic
+│   │   │   ├── onchain/          # Contract reads
 │   │   │   ├── indexer/          # An app's indexed state: the worker, the follower, the store
 │   │   │   ├── shadcn/           # Vendored shadcn-svelte components
 │   │   │   └── deployments.ts    # Auto-generated contract deployments
