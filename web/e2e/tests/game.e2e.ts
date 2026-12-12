@@ -1,4 +1,5 @@
-import {test, expect, describe} from '../fixtures/test';
+import type {Page} from '@playwright/test';
+import {test, expect, describe, connectPageAs} from '../fixtures/test';
 import {keptSignInOrigins} from '../fixtures/account-data';
 import {
 	actionsPerReveal,
@@ -6,6 +7,7 @@ import {
 	clearAnyMissedReveal,
 	claimantsOnCell,
 	clickCanvas,
+	currentPhase,
 	forgetSubmissionAndReload,
 	planManyOnCanvas,
 	plannedCellIDs,
@@ -652,5 +654,262 @@ describe('A submission the chain holds and this browser has lost', () => {
 				timeout: 120_000,
 			})
 			.toBe('Revealed');
+	});
+});
+
+/**
+ * THE PERSISTENT WORLD, joined while it is running.
+ *
+ * The world is the game's own deployment, played at `/play` with no `?game`:
+ * open entry, no creator, no lobby and no table (`CONTEXT.md`, "Table"). So a
+ * newcomer must be able to arrive at any moment of any cycle, stake, and play
+ * the next cycle beside whoever was already there, and the board they see on
+ * arriving must already hold what the earlier members placed.
+ *
+ * TWO BROWSERS, because every claim here is about the OTHER player. The
+ * newcomer arrives in the REVEAL PHASE of a cycle the first player has a
+ * commitment in, and plans during a reveal phase too: a plan made then is for
+ * the next cycle, and must survive the turnover rather than be dropped as
+ * stale. The contract has nothing to prove here (a funded reserve under open
+ * entry is a member at once, `UsingCommitReveal._takeSeat`); this proves the
+ * client lets a newcomer in at that moment.
+ *
+ * NO ACCOUNT CLAIM: each player connects in a browser context of its own,
+ * whose burner draws a fresh mnemonic, so neither address is anybody else's
+ * (as the table suite's guest), and every claim either makes is a new
+ * claimant on the cell it names, in a run on a reused chain too.
+ */
+describe('The persistent world, joined at any time', () => {
+	/** The game's address as the page's context holds it. */
+	async function gameAddress(page: Page): Promise<string> {
+		return page.evaluate(() =>
+			(
+				(globalThis as unknown as {context: any}).context.deployments.get()
+					.contracts.Game.address as string
+			).toLowerCase(),
+		);
+	}
+
+	/** The cycle the clock is in, and the one the submission is stamped for. */
+	async function cycles(
+		page: Page,
+	): Promise<{current: number; planned?: number}> {
+		return page.evaluate(() => {
+			const context = (globalThis as unknown as {context: any}).context;
+			const read = (store: {subscribe: (run: (v: any) => void) => any}) => {
+				let value: any;
+				const stop = store.subscribe((v: any) => (value = v));
+				if (typeof stop === 'function') stop();
+				else stop.unsubscribe();
+				return value;
+			};
+			const submission = read(context.game.submission);
+			return {
+				current: read(context.game.cycleInfo).currentCycleNumber,
+				planned:
+					submission.step === 'Planning' ? submission.cycleNumber : undefined,
+			};
+		});
+	}
+
+	/** Whether the board takes a turn right now. */
+	async function canPlay(page: Page): Promise<boolean> {
+		return page.evaluate(() => {
+			const context = (globalThis as unknown as {context: any}).context;
+			let value = false;
+			const stop = context.game.readyToPlay.subscribe(
+				(v: boolean) => (value = v),
+			);
+			stop();
+			return value;
+		});
+	}
+
+	async function waitForPhase(
+		page: Page,
+		phase: 'play' | 'reveal',
+		message: string,
+	): Promise<void> {
+		await expect
+			.poll(async () => (await currentPhase(page)).phase, {
+				message,
+				timeout: 120_000,
+				intervals: [250],
+			})
+			.toBe(phase);
+	}
+
+	async function joinWithAStake(
+		page: Page,
+		authoriseBrowser: (page: Page) => Promise<unknown>,
+	): Promise<void> {
+		await stake(page);
+		await authoriseToPlay(page, authoriseBrowser);
+		await expect
+			.poll(() => canPlay(page), {
+				message: 'staked, the board should take a turn',
+				timeout: 60_000,
+			})
+			.toBe(true);
+	}
+
+	async function commitNow(page: Page): Promise<void> {
+		const commit = page.getByRole('button', {name: /commit now/i});
+		if (await commit.isEnabled().catch(() => false)) {
+			await commit.click().catch(() => {});
+		}
+		await expect
+			.poll(async () => (await submissionStep(page)).step, {
+				message: 'the commitment should reach the chain',
+				timeout: 90_000,
+			})
+			.toBe('Committed');
+	}
+
+	async function revealed(page: Page): Promise<void> {
+		await expect
+			.poll(async () => (await submissionStep(page)).step, {
+				message: 'the submission should reveal itself',
+				timeout: 120_000,
+			})
+			.toBe('Revealed');
+	}
+
+	/** Plan one cell where the clock leaves room, and say which. */
+	async function planCell(
+		page: Page,
+		offset: {x: number; y: number},
+	): Promise<string> {
+		await page.bringToFront();
+		await planOnCanvas(page, offset);
+		const cellID = (await submissionStep(page)).cellID;
+		if (!cellID) throw new Error('no cell was planned');
+		return cellID;
+	}
+
+	/** Wait until a page's board shows `count` claimants on a cell. */
+	async function claimantsReach(
+		page: Page,
+		cellID: string,
+		count: number,
+		message: string,
+	): Promise<void> {
+		await expect
+			.poll(async () => claimantsOnCell(page, cellID), {
+				message,
+				timeout: 60_000,
+			})
+			.toBe(count);
+	}
+
+	test('lets a second player in mid-cycle, with no lobby and no table, to play the next cycle beside the first', async ({
+		browser,
+		authoriseBrowser,
+	}) => {
+		// Up to four 40 s cycles: the first player's, the newcomer's arrival and
+		// stake, the reveal phase it plans in, and the cycle both play.
+		test.setTimeout(480_000);
+		const contexts = [
+			await browser.newContext({storageState: {cookies: [], origins: []}}),
+			await browser.newContext({storageState: {cookies: [], origins: []}}),
+		];
+		try {
+			const first = await contexts[0].newPage();
+			const newcomer = await contexts[1].newPage();
+
+			// --- the first player, in the world with a commitment open -----------
+			await connectPageAs(first, 0, '/play/');
+			const world = await gameAddress(first);
+			await joinWithAStake(first, authoriseBrowser);
+			const firstCell = await planCell(first, {x: -90, y: -30});
+			const firstCellBefore = await claimantsOnCell(first, firstCell);
+			await commitNow(first);
+
+			// The newcomer comes in while that commitment is being opened.
+			await waitForPhase(
+				first,
+				'reveal',
+				'the reveal phase of the cycle the first player committed in',
+			);
+
+			// --- the newcomer arrives: the world, no lobby, no table -------------
+			await connectPageAs(newcomer, 0, '/play/');
+			expect(new URL(newcomer.url()).searchParams.get('game')).toBeNull();
+			expect(
+				await gameAddress(newcomer),
+				'the newcomer should be in the same world, not at a table',
+			).toBe(world);
+			await expect(newcomer.getByTestId('table-lobby')).toHaveCount(0);
+			await expect(newcomer.getByTestId('table-status')).toHaveCount(0);
+
+			// What the first player placed is on the newcomer's board.
+			await revealed(first);
+			await claimantsReach(
+				first,
+				firstCell,
+				firstCellBefore + 1,
+				"the first player's reveal should reach their board",
+			);
+			await claimantsReach(
+				newcomer,
+				firstCell,
+				firstCellBefore + 1,
+				"the newcomer's board should hold what the first player placed",
+			);
+
+			// --- the newcomer stakes, whatever phase it is -----------------------
+			await joinWithAStake(newcomer, authoriseBrowser);
+
+			// --- it plans during a reveal phase: for the next cycle --------------
+			await newcomer.bringToFront();
+			await waitForPhase(newcomer, 'reveal', 'a reveal phase to plan in');
+			await clickCanvas(newcomer, {x: 90, y: -30});
+			const planningAhead = await cycles(newcomer);
+			expect(
+				planningAhead.planned,
+				'a plan made in a reveal phase is for the next cycle',
+			).toBe(planningAhead.current + 1);
+			const newcomerCell = (await submissionStep(newcomer)).cellID;
+			if (!newcomerCell) throw new Error('the newcomer planned no cell');
+			const newcomerCellBefore = await claimantsOnCell(first, newcomerCell);
+			expect(await claimantsOnCell(newcomer, newcomerCell)).toBe(
+				newcomerCellBefore,
+			);
+
+			// --- the next cycle, played by both ----------------------------------
+			await waitForPhase(newcomer, 'play', 'the next cycle');
+			expect(
+				(await cycles(newcomer)).planned,
+				'the plan made in the reveal phase should survive into its cycle',
+			).toBe(planningAhead.current + 1);
+
+			// A cell of its own this time: a second placement on the same cell
+			// adds stake, not a claimant.
+			const secondCell = await planCell(first, {x: -90, y: 30});
+			const secondCellBefore = await claimantsOnCell(first, secondCell);
+			await commitNow(first);
+			await newcomer.bringToFront();
+			await commitNow(newcomer);
+			await revealed(first);
+			await revealed(newcomer);
+
+			// EACH SEES THE OTHER'S CLAIM, and its own.
+			for (const page of [first, newcomer]) {
+				await claimantsReach(
+					page,
+					newcomerCell,
+					newcomerCellBefore + 1,
+					"the newcomer's claim should reach both boards",
+				);
+				await claimantsReach(
+					page,
+					secondCell,
+					secondCellBefore + 1,
+					"the first player's claim should reach both boards",
+				);
+			}
+		} finally {
+			for (const context of contexts) await context.close();
+		}
 	});
 });
