@@ -176,7 +176,9 @@ web/test/lib/view/pending-operations.test.ts
 # already drops (its `with/local-signer` entry): these records describe a
 # contract this repo does not have. (jolly-roger's demo of the indexer, the
 # greetings' counts, was listed here too; it is jolly-roger `main`'s since the
-# conquest-tree plan's CB1a, and omitted in `main`'s list above.)
+# conquest-tree plan's CB1a, and omitted in `main`'s list above. Since CB1b
+# this node is `main` and this second stem, so these two entries are all it
+# keeps until CB1c removes it from the tree.)
 contracts/deployments/sepolia
 # And, for the same reason, jolly-roger `main`'s sepolia build configuration
 # (it turns the indexer's switch off for that deployment), which `integration`
