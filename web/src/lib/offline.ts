@@ -53,6 +53,10 @@ import {
 	type WorldNodeProvider,
 } from '#lib/game/offline/index.js';
 import {resolvePlacementConfig} from '#lib/placement/config.js';
+import {forgetPreviousWorldIndex} from '#lib/game/offline/world-index.js';
+import {INDEXER_PREFIX} from '#lib/placement/indexer/prefix.js';
+import {indexerEnabled} from '#lib/indexer/switch.js';
+import {PUBLIC_INDEXER_ENABLED} from '#lib/kit/env.js';
 
 /**
  * THIS GAME'S OFFLINE WORLD: the composition, which is the half
@@ -331,6 +335,13 @@ async function buildOfflineWorld(
 				onStep: booting,
 			}),
 		onStep: booting,
+	});
+	// THE INDEX OF A WORLD THE LOBBY FORGOT, deleted now that another starts
+	// (`#lib/game/offline/world-index.js`); nothing, with the indexer off.
+	forgetPreviousWorldIndex({
+		prefix: INDEXER_PREFIX,
+		indexerEnabled: indexerEnabled(PUBLIC_INDEXER_ENABLED),
+		chainId: world.deployments.get().chain.id,
 	});
 	const humans = humansAtThisDevice(table);
 
