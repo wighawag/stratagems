@@ -670,8 +670,8 @@ describe('A submission the chain holds and this browser has lost', () => {
  * newcomer arrives in the REVEAL PHASE of a cycle the first player has a
  * commitment in, and plans during a reveal phase too: a plan made then is for
  * the next cycle, and must survive the turnover rather than be dropped as
- * stale. The contract has nothing to prove here (a funded reserve under open
- * entry is a member at once, `UsingCommitReveal._takeSeat`); this proves the
+ * stale. The contract has nothing to prove here (staking under open entry
+ * makes a member at once, `UsingCommitReveal._takeSeat`); this proves the
  * client lets a newcomer in at that moment.
  *
  * NO ACCOUNT CLAIM: each player connects in a browser context of its own,
@@ -862,8 +862,29 @@ describe('The persistent world, joined at any time', () => {
 
 			// --- it plans during a reveal phase: for the next cycle --------------
 			await newcomer.bringToFront();
-			await waitForPhase(newcomer, 'reveal', 'a reveal phase to plan in');
+			// With room left in it, so the turnover cannot land between the
+			// click and the read; and no dialog over the canvas to eat the click.
+			await expect
+				.poll(
+					async () => {
+						const now = await currentPhase(newcomer);
+						return now.phase === 'reveal' && now.timeLeft > 3;
+					},
+					{
+						message: 'a reveal phase with room left to plan in',
+						timeout: 120_000,
+						intervals: [250],
+					},
+				)
+				.toBe(true);
+			await expect(newcomer.locator('[role="dialog"]')).toHaveCount(0);
 			await clickCanvas(newcomer, {x: 90, y: -30});
+			await expect
+				.poll(async () => (await submissionStep(newcomer)).step, {
+					message: 'clicking a cell in the reveal phase should plan it',
+					timeout: 15_000,
+				})
+				.toBe('Planning');
 			const planningAhead = await cycles(newcomer);
 			expect(
 				planningAhead.planned,
@@ -884,7 +905,7 @@ describe('The persistent world, joined at any time', () => {
 			).toBe(planningAhead.current + 1);
 
 			// A cell of its own this time: a second placement on the same cell
-			// adds stake, not a claimant.
+			// adds no claimant.
 			const secondCell = await planCell(first, {x: -90, y: 30});
 			const secondCellBefore = await claimantsOnCell(first, secondCell);
 			await commitNow(first);
