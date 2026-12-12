@@ -210,6 +210,7 @@ web/static/icon.svg
 # of the tree's review plan (2026-12-06). The stem's branch was named
 # `with/fuzd-pixi-indexer` (with a third page, `README.indexer.md`) from
 # 2026-10-31 until the conquest-tree plan's CB1c (2026-12-12, on jolly-roger's
-# `work` branch) made the indexer `main`'s and renamed it back.
+# `work` branch) removed its indexer stem (the indexer being `main`'s since
+# CB1a and CB1b) and renamed it back.
 README.fuzd-pixi.md
 README.pixi-js.md
