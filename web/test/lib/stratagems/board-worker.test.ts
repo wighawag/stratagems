@@ -4,7 +4,7 @@ import {boardWorker} from '#lib/stratagems/board/indexed-board.js';
 
 /**
  * WHICH WORKER FOLDS STRATAGEMS' BOARD. jolly-roger's `worker-choice.ts`
- * (template-commit-reveal's `upstream/with/indexer`) calls no chain a world
+ * (jolly-roger `main`'s, through template-commit-reveal `main`) calls no chain a world
  * unless the app says which are, so stratagems passes `isEmbeddedChainId`:
  * without it the offline world's board would be folded by the live worker,
  * under a tab election, looking for a publication a world never has.

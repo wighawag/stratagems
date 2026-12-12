@@ -1,9 +1,9 @@
 # The stem's files this repo carries MODIFIED, each with the reason it differs.
 #
 # WHAT THIS IS FOR. `.offshoot-omissions` lists what this repo does not carry
-# from its stem (template-commit-reveal `with/fuzd-pixi-indexer`); this lists
+# from its stem (template-commit-reveal `with/fuzd-pixi`); this lists
 # what it carries and changes. Everything else in the tree is either the stem's
-# byte for byte or this repo's own, so `git diff stem/with/fuzd-pixi-indexer
+# byte for byte or this repo's own, so `git diff stem/with/fuzd-pixi
 # main` reads as: the additions (stratagems), the omissions (listed there) and
 # these. A modified file is a conflict on every cascade that touches it, so
 # each one here is a cost paid on purpose, and the reason says what it buys.

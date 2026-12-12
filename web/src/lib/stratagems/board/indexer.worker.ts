@@ -1,6 +1,6 @@
 /**
  * THE WORKER ENTRY: where the stratagems indexer RUNS on a live chain, hosted by
- * the framework (`#lib/indexer/host.js`, `with/indexer`): one tab indexes and the
+ * the framework (`#lib/indexer/host.js`, the template's `main`): one tab indexes and the
  * others read, under the election the tab names this worker by, and a published
  * snapshot is installed when the tab names a publication.
  *

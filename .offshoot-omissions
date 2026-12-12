@@ -203,13 +203,13 @@ web/static/icon.svg
 # import, so it runs here unedited against lib/stratagems/render.
 
 # THE TEMPLATE'S BRANCH PAGES. A `README.<variant>.md` describes one branch of
-# the repository it is written in, and is true only there: these three name the
+# the repository it is written in, and is true only there: these two name the
 # reference game's files, which this repo replaces with its own game. They stay
 # in template-commit-reveal, on the branches they describe, and `README.md`
 # here links them ("Reading this repository against its template"). Since TR5
-# of the tree's review plan (2026-12-06); before it this entry was
-# `README.fuzd-pixi.md`, the page of the branch this repo grew from until
-# 2026-10-31, which the stem no longer has.
-README.fuzd-pixi-indexer.md
-README.indexer.md
+# of the tree's review plan (2026-12-06). The stem's branch was named
+# `with/fuzd-pixi-indexer` (with a third page, `README.indexer.md`) from
+# 2026-10-31 until the conquest-tree plan's CB1c (2026-12-12, on jolly-roger's
+# `work` branch) made the indexer `main`'s and renamed it back.
+README.fuzd-pixi.md
 README.pixi-js.md

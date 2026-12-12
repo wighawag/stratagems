@@ -1,6 +1,6 @@
 /**
  * STRATAGEMS' BOARD, as the framework's state seam (`OnchainStateStore`): its
- * etherfold processor, hosted by the framework (`#lib/indexer/index.js`, `with/indexer`),
+ * etherfold processor, hosted by the framework (`#lib/indexer/index.js`, the template's `main`),
  * not the template's poller.
  *
  * What is stratagems' here is the answer to each of `createIndexedState`'s
