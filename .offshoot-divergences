@@ -52,7 +52,7 @@ contracts/zellij.kdl                      the contracts' own panes: the tests an
 
 # The web app
 web/package.json                          stratagems-web: its dependencies (pixi, Sentry, common/, the indexer) and scripts, and `#app-specific` naming stratagems' game.ts, not the reference game's; its AGPL-3.0 licence
-web/.env                                  ldenv reads the root .env too, and stratagems' snapshot service
+web/.env                                  ldenv reads the root .env too, stratagems' snapshot service, and the indexer's switch on (its board is its processor's, with no poller)
 web/.gitignore                            also ignores the indexed states and the processor bundle, generated from common/ and the indexer
 web/.prettierignore                       also ignores the indexed states, the processor bundle and robots.txt
 web/vite.plugins.ts                       Sentry error reports when a token is set, the worker and build settings, and the processor bundle served in dev, in the file whose job is to differ

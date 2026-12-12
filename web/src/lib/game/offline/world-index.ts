@@ -18,15 +18,22 @@ export const INDEXED_CHAIN_ID_STORAGE_KEY = 'offline-world:indexed-chain-id';
  * its deletion until it lets go, and a world's boot is not worth holding for
  * the cleanup of the one before it. `prefix` is the game's indexer prefix, the
  * one its processor's databases are named under.
+ *
+ * With the indexer switched off (`indexerEnabled: false`, the composition's
+ * reading of `PUBLIC_INDEXER_ENABLED`, `#lib/indexer/switch.js`) it touches
+ * nothing: no world is indexed, so there is no index to forget nor to remember.
  */
 export function forgetPreviousWorldIndex(params: {
 	prefix: string;
 	chainId: number;
+	/** Defaults to true: a game whose board is always indexed passes nothing. */
+	indexerEnabled?: boolean;
 	/** Defaults to `localStorage`. */
 	storage?: Pick<Storage, 'getItem' | 'setItem'>;
 	/** Defaults to `#lib/indexer/index.js`'s `deleteWorldIndex` (tests replace it). */
 	deleteIndex?: (prefix: string, chainId: number) => Promise<void>;
 }): void {
+	if (params.indexerEnabled === false) return;
 	const storage = params.storage ?? localStorage;
 	const deleteIndex = params.deleteIndex ?? deleteWorldIndex;
 	const previous = Number(storage.getItem(INDEXED_CHAIN_ID_STORAGE_KEY));
