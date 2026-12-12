@@ -6,7 +6,7 @@ import {
 
 /**
  * THE INDEX OF A WORLD THE LOBBY FORGOT, deleted when the next world starts
- * (K2-9): a step of the offline world on the branches that index it. Node
+ * (K2-9): a step of the offline world, when the indexer's switch is on. Node
  * only, the deletion a fake (`deleteWorldIndex`'s own test is
  * `indexer/worker-choice.test.ts`).
  */
@@ -98,7 +98,7 @@ describe('forgetPreviousWorldIndex', () => {
 		expect(storage.items.get(INDEXED_CHAIN_ID_STORAGE_KEY)).toBe('111');
 	});
 
-	it('keeps the key every world on this branch has written', () => {
+	it('keeps the key every indexed world has written', () => {
 		expect(INDEXED_CHAIN_ID_STORAGE_KEY).toBe('offline-world:indexed-chain-id');
 	});
 });
