@@ -1,6 +1,7 @@
-import {describe, it, expect, vi} from 'vitest';
+import {describe, it, expect, vi, beforeEach} from 'vitest';
 import {readable, get} from 'svelte/store';
 import {createPlacementBoard} from '#lib/placement/board.js';
+import {createIndexedBoard} from '#lib/placement/indexer/board.js';
 import {emptyBoard, zonesForCamera} from '#lib/placement/state.js';
 import type {OnchainStateStore} from '#lib/onchain/state.js';
 import type {BoardState} from '#lib/placement/state.js';
@@ -13,6 +14,13 @@ import type {BoardState} from '#lib/placement/state.js';
  * the game's processor folding its events in a worker, and the poller the
  * skeleton offers is never asked for.
  */
+
+// Spied, not replaced: off must never call it, on must.
+vi.mock('#lib/placement/indexer/board.js', {spy: true});
+
+beforeEach(() => {
+	vi.mocked(createIndexedBoard).mockClear();
+});
 
 const ADDRESS = '0x5FbDB2315678afecb367f032d93F642f64180aa3';
 const deployments = {
@@ -57,12 +65,14 @@ describe('createPlacementBoard', () => {
 		// Subscribing starts no host: there is no indexed store to start one.
 		get(result);
 		expect(host).not.toHaveBeenCalled();
+		expect(createIndexedBoard).not.toHaveBeenCalled();
 	});
 
 	it('on: the board is the indexed store, and the poller is never asked for', () => {
 		const poll = vi.fn(polled);
 		const result = createPlacementBoard({poll}, params(true));
 		expect(poll).not.toHaveBeenCalled();
-		expect(typeof result.subscribe).toBe('function');
+		expect(createIndexedBoard).toHaveBeenCalledTimes(1);
+		expect(result).toBe(vi.mocked(createIndexedBoard).mock.results[0].value);
 	});
 });
