@@ -8,8 +8,9 @@
  * `faucet` method, demo-fixes DF3). Undefined when the app has no faucet, so
  * neither caller offers the route.
  *
- * One function, so both callers aim the faucet the same way, and read its
- * configuration at the claim, as `core/ui/faucet` does.
+ * One function, so both callers aim the faucet the same way. Whether there
+ * is a faucet is decided when this is called (the build's configuration); its
+ * API and link are read at each claim, as `core/ui/faucet` does.
  */
 import {faucetConfigured, type Faucet} from '#lib/core/ui/faucet/index.js';
 import type {FaucetClaimDeps} from '#lib/core/ui/faucet/faucet-actions.js';

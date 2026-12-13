@@ -457,7 +457,9 @@ export type TablesLobby = {
 	/**
 	 * Create a table of `seats` playing `cycles` (the default when omitted),
 	 * with the game's own options (none when omitted), the connected ACCOUNT
-	 * its creator; resolves to its address.
+	 * its creator (or this browser's key, for an account that cannot send: see
+	 * {@link createTablesLobby}); resolves to its address, or undefined when it
+	 * stopped (at the `Funding` step among others).
 	 */
 	create(
 		seats: number,
@@ -526,14 +528,30 @@ export function createTablesLobby(params: {
 		}
 	}
 
-	/** What `Funding` waits on: the table the creator asked for. */
+	/**
+	 * What `Funding` waits on: the table the creator asked for, and the key it
+	 * is for. Also the token of the attempt: a claim compares it after the
+	 * faucet answers, so a newer `create` wins.
+	 */
 	let awaitingFunds:
-		{seats: number; cycles: number; gameOptions: `0x${string}`} | undefined;
+		| {
+				seats: number;
+				cycles: number;
+				gameOptions: `0x${string}`;
+				key: `0x${string}`;
+		  }
+		| undefined;
 
 	async function create(
 		seats: number,
 		options?: {cycles?: number; gameOptions?: `0x${string}`},
 	) {
+		// NEVER TWO AT ONCE: a table is created per click, and one already being
+		// sent, or funded by a claim in flight, would be a second table.
+		const now = get(creating);
+		if (now.step === 'Creating' || (now.step === 'Funding' && now.claiming)) {
+			return undefined;
+		}
 		const cycles = clampTableCycles(options?.cycles ?? DEFAULT_TABLE_CYCLES);
 		const gameOptions = options?.gameOptions ?? NO_GAME_OPTIONS;
 		awaitingFunds = undefined;
@@ -553,7 +571,7 @@ export function createTablesLobby(params: {
 				throw new Error('Connect a wallet to create a table.');
 			}
 			if (!(await keyCanPay(key.address))) {
-				awaitingFunds = {seats, cycles, gameOptions};
+				awaitingFunds = {seats, cycles, gameOptions, key: key.address};
 				creating.set({step: 'Funding', seats, cycles, address: key.address});
 				return undefined;
 			}
@@ -605,9 +623,16 @@ export function createTablesLobby(params: {
 		}
 		const asked = awaitingFunds;
 		const {seats, cycles} = asked;
+		if (key.address.toLowerCase() !== asked.key.toLowerCase()) {
+			// Another account since: its key is not the one that was short.
+			awaitingFunds = undefined;
+			creating.set({step: 'Idle'});
+			return undefined;
+		}
 		creating.set({...current, claiming: true, error: undefined});
 		try {
 			const result = await params.fundSigner(key.address);
+			if (awaitingFunds !== asked) return undefined;
 			if (result.status === 'cancelled') {
 				// Closing the faucet is an answer: the claim stays on offer.
 				creating.set({step: 'Funding', seats, cycles, address: key.address});
@@ -714,7 +739,10 @@ export type TableState =
 			roster: Roster;
 			/** The seats, laid out with their occupants. */
 			table: readonly TableSeat[];
-			/** Whether this account created the table, and so starts it. */
+			/**
+			 * Whether this account (or this browser's key, for an account that
+			 * cannot send) created the table, and so starts it.
+			 */
 			isCreator: boolean;
 			/** Whether this browser's identity holds a seat. */
 			seated: boolean;
@@ -758,7 +786,9 @@ export function createTableStore(params: {
 	/**
 	 * This browser's identity as the contract keys it, which is what a member
 	 * is (`#lib/game/identity.js`'s `onchainIdentity` of the game's active
-	 * identity). The creator is an ACCOUNT, compared with `deps.account`.
+	 * identity). The creator is an ACCOUNT, compared with `deps.account`, or
+	 * this browser's key (`deps.signerExecutor`), which creates for an account
+	 * that cannot send.
 	 */
 	you: Readable<bigint | undefined>;
 	/** Called after the creator's transactions land, so the game re-reads its cycle. */
@@ -777,10 +807,8 @@ export function createTableStore(params: {
 
 	/** Whether this browser's key created the table. */
 	function keyIsCreator(creator: `0x${string}`): boolean {
-		// Tolerated missing: a caller that composes no signer has no key.
-		const signer = deps.signerExecutor && get(deps.signerExecutor);
+		const signer = get(deps.signerExecutor);
 		return (
-			!!signer &&
 			signer.status === 'ready' &&
 			signer.address.toLowerCase() === creator.toLowerCase()
 		);

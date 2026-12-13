@@ -134,7 +134,8 @@
 			<Button
 				class="mt-4 block"
 				data-testid="table-create"
-				disabled={$creating?.step === 'Creating'}
+				disabled={$creating?.step === 'Creating' ||
+					($creating?.step === 'Funding' && $creating.claiming)}
 				onclick={() => void create()}
 				>{$creating?.step === 'Creating'
 					? 'Creating...'

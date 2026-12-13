@@ -159,7 +159,8 @@
 		{:else}
 			<p class="text-sm text-muted-foreground">
 				Your account already authorised this browser when you signed in, so
-				there is nothing to sign. The next thing that happens is the payment.
+				there is nothing to sign.
+				{#if !$acquisition.viaFaucet}The next thing that happens is the payment.{/if}
 			</p>
 		{/if}
 		<ul class="mt-3 list-disc space-y-1 pl-5 text-sm text-muted-foreground">

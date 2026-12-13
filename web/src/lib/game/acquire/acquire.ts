@@ -25,9 +25,11 @@
  * what they paid for and this browser is not yet authorised, which is exactly
  * the state a separate `authorise` step exists for.
  *
- * Unlike a move, this SPENDS THE PLAYER'S OWN MONEY, so it goes through
- * `accountExecutor` and prompts the wallet, and through `balanceCheck` so a
- * player who cannot cover it is told before signing rather than after. Moves go
+ * Unlike a move, this SPENDS THE PLAYER'S OWN MONEY, so it goes through the
+ * payer the player chose (`accountExecutor`, another wallet, or this browser's
+ * key funded by the faucet for an account that cannot send) and through
+ * `balanceCheck`, so a player who cannot cover it is told before signing
+ * rather than after. Moves go
  * the other way (silent, signer-paid) and the game's commit-reveal adapter
  * explains why.
  *
@@ -267,8 +269,9 @@ export function stipendFor(params: {
  *
  * The template's vocabulary, from `ui/delegation/registration.ts`, minus the
  * routes that cannot happen here: the owner never sends the registration
- * itself, because the SIGNER sends it out of the stipend this call forwards, so
- * `direct` is not among these however the thing is paid for.
+ * itself, because the SIGNER sends it out of the stipend this call forwards (or,
+ * on the faucet route, out of what the faucet gave it), so `direct` is not
+ * among these however the thing is paid for.
  *
  * `silent-signature` is the development burner, which signs live from a key in
  * this browser and opens nothing. It is the template's `silentSigner` flag by
@@ -819,7 +822,13 @@ export function createAcquisition(params: {
 		const offered = offeredMethods();
 		const usable = availablePaymentMethods(offered);
 
-		if (usable.length === 0) {
+		// The faucet LISTED but closed (the account withdrew this browser) has a
+		// reason of its own to show, which the chooser shows greyed out: the
+		// explanation below is about a missing wallet, and would be wrong.
+		const faucetBlocked = offered.some(
+			(method) => method.id === 'faucet' && !method.available,
+		);
+		if (usable.length === 0 && !faucetBlocked) {
 			// A real, reachable state: no wallet on the account and none installed.
 			// It gets the honest explanation rather than a disabled button.
 			state.set({
@@ -947,7 +956,7 @@ export function createAcquisition(params: {
 				payer.kind === 'faucet' &&
 				!(await keyCanPay(payer.address, !!authorised))
 			) {
-				awaitingFunds = {payer, authorised};
+				awaitingFunds = {payer, authorised, owner: $owner};
 				state.set({step: 'Funding', address: payer.address});
 				return;
 			}
@@ -962,6 +971,11 @@ export function createAcquisition(params: {
 	 * Whether this browser's key already holds the price and the gas, its own
 	 * registration's included when it registers: a claim whose purchase did not
 	 * go through left it funded, and asking the faucet again would be refused.
+	 *
+	 * The FEE AS IT IS, as the balance check prices it, not `spendableBalance`'s
+	 * doubled reserve: a stricter rule here than there would send a key that can
+	 * pay to a faucet that may refuse it (one claim a day), with no way on.
+	 * `acquisition.gas` is already a generous round figure.
 	 */
 	async function keyCanPay(
 		address: `0x${string}`,
@@ -971,23 +985,39 @@ export function createAcquisition(params: {
 		const $gasFee = get(deps.gasFee);
 		const maxFeePerGas =
 			$gasFee.step === 'Loaded' ? effectiveGasPrice($gasFee) : 0n;
-		const spendable = spendableBalance({
-			balance,
-			maxFeePerGas,
-			gas: acquisition.gas + (registers ? REGISTRATION_GAS : 0n),
-		});
+		const gas = acquisition.gas + (registers ? REGISTRATION_GAS : 0n);
 		// Nothing at all is never enough, even when the fee is not known yet: gas
 		// is never free on a chain with a faucet.
-		return balance > 0n && spendable >= acquisition.price;
+		return balance > 0n && balance >= acquisition.price + gas * maxFeePerGas;
 	}
 
-	/** What `Funding` waits on: the payer and the credential already in hand. */
+	/**
+	 * What `Funding` waits on: the payer, the credential already in hand, and
+	 * the owner they were gathered for.
+	 *
+	 * ALSO THE TOKEN OF THE ATTEMPT. A claim compares it after the faucet
+	 * answers, so a Cancel (or a fresh `buy`) while the faucet was busy is
+	 * honoured: the old attempt neither buys nor reopens the dialog.
+	 */
 	let awaitingFunds:
 		| {
 				payer: Awaited<ReturnType<typeof payerFor>>;
 				authorised: Awaited<ReturnType<typeof credentialIfNeeded>>;
+				owner: `0x${string}`;
 		  }
 		| undefined;
+
+	/** Whether the account and its key are still the ones `mine` was for. */
+	function stillFor(mine: NonNullable<typeof awaitingFunds>): boolean {
+		const $owner = get(owner);
+		const $signer = get(deps.signerExecutor);
+		return (
+			!!$owner &&
+			$owner.toLowerCase() === mine.owner.toLowerCase() &&
+			$signer.status === 'ready' &&
+			$signer.address.toLowerCase() === mine.payer.address.toLowerCase()
+		);
+	}
 
 	async function claim() {
 		const current = value();
@@ -999,10 +1029,21 @@ export function createAcquisition(params: {
 		) {
 			return;
 		}
-		const {payer, authorised} = awaitingFunds;
+		const mine = awaitingFunds;
+		const {payer, authorised} = mine;
+		if (!stillFor(mine)) {
+			// Signed out, or another account, since the dialog opened: what was
+			// gathered is for somebody else.
+			awaitingFunds = undefined;
+			state.set({step: 'Idle'});
+			return;
+		}
 		state.set({step: 'Funding', address: payer.address, claiming: true});
 		try {
 			const result = await params.fundSigner(payer.address);
+			// Cancelled, bought again, or another account while the faucet worked:
+			// this attempt is over, whatever the faucet said.
+			if (awaitingFunds !== mine || !stillFor(mine)) return;
 			if (result.status === 'cancelled') {
 				// Closing the faucet is an answer, not a fault: the claim stays on offer.
 				state.set({step: 'Funding', address: payer.address});
@@ -1021,6 +1062,7 @@ export function createAcquisition(params: {
 			awaitingFunds = undefined;
 			await purchase(payer, authorised);
 		} catch (error) {
+			if (awaitingFunds !== mine) return;
 			fail(error);
 		}
 	}
