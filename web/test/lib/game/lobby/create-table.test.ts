@@ -232,3 +232,19 @@ describe('creating a table from an account that cannot send', () => {
 		});
 	});
 });
+
+describe('creating a table from the key, against the races', () => {
+	it('creates one table, not two, when Create is pressed while the faucet is busy', async () => {
+		const {store, keyWrite, fundSigner} = hosted();
+		await store.create(2);
+		let answer!: (value: never) => void;
+		fundSigner.mockImplementationOnce(
+			() => new Promise((resolve) => (answer = resolve as never)),
+		);
+		const claiming = store.claim();
+		expect(await store.create(2)).toBeUndefined();
+		answer({status: 'funded', dispensed: 10n ** 16n} as never);
+		await claiming;
+		expect(keyWrite).toHaveBeenCalledTimes(1);
+	});
+});
