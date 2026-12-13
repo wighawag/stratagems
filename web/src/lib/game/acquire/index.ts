@@ -24,6 +24,7 @@ export {
 	type AcquisitionStore,
 } from './acquire';
 export {findPendingAcquisition, type PendingAcquisition} from './pending';
+export {signerFaucet} from './signer-faucet';
 // The registration step with no dialog in front of it, for an offline world.
 // jolly-roger's since K2a (`#lib/ui/delegation/authorise-here.js`, moved up from
 // this rail's `authorise.ts`), re-exported here so a game keeps importing the

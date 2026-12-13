@@ -1,5 +1,5 @@
 import {describe, it, expect, vi} from 'vitest';
-import {get, writable} from 'svelte/store';
+import {get, readable, writable} from 'svelte/store';
 import {
 	clampOptionValue,
 	clampTableCycles,
@@ -233,6 +233,26 @@ describe('a table store', () => {
 		if (state.step !== 'Loaded') throw new Error(state.step);
 		expect(state.isCreator).toBe(false);
 		expect(state.seated).toBe(true);
+	});
+
+	it("counts this browser's key as the creator: an account that cannot send creates from it", async () => {
+		// An email account has no wallet, so its table is created by the key the
+		// app derives for it (the same key in every browser it signs in from),
+		// and the contract lets the creator start and forfeit as itself.
+		const roster = rosterOf({creator: BOB});
+		const table = createTableStore({
+			deps: {
+				publicClient: {readContract: lobbyReader(() => roster)},
+				account: writable(ALICE),
+				signerExecutor: readable({status: 'ready', address: BOB}),
+			} as never,
+			table: TABLE,
+			you: writable(BigInt(ALICE)),
+		});
+		await table.update();
+		const state = get(table);
+		if (state.step !== 'Loaded') throw new Error(state.step);
+		expect(state.isCreator).toBe(true);
 	});
 
 	it('fails visibly when the address is not a table', async () => {

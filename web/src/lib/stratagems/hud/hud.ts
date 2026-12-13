@@ -338,6 +338,11 @@ export function acquisitionBusyLabel(
 			return 'Choose how to pay...';
 		case 'Consent':
 			return 'Confirm to continue...';
+		case 'Funding':
+			// The faucet route: this browser's key pays, once the faucet funds it.
+			return state.claiming
+				? 'Waiting for the faucet...'
+				: 'Get test funds to continue...';
 		case 'Registering':
 			// No prompt for this one: the signer sends it itself, out of the stipend
 			// the purchase just gave it. Unexplained it looks like a hang after the
