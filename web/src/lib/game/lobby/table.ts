@@ -599,7 +599,11 @@ export function createTablesLobby(params: {
 		});
 	}
 
-	/** Whether the key already holds the gas of creating a table. */
+	/**
+	 * Whether the key already holds the gas of creating a table, at the chain
+	 * fee: no stricter than the balance check, which still catches a key short
+	 * at its own price (see the acquisition's `keyCanPay`).
+	 */
 	async function keyCanPay(address: `0x${string}`): Promise<boolean> {
 		const balance = await deps.publicClient.getBalance({address});
 		const $gasFee = get(deps.gasFee);
@@ -633,6 +637,15 @@ export function createTablesLobby(params: {
 		try {
 			const result = await params.fundSigner(key.address);
 			if (awaitingFunds !== asked) return undefined;
+			// Another account while the faucet worked: its key is not the one
+			// that was short, and the old key would create a table nobody here
+			// counts as theirs.
+			const now = keyThatCanCreate();
+			if (!now || now.address.toLowerCase() !== asked.key.toLowerCase()) {
+				awaitingFunds = undefined;
+				creating.set({step: 'Idle'});
+				return undefined;
+			}
 			if (result.status === 'cancelled') {
 				// Closing the faucet is an answer: the claim stays on offer.
 				creating.set({step: 'Funding', seats, cycles, address: key.address});
