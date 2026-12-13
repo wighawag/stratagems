@@ -972,10 +972,12 @@ export function createAcquisition(params: {
 	 * registration's included when it registers: a claim whose purchase did not
 	 * go through left it funded, and asking the faucet again would be refused.
 	 *
-	 * The FEE AS IT IS, as the balance check prices it, not `spendableBalance`'s
-	 * doubled reserve: a stricter rule here than there would send a key that can
-	 * pay to a faucet that may refuse it (one claim a day), with no way on.
-	 * `acquisition.gas` is already a generous round figure.
+	 * At the chain fee (base fee plus the average tip), not `spendableBalance`'s
+	 * doubled reserve: no stricter than the balance check, which prices the real
+	 * estimate at the fast fee and still catches a key short at its own price.
+	 * A stricter rule here would send a key that can pay to a faucet that may
+	 * refuse it (one claim a day), with no way on. `acquisition.gas` is already
+	 * a generous round figure.
 	 */
 	async function keyCanPay(
 		address: `0x${string}`,

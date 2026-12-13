@@ -1,5 +1,5 @@
 import {describe, expect, it, vi} from 'vitest';
-import {get, readable} from 'svelte/store';
+import {get, readable, writable} from 'svelte/store';
 import {encodeAbiParameters, encodeEventTopics, parseAbi} from 'viem';
 import {
 	createTablesLobby,
@@ -135,13 +135,21 @@ describe('creating a table', () => {
  */
 const KEY = '0x00000000000000000000000000000000000000bb' as const;
 
-function hosted(options: {keyBalance?: bigint; fundSigner?: boolean} = {}) {
+function hosted(
+	options: {keyBalance?: bigint; fundSigner?: boolean; fee?: bigint} = {},
+) {
 	let keyBalance = options.keyBalance ?? 0n;
 	const keyWrite = vi.fn(async () => `0x${'44'.repeat(32)}` as const);
 	const fundSigner = vi.fn(async (address: `0x${string}`) => {
 		expect(address).toBe(KEY);
 		keyBalance += 10n ** 16n;
 		return {status: 'funded' as const, dispensed: 10n ** 16n};
+	});
+	const signer = writable<any>({
+		status: 'ready',
+		client: {writeContract: keyWrite},
+		account: KEY,
+		address: KEY,
 	});
 	const deps = {
 		publicClient: {
@@ -152,15 +160,18 @@ function hosted(options: {keyBalance?: bigint; fundSigner?: boolean} = {}) {
 			getBalance: vi.fn(async () => keyBalance),
 		},
 		accountExecutor: readable({status: 'cannot-send'}),
-		signerExecutor: readable({
-			status: 'ready',
-			client: {writeContract: keyWrite},
-			account: KEY,
-			address: KEY,
-		}),
+		signerExecutor: signer,
 		connection: {ensureConnected: vi.fn(async () => undefined)},
 		deployments: {get: () => ({})},
-		gasFee: readable({step: 'Idle'}),
+		gasFee: readable(
+			options.fee === undefined
+				? {step: 'Idle'}
+				: {
+						step: 'Loaded',
+						baseFeePerGas: options.fee,
+						average: {maxPriorityFeePerGas: 0n},
+					},
+		),
 		balanceCheck: {
 			ensureCanAfford: vi.fn(async (request: any) => request.contract),
 		},
@@ -175,7 +186,7 @@ function hosted(options: {keyBalance?: bigint; fundSigner?: boolean} = {}) {
 		lobby: lobby as never,
 		fundSigner: options.fundSigner === false ? undefined : fundSigner,
 	});
-	return {store, deps, keyWrite, fundSigner};
+	return {store, deps, keyWrite, fundSigner, signer};
 }
 
 describe('creating a table from an account that cannot send', () => {
@@ -246,5 +257,28 @@ describe('creating a table from the key, against the races', () => {
 		answer({status: 'funded', dispensed: 10n ** 16n} as never);
 		await claiming;
 		expect(keyWrite).toHaveBeenCalledTimes(1);
+	});
+
+	it('creates nothing when the account changed while the faucet was busy', async () => {
+		const {store, keyWrite, fundSigner, signer} = hosted();
+		await store.create(2);
+		let answer!: (value: never) => void;
+		fundSigner.mockImplementationOnce(
+			() => new Promise((resolve) => (answer = resolve as never)),
+		);
+		const claiming = store.claim();
+		signer.set({status: 'not-connected'});
+		answer({status: 'funded', dispensed: 10n ** 16n} as never);
+		expect(await claiming).toBeUndefined();
+		expect(keyWrite).not.toHaveBeenCalled();
+	});
+
+	it('keeps back the gas of creating, at the chain fee', async () => {
+		const short = hosted({fee: 1n, keyBalance: 399_999n});
+		await short.store.create(2);
+		expect(get(short.store.creating).step).toBe('Funding');
+		const enough = hosted({fee: 1n, keyBalance: 400_000n});
+		await enough.store.create(2);
+		expect(enough.keyWrite).toHaveBeenCalledTimes(1);
 	});
 });
