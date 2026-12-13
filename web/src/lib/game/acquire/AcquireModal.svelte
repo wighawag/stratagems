@@ -45,6 +45,11 @@
 		decimals: number;
 		symbol: string;
 	} = $props();
+
+	// The buttons sit in `Modal.Footer`, where an app's own dialog frame finds
+	// them (and the Cancel by its `data-dismiss`), laid out as they were when
+	// they sat in a plain row: left-aligned, side by side at every width.
+	const FOOTER_AS_BEFORE = 'mt-4 flex-row sm:justify-start';
 </script>
 
 <!--
@@ -168,17 +173,22 @@
 				<li>{bullet}</li>
 			{/each}
 		</ul>
-		<div class="mt-4 flex gap-2">
+		<Modal.Footer class={FOOTER_AS_BEFORE}>
 			<!-- The button names what pressing it does. "Sign and buy" in front of a
 			     purchase with nothing to sign describes a step that will not
 			     happen. -->
 			<Button size="sm" onclick={() => acquisition.confirmConsent()}>
 				{opensAWallet($acquisition.authorisation) ? 'Sign and buy' : 'Buy'}
 			</Button>
-			<Button size="sm" variant="outline" onclick={() => acquisition.dismiss()}>
+			<Button
+				data-dismiss
+				size="sm"
+				variant="outline"
+				onclick={() => acquisition.dismiss()}
+			>
 				Cancel
 			</Button>
-		</div>
+		</Modal.Footer>
 	{/if}
 </Modal.Root>
 
@@ -211,7 +221,7 @@
 				{$acquisition.error}
 			</p>
 		{/if}
-		<div class="mt-4 flex gap-2">
+		<Modal.Footer class={FOOTER_AS_BEFORE}>
 			<Button
 				size="sm"
 				disabled={$acquisition.claiming}
@@ -220,10 +230,15 @@
 			>
 				{$acquisition.claiming ? 'Waiting for the faucet...' : 'Get test funds'}
 			</Button>
-			<Button size="sm" variant="outline" onclick={() => acquisition.dismiss()}>
+			<Button
+				data-dismiss
+				size="sm"
+				variant="outline"
+				onclick={() => acquisition.dismiss()}
+			>
 				Cancel
 			</Button>
-		</div>
+		</Modal.Footer>
 	{/if}
 </Modal.Root>
 
