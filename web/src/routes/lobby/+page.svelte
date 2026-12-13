@@ -14,7 +14,8 @@
 -->
 <script lang="ts">
 	import {onMount} from 'svelte';
-	import {getAppContext, route} from '#lib';
+	import {faucet, getAppContext, route} from '#lib';
+	import {signerFaucet} from '#lib/game/acquire/index.js';
 	import DefaultHead from '#lib/metadata/DefaultHead.svelte';
 	import Button from '#lib/shadcn/ui/button/button.svelte';
 	import {lobby} from '#lib/context/index.js';
@@ -33,7 +34,13 @@
 
 	const context = getAppContext();
 	const tablesLobby = lobby
-		? createTablesLobby({deps: context, lobby})
+		? createTablesLobby({
+				deps: context,
+				lobby,
+				// An account that cannot send creates from this browser's key, which
+				// the faucet funds: see `createTablesLobby`.
+				fundSigner: signerFaucet(context, faucet),
+			})
 		: undefined;
 	const tables = tablesLobby?.tables;
 	const creating = tablesLobby?.creating;
@@ -62,6 +69,11 @@
 				: {}),
 		});
 		// A table is a context of its own: a page load, not a navigation.
+		if (table) location.assign(linkTo(table));
+	}
+
+	async function claim() {
+		const table = await tablesLobby?.claim();
 		if (table) location.assign(linkTo(table));
 	}
 
@@ -130,6 +142,28 @@
 			>
 			{#if $creating?.step === 'Failed'}
 				<p class="mt-2 text-xs text-red-400">{$creating.message}</p>
+			{:else if $creating?.step === 'Funding'}
+				<!-- An account that cannot send creates from this browser's key; the
+				     faucet funds it on a click of its own, since it may open a popup. -->
+				<div class="mt-3 rounded-md border p-3" data-testid="table-funding">
+					<p class="text-sm text-muted-foreground">
+						This browser's key creates the table, with free test funds from the
+						faucet.
+					</p>
+					{#if $creating.error}
+						<p class="mt-2 text-xs text-red-400">{$creating.error}</p>
+					{/if}
+					<Button
+						size="sm"
+						class="mt-2"
+						data-testid="table-get-funds"
+						disabled={$creating.claiming}
+						onclick={() => void claim()}
+						>{$creating.claiming
+							? 'Waiting for the faucet...'
+							: 'Get test funds'}</Button
+					>
+				</div>
 			{/if}
 		</div>
 

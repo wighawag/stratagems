@@ -30,12 +30,15 @@
  * options (`gameOptions`, a `bytes32` the base stores and never reads), which
  * only the game's module encodes and decodes; the reference game sends none.
  */
-import {derived, get, writable, type Readable} from 'svelte/store';
+import {derived, get, readable, writable, type Readable} from 'svelte/store';
 import {parseAbi, parseEventLogs, isAddress} from 'viem';
 import type {CoreServices} from '#lib/context/core.js';
 import type {TypedDeployments} from '#lib/deployments-store.js';
 import {sendMove} from '#lib/game/core/commit-reveal/send.js';
 import {InsufficientFundsError} from '#lib/core/transaction/index.js';
+import {createBalanceStore} from '#lib/core/connection/balance.js';
+import {effectiveGasPrice} from '#lib/core/connection/gasFee.js';
+import type {FundPayerResult} from '#lib/ui/credits/get-credits.js';
 import type {CycleConfig} from '#lib/game/core/cycle.js';
 import {tableAtRoster, type TableSeat} from './seats';
 
@@ -428,6 +431,22 @@ export type TablesState =
 export type CreateTableState =
 	| {step: 'Idle'}
 	| {step: 'Creating'; seats: number; cycles: number}
+	/**
+	 * An account that cannot send creates from this browser's key, which holds
+	 * too little: the faucet funds it on a click (`claim`), since a faucet may
+	 * answer with a popup and a browser opens one only on a click.
+	 */
+	| {
+			step: 'Funding';
+			seats: number;
+			cycles: number;
+			/** This browser's key, which the faucet funds. */
+			address: `0x${string}`;
+			/** The faucet has been asked and has not answered yet. */
+			claiming?: boolean;
+			/** What the faucet said when it refused. */
+			error?: string;
+	  }
 	| {step: 'Created'; table: `0x${string}`}
 	| {step: 'Failed'; message: string};
 
@@ -444,12 +463,32 @@ export type TablesLobby = {
 		seats: number,
 		options?: {cycles?: number; gameOptions?: `0x${string}`},
 	): Promise<`0x${string}` | undefined>;
+	/**
+	 * Answer `Funding`: ask the faucet to fund this browser's key, then create
+	 * the table from it; resolves to its address.
+	 */
+	claim(): Promise<`0x${string}` | undefined>;
 };
+
+/**
+ * Gas to keep back when asking whether this browser's key can create a table:
+ * a clone and its roster, generously rounded.
+ */
+export const CREATE_TABLE_GAS = 400_000n;
 
 /**
  * The lobby's store. The table is created from the ACCOUNT (the wallet), not
  * the browser's key: its creator is whoever sends it, and the creator should
- * be who plays, not a key this browser could lose.
+ * be who plays.
+ *
+ * EXCEPT FOR AN ACCOUNT THAT CANNOT SEND (a hosted one, signed in by email, in
+ * a browser with no wallet), given `fundSigner`: it creates from this
+ * browser's key, which the app derives from the account (the same key in every
+ * browser it signs in from), funded by the faucet when it holds too little.
+ * The key is then the creator, which the contract lets start and forfeit as
+ * itself, and the table's store counts as "you" ({@link createTableStore}).
+ * No contract can check at creation that a key acts for an account: the
+ * delegation is per table, and a new table has none.
  */
 export function createTablesLobby(params: {
 	deps: Pick<
@@ -460,8 +499,15 @@ export function createTablesLobby(params: {
 		| 'deployments'
 		| 'balanceCheck'
 		| 'accountBalance'
+		| 'signerExecutor'
+		| 'gasFee'
 	>;
 	lobby: TableLobby;
+	/**
+	 * Send the faucet at this browser's key, given when the app has a faucet:
+	 * see above. The acquisition's of the same name (`game/acquire`).
+	 */
+	fundSigner?: (address: `0x${string}`) => Promise<FundPayerResult>;
 }): TablesLobby {
 	const {deps, lobby} = params;
 	const tables = writable<TablesState>({step: 'Idle'});
@@ -480,65 +526,172 @@ export function createTablesLobby(params: {
 		}
 	}
 
+	/** What `Funding` waits on: the table the creator asked for. */
+	let awaitingFunds:
+		{seats: number; cycles: number; gameOptions: `0x${string}`} | undefined;
+
 	async function create(
 		seats: number,
 		options?: {cycles?: number; gameOptions?: `0x${string}`},
 	) {
 		const cycles = clampTableCycles(options?.cycles ?? DEFAULT_TABLE_CYCLES);
 		const gameOptions = options?.gameOptions ?? NO_GAME_OPTIONS;
+		awaitingFunds = undefined;
 		creating.set({step: 'Creating', seats, cycles});
 		try {
 			await deps.connection.ensureConnected();
 			const executor = get(deps.accountExecutor);
-			if (executor.status !== 'ready') {
+			if (executor.status === 'ready') {
+				return await send(executor, deps.accountBalance, {
+					seats,
+					cycles,
+					gameOptions,
+				});
+			}
+			const key = keyThatCanCreate();
+			if (!key) {
 				throw new Error('Connect a wallet to create a table.');
 			}
-			// THROUGH THE BALANCE CHECK, as every transaction the account pays for:
-			// a creator with no ether is shown the insufficient-funds modal and its
-			// remedy (the faucet, where there is one) rather than the node's raw
-			// "exceeds the balance of the account". On a LAN box every newcomer
-			// starts with nothing, and creating a table is the first thing a host
-			// does (found by stratagems' LAN rehearsal, its plan's step L2).
-			const request = await deps.balanceCheck.ensureCanAfford(
-				{
-					contract: {
-						address: factory(),
-						abi: FACTORY_ABI,
-						functionName: 'createGame',
-						args: [seats, cycles, gameOptions],
-						account: executor.account,
-					},
-				},
-				{balance: deps.accountBalance, sender: executor.address},
-			);
-			const hash = await executor.client.writeContract({
-				...(request as object),
-				chain: null,
-			} as never);
-			const receipt = await deps.publicClient.waitForTransactionReceipt({
-				hash,
-			});
-			const [created] = parseEventLogs({
-				abi: FACTORY_ABI,
-				logs: receipt.logs,
-				eventName: 'GameCreated',
-			});
-			if (!created) {
-				throw new Error('The table was not created.');
-			}
-			creating.set({step: 'Created', table: created.args.game});
-			void refresh();
-			return created.args.game;
-		} catch (error) {
-			// The modal has already said why and offered the remedy; the creator
-			// chose to stop, which is not a failure to paint again.
-			if (error instanceof InsufficientFundsError) {
-				creating.set({step: 'Idle'});
+			if (!(await keyCanPay(key.address))) {
+				awaitingFunds = {seats, cycles, gameOptions};
+				creating.set({step: 'Funding', seats, cycles, address: key.address});
 				return undefined;
 			}
-			creating.set({step: 'Failed', message: messageOf(error)});
+			return await send(key, keyBalance(key.address), {
+				seats,
+				cycles,
+				gameOptions,
+			});
+		} catch (error) {
+			return failed(error);
+		}
+	}
+
+	/** This browser's key, when the faucet route is open, else undefined. */
+	function keyThatCanCreate() {
+		if (!params.fundSigner) return undefined;
+		const signer = get(deps.signerExecutor);
+		return signer.status === 'ready' ? signer : undefined;
+	}
+
+	function keyBalance(address: `0x${string}`) {
+		return createBalanceStore({
+			publicClient: deps.publicClient,
+			account: readable(address),
+		});
+	}
+
+	/** Whether the key already holds the gas of creating a table. */
+	async function keyCanPay(address: `0x${string}`): Promise<boolean> {
+		const balance = await deps.publicClient.getBalance({address});
+		const $gasFee = get(deps.gasFee);
+		const maxFeePerGas =
+			$gasFee.step === 'Loaded' ? effectiveGasPrice($gasFee) : 0n;
+		// Nothing at all is never enough, even when the fee is not known yet.
+		return balance > 0n && balance >= CREATE_TABLE_GAS * maxFeePerGas;
+	}
+
+	async function claim() {
+		const current = get(creating);
+		const key = keyThatCanCreate();
+		if (
+			current.step !== 'Funding' ||
+			current.claiming ||
+			!awaitingFunds ||
+			!key ||
+			!params.fundSigner
+		) {
 			return undefined;
 		}
+		const asked = awaitingFunds;
+		const {seats, cycles} = asked;
+		creating.set({...current, claiming: true, error: undefined});
+		try {
+			const result = await params.fundSigner(key.address);
+			if (result.status === 'cancelled') {
+				// Closing the faucet is an answer: the claim stays on offer.
+				creating.set({step: 'Funding', seats, cycles, address: key.address});
+				return undefined;
+			}
+			if (result.status === 'error') {
+				creating.set({
+					step: 'Funding',
+					seats,
+					cycles,
+					address: key.address,
+					error: `The faucet did not fund this browser: ${result.message}`,
+				});
+				return undefined;
+			}
+			awaitingFunds = undefined;
+			creating.set({step: 'Creating', seats, cycles});
+			return await send(key, keyBalance(key.address), asked);
+		} catch (error) {
+			return failed(error);
+		}
+	}
+
+	/**
+	 * Send `createGame` from `executor`, through the balance check, and read
+	 * the table's address off its receipt.
+	 */
+	async function send(
+		executor: {
+			address: `0x${string}`;
+			account: unknown;
+			client: {writeContract(request: never): Promise<`0x${string}`>};
+		},
+		balance: CoreServices['accountBalance'],
+		table: {seats: number; cycles: number; gameOptions: `0x${string}`},
+	) {
+		const {seats, cycles, gameOptions} = table;
+		// THROUGH THE BALANCE CHECK, as every transaction the account pays for:
+		// a creator with no ether is shown the insufficient-funds modal and its
+		// remedy (the faucet, where there is one) rather than the node's raw
+		// "exceeds the balance of the account". On a LAN box every newcomer
+		// starts with nothing, and creating a table is the first thing a host
+		// does (found by stratagems' LAN rehearsal, its plan's step L2).
+		const request = await deps.balanceCheck.ensureCanAfford(
+			{
+				contract: {
+					address: factory(),
+					abi: FACTORY_ABI,
+					functionName: 'createGame',
+					args: [seats, cycles, gameOptions],
+					account: executor.account as never,
+				},
+			},
+			{balance, sender: executor.address},
+		);
+		const hash = await executor.client.writeContract({
+			...(request as object),
+			chain: null,
+		} as never);
+		const receipt = await deps.publicClient.waitForTransactionReceipt({
+			hash,
+		});
+		const [created] = parseEventLogs({
+			abi: FACTORY_ABI,
+			logs: receipt.logs,
+			eventName: 'GameCreated',
+		});
+		if (!created) {
+			throw new Error('The table was not created.');
+		}
+		creating.set({step: 'Created', table: created.args.game});
+		void refresh();
+		return created.args.game;
+	}
+
+	function failed(error: unknown): undefined {
+		// The modal has already said why and offered the remedy; the creator
+		// chose to stop, which is not a failure to paint again.
+		if (error instanceof InsufficientFundsError) {
+			creating.set({step: 'Idle'});
+			return undefined;
+		}
+		creating.set({step: 'Failed', message: messageOf(error)});
+		return undefined;
 	}
 
 	return {
@@ -546,6 +699,7 @@ export function createTablesLobby(params: {
 		creating: {subscribe: creating.subscribe},
 		refresh,
 		create,
+		claim,
 	};
 }
 
@@ -621,6 +775,17 @@ export function createTableStore(params: {
 	const action = writable<TableAction>({step: 'Idle'});
 	let roster: Roster | undefined;
 
+	/** Whether this browser's key created the table. */
+	function keyIsCreator(creator: `0x${string}`): boolean {
+		// Tolerated missing: a caller that composes no signer has no key.
+		const signer = deps.signerExecutor && get(deps.signerExecutor);
+		return (
+			!!signer &&
+			signer.status === 'ready' &&
+			signer.address.toLowerCase() === creator.toLowerCase()
+		);
+	}
+
 	function publish() {
 		if (!roster) return;
 		const account = get(deps.account);
@@ -629,9 +794,13 @@ export function createTableStore(params: {
 			step: 'Loaded',
 			roster,
 			table: tableAtRoster(roster.seats, roster.members, you),
+			// The account, or this browser's key: an account that cannot send
+			// creates its tables from the key (see `createTablesLobby`), and the
+			// contract lets the creator start and forfeit as itself.
 			isCreator:
-				account !== undefined &&
-				account.toLowerCase() === roster.creator.toLowerCase(),
+				(account !== undefined &&
+					account.toLowerCase() === roster.creator.toLowerCase()) ||
+				keyIsCreator(roster.creator),
 			seated: isMember(roster, you),
 		});
 	}
