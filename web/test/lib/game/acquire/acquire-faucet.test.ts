@@ -66,6 +66,12 @@ function hostedAccount(
 		disconnect: vi.fn(),
 		ensureConnected: vi.fn(),
 	});
+	const signer = writable<any>({
+		status: 'ready' as const,
+		address: KEY,
+		account: KEY,
+		client,
+	});
 	const deps = {
 		accountData: {watchField: () => readable({})},
 		connection: Object.assign(readable({step: 'SignedIn'}), {
@@ -90,12 +96,7 @@ function hostedAccount(
 			getBalance: vi.fn(async () => keyBalance),
 			waitForTransactionReceipt: vi.fn(async () => ({status: 'success'})),
 		},
-		signerExecutor: readable({
-			status: 'ready' as const,
-			address: KEY,
-			account: KEY,
-			client,
-		}),
+		signerExecutor: signer,
 		delegation,
 		payment: {
 			connection: paymentConnection,
@@ -122,7 +123,7 @@ function hostedAccount(
 		faucetCanFund: true,
 		fundSigner: options.fundSigner === false ? undefined : fundSigner,
 	});
-	return {acquisition, sent, fundSigner, client};
+	return {acquisition, sent, fundSigner, client, signer};
 }
 
 describe('paying through the faucet, for an account that cannot send', () => {
@@ -297,5 +298,18 @@ describe('the faucet route, against the races and the order it promises', () => 
 			keyBalance: PRICE + 750_000n,
 		});
 		expect(enough.sent).toHaveLength(1);
+	});
+
+	it('buys nothing when the account changed while the faucet was busy', async () => {
+		const {acquisition, fundSigner, sent, signer} = await atFunding();
+		let answer!: (value: never) => void;
+		fundSigner.mockImplementationOnce(
+			() => new Promise((resolve) => (answer = resolve as never)),
+		);
+		const claiming = acquisition.claim();
+		signer.set({status: 'not-connected'});
+		answer({status: 'funded', dispensed: 10n ** 16n} as never);
+		await claiming;
+		expect(sent).toEqual([]);
 	});
 });
