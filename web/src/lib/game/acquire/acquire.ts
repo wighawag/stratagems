@@ -63,6 +63,8 @@ import {
 	submitRegistration,
 } from '#lib/ui/delegation/register-delegate.js';
 import {consentBullets, type SignerGrant} from '#lib/ui/delegation/grant.js';
+import {REGISTRATION_GAS} from '#lib/ui/credits/top-up-flow.js';
+import type {FundPayerResult} from '#lib/ui/credits/get-credits.js';
 import {findPendingAcquisition, type PendingAcquisition} from './pending';
 
 /**
@@ -236,14 +238,26 @@ export function acquisitionTotal(params: {
  * when it breaks in the cheap direction: a stipend with no recipient is either
  * kept by the contract or, if the contract refuses it, reverts every purchase
  * the moment a returning player buys a second time. Neither shows up in a type.
+ *
+ * NOR TO THE PAYER ITSELF. On the faucet route the delegate IS the payer (the
+ * faucet funded this browser's key, which buys for the account), and sending
+ * itself a stipend would only make it hold the stipend twice over before it
+ * could pay: more than one faucet claim gives, for money that ends where it
+ * started.
  */
 export function stipendFor(params: {
 	/** The delegate about to be registered, or undefined if there is none. */
 	delegate: `0x${string}` | undefined;
 	/** What the game would forward, if there were somebody to forward it to. */
 	stipend: bigint;
+	/** Who sends the transaction, when known. */
+	payer?: `0x${string}`;
 }): {stipendTo: `0x${string}` | undefined; stipend: bigint} {
-	return params.delegate
+	const toItself =
+		!!params.delegate &&
+		!!params.payer &&
+		params.delegate.toLowerCase() === params.payer.toLowerCase();
+	return params.delegate && !toItself
 		? {stipendTo: params.delegate, stipend: params.stipend}
 		: {stipendTo: undefined, stipend: 0n};
 }
@@ -346,6 +360,11 @@ export type AcquisitionState =
 			 * about and therefore what its words and its button depend on.
 			 */
 			authorisation: AcquisitionAuthorisation;
+			/**
+			 * The payer is this browser's key, funded by the faucet: the dialog
+			 * says so, and that the faucet comes next when the key holds too little.
+			 */
+			viaFaucet?: boolean;
 	  }
 	/**
 	 * Asking the owner to authorise this browser. A SIGNATURE, not a
@@ -358,6 +377,23 @@ export type AcquisitionState =
 	 * a window that will never open.
 	 */
 	| {step: 'Authorising'; authorisation: AcquisitionAuthorisation}
+	/**
+	 * The faucet route: this browser's key pays, and holds too little to.
+	 *
+	 * A STEP WITH A BUTTON (`claim`), not something done on the way: the faucet
+	 * may answer with a popup, and a browser opens one only on a click, which
+	 * the awaits before this point (the credential, the balance read) would
+	 * have used up. `error` is what the faucet said when it refused; closing its
+	 * popup is an answer and leaves none.
+	 */
+	| {
+			step: 'Funding';
+			/** This browser's key, which the faucet funds. */
+			address: `0x${string}`;
+			/** The faucet has been asked and has not answered yet. */
+			claiming?: boolean;
+			error?: string;
+	  }
 	/**
 	 * The payer is approving the token the call spends (an
 	 * {@link Acquisition} with an `allowance`), before the wallet is asked to
@@ -389,6 +425,8 @@ export type AcquisitionStore = Readable<AcquisitionState> & {
 	choose(method: PaymentMethodId): Promise<void>;
 	/** Answer `Consent`: yes, ask my wallet to sign it. */
 	confirmConsent(): Promise<void>;
+	/** Answer `Funding`: ask the faucet to fund this browser's key, then buy. */
+	claim(): Promise<void>;
 	/** Put an error away without buying. */
 	dismiss(): void;
 };
@@ -504,6 +542,16 @@ export function createAcquisition(params: {
 	 * no way to pay at all.
 	 */
 	faucetCanFund?: boolean;
+	/**
+	 * Send the faucet at THIS BROWSER'S KEY, given when the app has a faucet.
+	 * Then an account that cannot send (a hosted one, signed in by email, in a
+	 * browser with no wallet) is offered the `faucet` method: the faucet funds
+	 * the key, and the key buys for the account and registers itself. Without
+	 * it such an account was told there was no way to pay while the faucet was
+	 * right there (found on conquest's demo, buying an avatar). The top-up
+	 * flow's route of the same name (demo-fixes DF3), here for a purchase.
+	 */
+	fundSigner?: (address: `0x${string}`) => Promise<FundPayerResult>;
 }): AcquisitionStore {
 	const {deps, acquisition, owner} = params;
 
@@ -661,11 +709,32 @@ export function createAcquisition(params: {
 			gas: acquisition.gas,
 		});
 
+		// Withdrawal is per delegate and only an owner-sent registration clears
+		// it, so the key could buy and then never play: the faucet route is closed
+		// by it, in the top-up flow's words.
+		const $delegation = get(deps.delegation);
+		const withdrawnHere =
+			$delegation.step === 'Loaded' &&
+			!$delegation.allowed &&
+			$delegation.withdrawn;
+
 		return paymentMethods({
 			accountSpendable: spendable >= total ? spendable : 0n,
 			ownerCanSend: $account.status === 'ready',
 			walletsAvailable: get(deps.payment.connection).wallets.length,
 			faucetCanFund: params.faucetCanFund,
+			// Not when the call pulls a token from its payer: the faucet gives the
+			// key ether, never the token.
+			signerFundable:
+				!!params.fundSigner &&
+				!acquisition.allowance &&
+				get(deps.signerExecutor).status === 'ready',
+			signerRouteBlocked: withdrawnHere
+				? {
+						reason:
+							"You withdrew this browser's access before, and only your own account can authorise it again.",
+					}
+				: undefined,
 		});
 	}
 
@@ -682,6 +751,25 @@ export function createAcquisition(params: {
 				account: $account.account,
 				address: $account.address,
 				balance: deps.accountBalance,
+			};
+		}
+
+		if (method === 'faucet') {
+			// This browser's own key: nothing to connect. The faucet funds it in
+			// `execute`, once the credential is in hand.
+			const $signer = get(deps.signerExecutor);
+			if ($signer.status !== 'ready') {
+				throw new Error('This browser has no key of its own to pay with.');
+			}
+			return {
+				kind: 'faucet' as const,
+				client: $signer.client,
+				account: $signer.account,
+				address: $signer.address,
+				balance: createBalanceStore({
+					publicClient: deps.publicClient,
+					account: readable($signer.address),
+				}),
 			};
 		}
 
@@ -826,8 +914,10 @@ export function createAcquisition(params: {
 					payer: payer.address,
 					// Restated here because the player last saw a figure on a button,
 					// several dialogs ago, and is one press away from spending it.
-					total,
+					// The key pays no stipend to itself: see `stipendFor`.
+					total: payer.kind === 'faucet' ? acquisition.price : total,
 					authorisation,
+					viaFaucet: payer.kind === 'faucet' || undefined,
 				});
 				return;
 			}
@@ -846,17 +936,110 @@ export function createAcquisition(params: {
 		if (!$owner) return;
 
 		try {
-			const deployments = get(deps.deployments);
-
 			// The signature, now that the player has agreed to it and knows who is
 			// paying. Still before the transaction: it is free and refusable, and it
-			// decides whether the call needs to carry a stipend at all.
+			// decides whether the call needs to carry a stipend at all. On the faucet
+			// route it also comes before the claim, so a credential that cannot be
+			// had costs no claim (a faucet gives one a day).
 			const authorised = await credentialIfNeeded(authorisationRouteChosen);
 
-			// Only fund a signer that is going to be registered: see `stipendFor`.
+			if (
+				payer.kind === 'faucet' &&
+				!(await keyCanPay(payer.address, !!authorised))
+			) {
+				awaitingFunds = {payer, authorised};
+				state.set({step: 'Funding', address: payer.address});
+				return;
+			}
+
+			await purchase(payer, authorised);
+		} catch (error) {
+			fail(error);
+		}
+	}
+
+	/**
+	 * Whether this browser's key already holds the price and the gas, its own
+	 * registration's included when it registers: a claim whose purchase did not
+	 * go through left it funded, and asking the faucet again would be refused.
+	 */
+	async function keyCanPay(
+		address: `0x${string}`,
+		registers: boolean,
+	): Promise<boolean> {
+		const balance = await deps.publicClient.getBalance({address});
+		const $gasFee = get(deps.gasFee);
+		const maxFeePerGas =
+			$gasFee.step === 'Loaded' ? effectiveGasPrice($gasFee) : 0n;
+		const spendable = spendableBalance({
+			balance,
+			maxFeePerGas,
+			gas: acquisition.gas + (registers ? REGISTRATION_GAS : 0n),
+		});
+		// Nothing at all is never enough, even when the fee is not known yet: gas
+		// is never free on a chain with a faucet.
+		return balance > 0n && spendable >= acquisition.price;
+	}
+
+	/** What `Funding` waits on: the payer and the credential already in hand. */
+	let awaitingFunds:
+		| {
+				payer: Awaited<ReturnType<typeof payerFor>>;
+				authorised: Awaited<ReturnType<typeof credentialIfNeeded>>;
+		  }
+		| undefined;
+
+	async function claim() {
+		const current = value();
+		if (
+			current.step !== 'Funding' ||
+			current.claiming ||
+			!awaitingFunds ||
+			!params.fundSigner
+		) {
+			return;
+		}
+		const {payer, authorised} = awaitingFunds;
+		state.set({step: 'Funding', address: payer.address, claiming: true});
+		try {
+			const result = await params.fundSigner(payer.address);
+			if (result.status === 'cancelled') {
+				// Closing the faucet is an answer, not a fault: the claim stays on offer.
+				state.set({step: 'Funding', address: payer.address});
+				return;
+			}
+			if (result.status === 'error') {
+				// WHAT THE FAUCET SAID (one claim a day, a recipient holding enough),
+				// rather than going on to a purchase the key cannot pay for.
+				state.set({
+					step: 'Funding',
+					address: payer.address,
+					error: `The faucet did not fund this browser: ${result.message}`,
+				});
+				return;
+			}
+			awaitingFunds = undefined;
+			await purchase(payer, authorised);
+		} catch (error) {
+			fail(error);
+		}
+	}
+
+	/** Send the acquiring call from the payer, then let the signer register. */
+	async function purchase(
+		payer: Awaited<ReturnType<typeof payerFor>>,
+		authorised: Awaited<ReturnType<typeof credentialIfNeeded>>,
+	) {
+		const $owner = get(owner);
+		if (!$owner) return;
+
+		try {
+			// Only fund a signer that is going to be registered, and never the payer
+			// itself: see `stipendFor`.
 			const {stipendTo, stipend} = stipendFor({
 				delegate: authorised?.delegate,
 				stipend: acquisition.stipend,
+				payer: payer.address,
 			});
 
 			logger.debug(
@@ -1005,6 +1188,10 @@ export function createAcquisition(params: {
 		buy,
 		choose,
 		confirmConsent,
-		dismiss: () => state.set({step: 'Idle'}),
+		claim,
+		dismiss: () => {
+			awaitingFunds = undefined;
+			state.set({step: 'Idle'});
+		},
 	};
 }
