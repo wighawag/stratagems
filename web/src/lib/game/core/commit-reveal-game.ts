@@ -762,7 +762,8 @@ export function createCommitRevealGame<T extends GameTypes>(
 		faucetCanFund: faucetConfigured(faucet),
 		// An account that cannot send pays through this browser's key, which the
 		// faucet funds: `paymentMethods`' `faucet` method (demo-fixes DF3, here
-		// for the purchase). Read at the claim, as the faucet's configuration is.
+		// for the purchase). Whether there is a faucet is the build's; its API and
+		// link are read at the claim.
 		fundSigner: signerFaucet(core, faucet),
 	});
 

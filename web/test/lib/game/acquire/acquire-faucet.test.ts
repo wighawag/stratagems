@@ -12,7 +12,10 @@ vi.mock('#lib/ui/delegation/register-delegate.js', () => ({
 }));
 
 import {createAcquisition, stipendFor} from '#lib/game/acquire/index.js';
-import {submitRegistration} from '#lib/ui/delegation/register-delegate.js';
+import {
+	fetchDelegation,
+	submitRegistration,
+} from '#lib/ui/delegation/register-delegate.js';
 
 const OWNER = '0x00000000000000000000000000000000000000aa' as const;
 const KEY = '0x00000000000000000000000000000000000000bb' as const;
@@ -31,6 +34,8 @@ function hostedAccount(
 		keyBalance?: bigint;
 		withdrawn?: boolean;
 		fundSigner?: boolean;
+		/** The chain's fee, in wei per gas: none known when omitted. */
+		maxFeePerGas?: bigint;
 	} = {},
 ) {
 	let keyBalance = options.keyBalance ?? 0n;
@@ -68,7 +73,15 @@ function hostedAccount(
 		}),
 		accountExecutor: readable({status: 'cannot-send' as const}),
 		accountBalance: readable({step: 'Loaded', value: 0n}),
-		gasFee: readable({step: 'Idle'}),
+		gasFee: readable(
+			options.maxFeePerGas === undefined
+				? {step: 'Idle'}
+				: {
+						step: 'Loaded',
+						baseFeePerGas: options.maxFeePerGas,
+						average: {maxPriorityFeePerGas: 0n},
+					},
+		),
 		balanceCheck: {
 			ensureCanAfford: vi.fn(async (request: any) => request.contract),
 		},
@@ -113,7 +126,10 @@ function hostedAccount(
 }
 
 describe('paying through the faucet, for an account that cannot send', () => {
-	beforeEach(() => vi.mocked(submitRegistration).mockClear());
+	beforeEach(() => {
+		vi.mocked(submitRegistration).mockClear();
+		vi.mocked(fetchDelegation).mockClear();
+	});
 
 	it('offers the faucet instead of "no way to pay"', async () => {
 		const {acquisition} = hostedAccount();
@@ -137,11 +153,12 @@ describe('paying through the faucet, for an account that cannot send', () => {
 		const {acquisition} = hostedAccount({withdrawn: true});
 		await acquisition.buy();
 		const state = get(acquisition);
-		const faucet =
-			state.step === 'ChoosingPayer'
-				? state.methods.find((m) => m.id === 'faucet')
-				: undefined;
-		expect(faucet?.available ?? false).toBe(false);
+		// The chooser, with the reason, rather than "no wallet is installed".
+		expect(state.step).toBe('ChoosingPayer');
+		if (state.step !== 'ChoosingPayer') return;
+		const faucet = state.methods.find((m) => m.id === 'faucet');
+		expect(faucet?.available).toBe(false);
+		expect(faucet?.unavailableReason).toMatch(/withdrew/);
 	});
 
 	it('takes the credential, then asks for funds on a click, then the key buys and registers', async () => {
@@ -223,5 +240,62 @@ describe('what the one transaction forwards, when the payer is the delegate', ()
 		expect(stipendFor({delegate: KEY, stipend: STIPEND, payer: OWNER})).toEqual(
 			{stipendTo: KEY, stipend: STIPEND},
 		);
+	});
+});
+
+describe('the faucet route, against the races and the order it promises', () => {
+	beforeEach(() => vi.mocked(fetchDelegation).mockClear());
+
+	async function atFunding(options: Parameters<typeof hostedAccount>[0] = {}) {
+		const harness = hostedAccount(options);
+		await harness.acquisition.buy();
+		await harness.acquisition.choose('faucet');
+		await harness.acquisition.confirmConsent();
+		return harness;
+	}
+
+	it('takes the credential before any claim, and claims nothing when it cannot be had', async () => {
+		vi.mocked(fetchDelegation).mockRejectedValueOnce(new Error('expired'));
+		const {acquisition, fundSigner, sent} = hostedAccount();
+		await acquisition.buy();
+		await acquisition.choose('faucet');
+		await acquisition.confirmConsent();
+		expect(fetchDelegation).toHaveBeenCalledTimes(1);
+		expect(get(acquisition).step).toBe('Error');
+		expect(fundSigner).not.toHaveBeenCalled();
+		expect(sent).toEqual([]);
+	});
+
+	it('buys nothing when cancelled while the faucet is busy', async () => {
+		const {acquisition, fundSigner, sent} = await atFunding();
+		let answer!: (value: never) => void;
+		fundSigner.mockImplementationOnce(
+			() => new Promise((resolve) => (answer = resolve as never)),
+		);
+		const claiming = acquisition.claim();
+		expect(get(acquisition)).toMatchObject({step: 'Funding', claiming: true});
+		acquisition.dismiss();
+		answer({status: 'funded', dispensed: 10n ** 16n} as never);
+		await claiming;
+		expect(sent).toEqual([]);
+		// Not reopened either: the player closed it.
+		expect(get(acquisition).step).toBe('Idle');
+	});
+
+	it('keeps back the gas of buying AND of registering, at the chain fee', async () => {
+		// 750,000 gas at 1 wei: a key holding the price plus 600,000 (the
+		// purchase alone) is still short of its own registration.
+		const fee = 1n;
+		const {acquisition, fundSigner} = await atFunding({
+			maxFeePerGas: fee,
+			keyBalance: PRICE + 600_000n,
+		});
+		expect(get(acquisition).step).toBe('Funding');
+		expect(fundSigner).not.toHaveBeenCalled();
+		const enough = await atFunding({
+			maxFeePerGas: fee,
+			keyBalance: PRICE + 750_000n,
+		});
+		expect(enough.sent).toHaveLength(1);
 	});
 });

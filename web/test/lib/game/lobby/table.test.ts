@@ -207,6 +207,7 @@ describe('a table store', () => {
 			deps: {
 				publicClient: {readContract},
 				account: accountStore,
+				signerExecutor: readable({status: 'not-connected'}),
 			} as never,
 			table: TABLE,
 			you,
