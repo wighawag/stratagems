@@ -135,6 +135,12 @@
 			     lower. -->
 			<dd>{formatAmount($acquisition.total, decimals)} {symbol}</dd>
 		</dl>
+		{#if $acquisition.viaFaucet}
+			<p class="mb-2 text-sm text-muted-foreground">
+				This browser's key pays, with free test funds from the faucet, asked for
+				next if it holds too little.
+			</p>
+		{/if}
 		{#if $acquisition.authorisation === 'live-signature'}
 			<p class="text-sm text-muted-foreground">
 				First your wallet asks you to sign a message, which authorises this
@@ -167,6 +173,51 @@
 			     happen. -->
 			<Button size="sm" onclick={() => acquisition.confirmConsent()}>
 				{opensAWallet($acquisition.authorisation) ? 'Sign and buy' : 'Buy'}
+			</Button>
+			<Button size="sm" variant="outline" onclick={() => acquisition.dismiss()}>
+				Cancel
+			</Button>
+		</div>
+	{/if}
+</Modal.Root>
+
+<!--
+	The faucet route: this browser's key pays, and the faucet funds it first.
+
+	A BUTTON OF ITS OWN, because the faucet may open a popup and a browser opens
+	one only on a click (iOS Safari among them); the waits before this step would
+	have spent the click that chose the faucet.
+-->
+<Modal.Root
+	layer="modal"
+	openWhen={$acquisition.step === 'Funding'}
+	onCancel={() => acquisition.dismiss()}
+>
+	<Modal.Title>Free test funds</Modal.Title>
+	{#if $acquisition.step === 'Funding'}
+		<p class="text-sm text-muted-foreground">
+			The faucet sends test funds to this browser's key, which then pays for
+			your purchase and keeps the rest for your moves.
+		</p>
+		<p class="mt-2 font-mono text-xs break-all text-muted-foreground">
+			{$acquisition.address}
+		</p>
+		{#if $acquisition.error}
+			<p
+				class="mt-2 text-sm text-destructive"
+				data-testid="acquire-funding-error"
+			>
+				{$acquisition.error}
+			</p>
+		{/if}
+		<div class="mt-4 flex gap-2">
+			<Button
+				size="sm"
+				disabled={$acquisition.claiming}
+				onclick={() => acquisition.claim()}
+				data-testid="acquire-get-funds"
+			>
+				{$acquisition.claiming ? 'Waiting for the faucet...' : 'Get test funds'}
 			</Button>
 			<Button size="sm" variant="outline" onclick={() => acquisition.dismiss()}>
 				Cancel

@@ -126,3 +126,109 @@ describe('creating a table', () => {
 		).toEqual([3, 100, NO_GAME_OPTIONS]);
 	});
 });
+
+/**
+ * AN ACCOUNT THAT CANNOT SEND (a hosted one, signed in by email, in a browser
+ * with no wallet) creates its table from this browser's key, funded by the
+ * faucet when it holds too little. Found on conquest's demo: /lobby/ said
+ * "Connect a wallet to create a table" while the faucet was right there.
+ */
+const KEY = '0x00000000000000000000000000000000000000bb' as const;
+
+function hosted(options: {keyBalance?: bigint; fundSigner?: boolean} = {}) {
+	let keyBalance = options.keyBalance ?? 0n;
+	const keyWrite = vi.fn(async () => `0x${'44'.repeat(32)}` as const);
+	const fundSigner = vi.fn(async (address: `0x${string}`) => {
+		expect(address).toBe(KEY);
+		keyBalance += 10n ** 16n;
+		return {status: 'funded' as const, dispensed: 10n ** 16n};
+	});
+	const deps = {
+		publicClient: {
+			waitForTransactionReceipt: vi.fn(async () => ({
+				logs: [gameCreatedLog()],
+			})),
+			readContract: vi.fn(async () => 0n),
+			getBalance: vi.fn(async () => keyBalance),
+		},
+		accountExecutor: readable({status: 'cannot-send'}),
+		signerExecutor: readable({
+			status: 'ready',
+			client: {writeContract: keyWrite},
+			account: KEY,
+			address: KEY,
+		}),
+		connection: {ensureConnected: vi.fn(async () => undefined)},
+		deployments: {get: () => ({})},
+		gasFee: readable({step: 'Idle'}),
+		balanceCheck: {
+			ensureCanAfford: vi.fn(async (request: any) => request.contract),
+		},
+		accountBalance: readable({step: 'Loaded', value: 0n}),
+	};
+	const lobby = {
+		factory: () => ({address: FACTORY}),
+		deploymentsAt: (d: unknown) => d,
+	};
+	const store = createTablesLobby({
+		deps: deps as never,
+		lobby: lobby as never,
+		fundSigner: options.fundSigner === false ? undefined : fundSigner,
+	});
+	return {store, deps, keyWrite, fundSigner};
+}
+
+describe('creating a table from an account that cannot send', () => {
+	it('asks for test funds on a click, then the key creates it', async () => {
+		const {store, keyWrite, fundSigner} = hosted();
+		expect(await store.create(3, {cycles: 4})).toBeUndefined();
+		const funding = get(store.creating);
+		expect(funding).toMatchObject({step: 'Funding', address: KEY});
+		expect(fundSigner).not.toHaveBeenCalled();
+		expect(keyWrite).not.toHaveBeenCalled();
+
+		expect((await store.claim())?.toLowerCase()).toBe(TABLE);
+		expect(fundSigner).toHaveBeenCalledTimes(1);
+		expect((keyWrite.mock.calls[0] as unknown[])[0]).toMatchObject({
+			functionName: 'createGame',
+			args: [3, 4, NO_GAME_OPTIONS],
+			account: KEY,
+		});
+		expect(get(store.creating).step).toBe('Created');
+	});
+
+	it('creates it straight away when the key already holds enough', async () => {
+		const {store, keyWrite, fundSigner} = hosted({keyBalance: 10n ** 16n});
+		expect((await store.create(2))?.toLowerCase()).toBe(TABLE);
+		expect(fundSigner).not.toHaveBeenCalled();
+		expect(keyWrite).toHaveBeenCalledTimes(1);
+	});
+
+	it('stays on the funding step when the faucet is closed or refuses', async () => {
+		const {store, keyWrite, fundSigner} = hosted();
+		await store.create(2);
+		fundSigner.mockResolvedValueOnce({status: 'cancelled'} as never);
+		expect(await store.claim()).toBeUndefined();
+		expect(get(store.creating).step).toBe('Funding');
+		fundSigner.mockResolvedValueOnce({
+			status: 'error',
+			message: 'one claim a day',
+			details: '',
+		} as never);
+		await store.claim();
+		expect(get(store.creating)).toMatchObject({
+			step: 'Funding',
+			error: expect.stringMatching(/one claim a day/),
+		});
+		expect(keyWrite).not.toHaveBeenCalled();
+	});
+
+	it('still asks for a wallet when there is no faucet', async () => {
+		const {store} = hosted({fundSigner: false});
+		await store.create(2);
+		expect(get(store.creating)).toMatchObject({
+			step: 'Failed',
+			message: expect.stringMatching(/wallet/i),
+		});
+	});
+});

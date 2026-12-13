@@ -87,6 +87,7 @@ import type {
 } from './seams';
 import {
 	createAcquisition,
+	signerFaucet,
 	refreshWhenPendingAcquisitionSettles,
 	type AcquisitionStore,
 } from '#lib/game/acquire/index.js';
@@ -759,6 +760,10 @@ export function createCommitRevealGame<T extends GameTypes>(
 		// takes the player past the setup gate and onto the board.
 		onAcquired: () => void parts.stake.refresh(),
 		faucetCanFund: faucetConfigured(faucet),
+		// An account that cannot send pays through this browser's key, which the
+		// faucet funds: `paymentMethods`' `faucet` method (demo-fixes DF3, here
+		// for the purchase). Read at the claim, as the faucet's configuration is.
+		fundSigner: signerFaucet(core, faucet),
 	});
 
 	const storage = currentIdentityStorage<TIdentity, TAction, TExtensions>(
