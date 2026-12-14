@@ -48,6 +48,12 @@ function connection(params: {
 		calls,
 		connection: {
 			targetStep: params.target,
+			// Lands on WalletConnected: a sign-in nobody restored (connect's
+			// `rememberSignedInAccounts`), so the world asks for its signature.
+			subscribe: (run: (value: unknown) => void) => {
+				run({step: 'WalletConnected'});
+				return () => {};
+			},
 			ensureConnected: async (step: string) => {
 				calls.push(`ensureConnected ${step}`);
 				if (params.fails) throw new Error('no wallet');
