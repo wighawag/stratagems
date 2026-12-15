@@ -8,9 +8,16 @@ import {
 	connectTheWorld,
 	createOfflineBoot,
 	openOfflineWorld,
+	UnrestorableWorldError,
 	type OfflineWorldDeployment,
 } from '#lib/offline-world.js';
 import {privateKeyToAccount} from 'viem/accounts';
+import {
+	createIndexedDBPersistence,
+	createNode,
+	type SerializedState,
+} from 'webevm';
+import {EMBEDDED_HARDFORK, STATE_HISTORY_BLOCKS} from '#lib/embedded/node.js';
 import * as appWorld from './app-world';
 import {config, extensions, APP_SCRIPTS, APP_CONTRACT} from './app-world';
 
@@ -216,6 +223,128 @@ describe('openOfflineWorld', () => {
 	});
 });
 
+describe('openOfflineWorld across webevm versions', () => {
+	// What each world's chain is persisted under, a wire (`#lib/offline-world.js`).
+	const chainDb = (chainId: number) => `offline-world-chain:${chainId}`;
+
+	async function codeAt(world: EmbeddedWorld) {
+		const address = world.deployments.get().contracts[APP_CONTRACT].address;
+		return world.provider.request({
+			method: 'eth_getCode',
+			params: [address, 'latest'],
+		});
+	}
+
+	it('tells the player a world saved on another fork cannot be restored, and replaces nothing', async () => {
+		// What webevm 0.9 left in a returning player's browser: the whole chain as
+		// ONE untagged dump, no log after it, and no `hardfork` field (every node
+		// then ran Cancun, which webevm assumes of such a dump). Not kept since
+		// 0.11 (decided 2026-12-15), but the player is told, not handed a new
+		// world: the same as for any future move of EMBEDDED_HARDFORK.
+		const storage = memoryStorage();
+		const key = 'offline-world-test:saved-by-0.9';
+		const first = await open({storage, key});
+		await close(first);
+		const db = chainDb(first.chainId);
+		const reader = await createNode({
+			chainId: first.chainId,
+			hardfork: EMBEDDED_HARDFORK,
+			stateHistory: {blocks: STATE_HISTORY_BLOCKS},
+			persistence: createIndexedDBPersistence({db}),
+		});
+		const {
+			hardfork: _fork,
+			logTip: _tip,
+			unfolded: _unfolded,
+			...dump
+		} = (await reader.dumpState()) as SerializedState & {
+			logTip?: unknown;
+			unfolded?: unknown;
+		};
+		await reader.dispose();
+		// `save` writes the dump untagged and drops the log: what 0.9 wrote.
+		const adapter = createIndexedDBPersistence({db});
+		await adapter.save(dump as SerializedState);
+		const before = await adapter.loadLog();
+
+		const error = await open({storage, key}).catch((e: unknown) => e);
+		expect(error).toBeInstanceOf(UnrestorableWorldError);
+		expect((error as UnrestorableWorldError).detail).toMatch(/hardfork/);
+		expect(storage.items.get(key)).toBe(String(first.chainId));
+		expect(await adapter.loadLog()).toEqual(before);
+	});
+
+	it('builds a chain that never mined a block again, from today\u2019s genesis', async () => {
+		// A first boot whose deploy failed left only a genesis behind (since 0.11
+		// webevm writes block 0 at once), here one funding nobody: the world must
+		// not restore it, or a fix to the balances would never take effect.
+		const storage = memoryStorage();
+		const key = 'offline-world-test:never-mined';
+		const remembered = mintChainId();
+		storage.setItem(key, String(remembered));
+		const stale = await createNode({
+			chainId: remembered,
+			hardfork: EMBEDDED_HARDFORK,
+			stateHistory: {blocks: STATE_HISTORY_BLOCKS},
+			persistence: createIndexedDBPersistence({db: chainDb(remembered)}),
+		});
+		await stale.dispose();
+
+		const steps: string[] = [];
+		const world = await open({storage, key, steps});
+		expect(world.chainId).toBe(remembered);
+		expect(steps).not.toContain('starting a fresh chain');
+		expect(await codeAt(world)).not.toBe('0x');
+	});
+
+	it('tells the player a chain webevm will not replay cannot be restored, then plays a fresh one on their word', async () => {
+		const storage = memoryStorage();
+		const key = 'offline-world-test:refused';
+		const first = await open({storage, key});
+		await close(first);
+
+		// A record that does not follow the one before it, as two writers or a
+		// damaged store leave: webevm refuses the chain at `createNode` rather
+		// than replay a different one, and writes nothing.
+		const adapter = createIndexedDBPersistence({db: chainDb(first.chainId)});
+		const saved = await adapter.loadLog();
+		const lastSeq = Math.max(
+			saved?.covers ?? 0,
+			...(saved?.records ?? []).map((r) => r.seq),
+		);
+		await adapter.appendLog([
+			{
+				format: 1,
+				seq: lastSeq + 1,
+				prev: `0x${'ab'.repeat(32)}`,
+				kind: 'cheat',
+				method: 'evm_setBalance',
+				params: [`0x${'00'.repeat(19)}01`, '0x1'],
+			},
+		]);
+		const before = await adapter.loadLog();
+
+		// Told, and nothing replaced: the same id, the same store, every reload.
+		for (const _attempt of [1, 2]) {
+			const error = await open({storage, key}).catch((e: unknown) => e);
+			expect(error).toBeInstanceOf(UnrestorableWorldError);
+			expect((error as UnrestorableWorldError).detail).toMatch(
+				/refusing to load the saved chain/,
+			);
+			expect(storage.items.get(key)).toBe(String(first.chainId));
+		}
+
+		// The player starts a fresh chain (the reset forgets the remembered id):
+		// a new world, and the refused one still there as it was, orphaned.
+		storage.items.delete(key);
+		const steps: string[] = [];
+		const fresh = await open({storage, key, steps});
+		expect(fresh.chainId).not.toBe(first.chainId);
+		expect(await codeAt(fresh)).not.toBe('0x');
+		expect(await adapter.loadLog()).toEqual(before);
+	});
+});
+
 describe('createOfflineBoot', () => {
 	it('is Idle until started, reports its steps, and is Ready with what the build returned', async () => {
 		const boot = createOfflineBoot(async (booting) => {
@@ -265,6 +394,17 @@ describe('createOfflineBoot', () => {
 		expect(boot.current()).toBeUndefined();
 
 		expect(await boot.start()).toEqual({step: 'Ready', attempt: 2});
+	});
+
+	it('marks a world that cannot be restored, so a page offers only a fresh chain', async () => {
+		const boot = createOfflineBoot(async () => {
+			throw new UnrestorableWorldError(
+				new Error('webevm: refusing to load the saved chain: damaged'),
+			);
+		});
+		const status = await boot.start();
+		expect(status).toMatchObject({step: 'Failed', unrestorable: true});
+		expect((status as {error: string}).error).toMatch(/Start afresh/);
 	});
 });
 

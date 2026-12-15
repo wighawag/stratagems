@@ -28,6 +28,13 @@ describe('the exits of an offline world', () => {
 		});
 	});
 
+	it('offers only leaving the table when the saved world cannot be restored', () => {
+		// Trying again would load the same unloadable chain and fail the same way.
+		expect(
+			offlineWorldExits({step: 'Failed', unrestorable: true}, sat),
+		).toEqual({leaveTheTable: true, tryAgain: false, seats: 4});
+	});
+
 	it('shows no seat count for a failed world whose table is not known', () => {
 		// The lobby's count is only the world's table once it has sat down (or
 		// restored one); before that it is a default, not a fact about this world.
