@@ -209,6 +209,9 @@ importers:
       '@etherfold/browser':
         specifier: ^0.15.0
         version: 0.15.0(typescript@6.0.3)(vitest@4.1.11)(zod@4.4.3)
+      '@etherfold/core':
+        specifier: ^0.13.1
+        version: 0.13.1(typescript@6.0.3)(zod@4.4.3)
       '@etherfold/graphql':
         specifier: ^0.2.5
         version: 0.2.5(@etherfold/browser@0.15.0(typescript@6.0.3)(vitest@4.1.11)(zod@4.4.3))(vitest@4.1.11)
