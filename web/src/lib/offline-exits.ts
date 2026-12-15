@@ -13,7 +13,10 @@ import type {LobbyState} from '#lib/game/lobby/lobby.js';
  *   every boot would otherwise have no exit short of clearing site data.
  * - **Try again** reloads into the SAME world: it restores from its persisted
  *   chain and runs the boot again, which is what a failed boot's own message
- *   tells the player to do. Only offered when the world `Failed`.
+ *   tells the player to do. Only offered when the world `Failed`, and not when
+ *   it is `unrestorable` (the saved chain cannot be loaded at all, so trying
+ *   again fails again: leaving the table is the only way on, and the failure
+ *   says so; `#lib/offline-world.js`'s `UnrestorableWorldError`).
  *
  * NOTHING WHILE IT BOOTS (or before), because a boot in progress must not be
  * interrupted by a press that throws away the world it is building.
@@ -29,14 +32,14 @@ export type OfflineWorldExits = {
 };
 
 export function offlineWorldExits(
-	world: Pick<OfflineWorldStatus, 'step'>,
+	world: Pick<OfflineWorldStatus, 'step'> & {unrestorable?: true},
 	lobby: Pick<LobbyState, 'step' | 'seats'>,
 ): OfflineWorldExits {
 	const ready = world.step === 'Ready';
 	const failed = world.step === 'Failed';
 	return {
 		leaveTheTable: ready || failed,
-		tryAgain: failed,
+		tryAgain: failed && !world.unrestorable,
 		seats: (ready || failed) && lobby.step === 'Sat' ? lobby.seats : undefined,
 	};
 }
