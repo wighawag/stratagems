@@ -32,8 +32,10 @@
  * `#lib/game/core/commit-reveal-game.js`), so the host folds a whole cycle's
  * blocks in one go rather than block by block, and a chain in the tab still
  * never waits out the host's rest (`createIndexed`'s backstop wakes it once
- * the chain is quiet, `./wake.ts`). A game switches it with one line of its own
- * board code: `wake: 'each-head'`, or `false` to poll with the rest.
+ * the chain is quiet, `./wake.ts`). `update()` wakes it too, in any mode: the
+ * skeleton asks for it when the player's own reveal lands, which then does not
+ * wait for the cycle's end. A game switches it with one line of its own board
+ * code: `wake: 'each-head'`, or `false` to poll with the rest.
  *
  * THE PLUMBING IS `createIndexed`'S (`./indexed.ts`, jolly-roger's): the port
  * to the worker, the follower, the worker's progress, the refusal and failure
@@ -272,6 +274,9 @@ export function createIndexedState<Part extends string, Data, State>(
 		status: {subscribe: status.subscribe},
 		progress: {subscribe: progressStore.subscribe},
 		async update() {
+			// asked to be current (the player's own reveal landed, a table changed):
+			// fold now in any mode, not at the cycle's end or the backstop
+			indexed.wake();
 			await indexed.refresh();
 		},
 		wake() {

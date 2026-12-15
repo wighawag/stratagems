@@ -15,8 +15,9 @@
  * submission, the secret and recovery share one derivation; the held board
  * feeds the view; and `start()` re-checks the missed reveal on an identity
  * change, on a submission ending in `Missed` and on a cycle turnover, pokes the
- * advance when a submission lands, resumes when gas arrives and refreshes when
- * a pending acquisition settles. None of that is a game's choice, so none of it
+ * advance when a submission lands, resumes when gas arrives, refreshes when
+ * a pending acquisition settles, and wakes the board where a cycle ends
+ * (`onEachCycleEnd`). None of that is a game's choice, so none of it
  * is a parameter.
  *
  * Everything that IS a game's choice is handed in: its readers and advancer
@@ -233,22 +234,29 @@ export function resumeWhenGasArrives<TAction>(params: {
  * - under `timed` and `hybrid`, the clock.
  *
  * Once per ended cycle: re-emits of the same cycle are ignored, a reading that
- * goes BACK (a lagging node) is not an end, and a jump of several cycles (a tab
- * asleep) is one end, of the cycle before the new one. The first reading is a
- * baseline, not an end; a Manual tracker's placeholder (cycle 2 until the first
- * read) can make the first read look like one, which costs one early wake.
+ * goes BACK (a lagging node) is not an end and neither is coming forward again
+ * to a cycle already ended, and a jump of several cycles (a tab asleep) is one
+ * end, of the cycle before the new one. The first reading is a baseline, not an
+ * end. A first reading too far on (a Manual tracker's placeholder, cycle 2
+ * until the first read; a timed clock on the wall clock before chain time has
+ * synced) costs at most one early end, and never hides a later one: an end is
+ * a step up from the last reading, not from the highest.
  */
 export function onEachCycleEnd(params: {
 	cycleInfo: Readable<{currentCycleNumber: number}>;
 	run: (ended: {cycleNumber: number}) => void;
 }): () => void {
-	let highest: number | undefined;
+	let last: number | undefined;
+	let lastEnded: number | undefined;
 	return params.cycleInfo.subscribe(($cycle) => {
 		const current = $cycle.currentCycleNumber;
-		const previous = highest;
-		if (previous !== undefined && current <= previous) return;
-		highest = current;
-		if (previous !== undefined) params.run({cycleNumber: current - 1});
+		const previous = last;
+		last = current;
+		if (previous === undefined || current <= previous) return;
+		const ended = current - 1;
+		if (lastEnded !== undefined && ended <= lastEnded) return;
+		lastEnded = ended;
+		params.run({cycleNumber: ended});
 	});
 }
 
@@ -861,7 +869,10 @@ export function createCommitRevealGame<T extends GameTypes>(
 			? {fallbackRevealAfter: parts.submission.fallbackRevealAfter}
 			: {}),
 		// Awaited before the submission reports itself revealed, so the confirmed
-		// moves are on the board by the time the planned ones stop being drawn.
+		// moves are on the board by the time the planned ones stop being drawn. An
+		// indexed board on `wake: 'on-demand'` folds its host for this (its
+		// `update()` wakes it), so the player's own reveal does not wait for the
+		// cycle's end.
 		onSettled: async () => {
 			await Promise.all([onchainState.update(), parts.stake.refresh()]);
 		},

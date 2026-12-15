@@ -455,6 +455,21 @@ describe("a game's indexed state", () => {
 		expect(fakes.wakes[0]).toBe(2);
 	});
 
+	it("folds at once when asked to be current, so the player's own reveal does not wait for the cycle's end", async () => {
+		const game = heldGame();
+		const {state} = indexedState({spec: game.spec});
+		const stop = state.subscribe(() => undefined);
+		await settle();
+		game.pending[0].answer({cells: 1, cycle: 2}, 1);
+		await settle();
+		const updated = state.update();
+		await settle();
+		expect(fakes.wakes[0]).toBe(1);
+		game.pending[1].answer({cells: 2, cycle: 2}, 2);
+		await updated;
+		stop();
+	});
+
 	it("folds every announced head at once when the game says 'each-head'", async () => {
 		const game = heldGame();
 		const heads = createHeads();

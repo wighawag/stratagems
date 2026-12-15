@@ -175,6 +175,21 @@ describe('where a cycle ends', () => {
 		expect(ended).toEqual([4, 8]);
 	});
 
+	it('never hides an end behind a first reading too far on', () => {
+		// a timed clock on the wall clock before chain time synced: 6, then 5
+		const cycleInfo = writable({currentCycleNumber: 6});
+		const ended: number[] = [];
+		const stop = onEachCycleEnd({
+			cycleInfo,
+			run: ({cycleNumber}) => ended.push(cycleNumber),
+		});
+		cycleInfo.set({currentCycleNumber: 5});
+		expect(ended).toEqual([]);
+		cycleInfo.set({currentCycleNumber: 6});
+		expect(ended).toEqual([5]);
+		stop();
+	});
+
 	it("wakes the board and calls the game's hook when this browser's advance ends the cycle, and not before", async () => {
 		let chainCycle = 2;
 		const boardWake = vi.fn();
