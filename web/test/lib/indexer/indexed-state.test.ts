@@ -5,6 +5,8 @@ import type {CycleConfig} from '#lib/game/core/cycle.js';
 import type {OnchainStateStatus} from '#lib/game/core/seams.js';
 import {createIndexedState} from '#lib/indexer/indexed-state.js';
 import type {StateFollowerSpec, StateRead} from '#lib/indexer/follower.js';
+import {createHeads, type WakeSource} from '#lib/indexer/heads.js';
+import type {WakeMode} from '#lib/indexer/wake.js';
 
 /**
  * THE GAME'S INDEXED STATE (`#lib/indexer/indexed-state.js`), held to its
@@ -27,6 +29,8 @@ type Fakes = {
 		onConnect?: (outcome: {accepted: boolean; error?: unknown}) => void;
 	}[];
 	ports: {stopped: number; closed: number}[];
+	/** How many times each port was woken, by index. */
+	wakes: number[];
 	progress: {
 		store: {set(value: unknown): void};
 		closed: number;
@@ -36,6 +40,7 @@ type Fakes = {
 const fakes = vi.hoisted((): Fakes => ({
 	connects: [],
 	ports: [],
+	wakes: [],
 	progress: [],
 }));
 
@@ -48,9 +53,13 @@ vi.mock('@etherfold/browser', () => ({
 	) => {
 		fakes.connects.push({onConnect: options.onConnect});
 		const port = {stopped: 0, closed: 0};
-		fakes.ports.push(port);
+		const index = fakes.ports.push(port) - 1;
+		fakes.wakes[index] = 0;
 		return {
 			onStateMoved: () => () => undefined,
+			wake: async () => {
+				fakes.wakes[index]++;
+			},
 			stopIndexing: async () => {
 				port.stopped++;
 			},
@@ -99,6 +108,7 @@ function writableOf<T>(initial: T) {
 afterEach(() => {
 	fakes.connects.length = 0;
 	fakes.ports.length = 0;
+	fakes.wakes.length = 0;
 	fakes.progress.length = 0;
 });
 
@@ -149,6 +159,8 @@ function indexedState(options: {
 	getBlock?: (args: {blockNumber: bigint}) => Promise<{timestamp: bigint}>;
 	player?: Readable<string | undefined>;
 	gate?: Readable<boolean>;
+	wake?: WakeMode;
+	heads?: WakeSource;
 }) {
 	let hosts = 0;
 	const state = createIndexedState<'board', Data, State>({
@@ -170,6 +182,10 @@ function indexedState(options: {
 			data.cycle === undefined ? undefined : {cycleNumber: data.cycle},
 		present: (data, cycleNumber) => ({cells: data.cells, cycleNumber}),
 		gate: options.gate,
+		...(options.wake !== undefined ? {wake: options.wake} : {}),
+		...(options.heads ? {heads: options.heads} : {}),
+		// short, so the backstop is seen inside a test
+		wakeBackstop: {idleMs: 30, maxWaitMs: 60},
 	});
 	return {state, hosts: () => hosts};
 }
@@ -406,6 +422,68 @@ describe("a game's indexed state", () => {
 		await settle();
 		expect(fakes.ports[0]).toEqual({stopped: 1, closed: 1});
 		expect(fakes.progress[0].closed).toBe(1);
+		stop();
+	});
+
+	it("folds where the game's cycle ends by default: its own wake at once, an announced head only through the backstop", async () => {
+		const game = heldGame();
+		const heads = createHeads();
+		const {state} = indexedState({
+			spec: game.spec,
+			heads: heads.of(1),
+		});
+		const stop = state.subscribe(() => undefined);
+		await settle();
+		expect(fakes.wakes[0]).toBe(0);
+
+		// the cycle's end (the skeleton's call): woken at once
+		state.wake();
+		await settle();
+		expect(fakes.wakes[0]).toBe(1);
+
+		// a head mid-cycle: not at once, but once the chain has been quiet
+		heads.announce(1);
+		await settle();
+		expect(fakes.wakes[0]).toBe(1);
+		await new Promise((resolve) => setTimeout(resolve, 80));
+		expect(fakes.wakes[0]).toBe(2);
+		stop();
+
+		// stopped: the cycle's end has nothing to wake
+		state.wake();
+		await settle();
+		expect(fakes.wakes[0]).toBe(2);
+	});
+
+	it("folds at once when asked to be current, so the player's own reveal does not wait for the cycle's end", async () => {
+		const game = heldGame();
+		const {state} = indexedState({spec: game.spec});
+		const stop = state.subscribe(() => undefined);
+		await settle();
+		game.pending[0].answer({cells: 1, cycle: 2}, 1);
+		await settle();
+		const updated = state.update();
+		await settle();
+		expect(fakes.wakes[0]).toBe(1);
+		game.pending[1].answer({cells: 2, cycle: 2}, 2);
+		await updated;
+		stop();
+	});
+
+	it("folds every announced head at once when the game says 'each-head'", async () => {
+		const game = heldGame();
+		const heads = createHeads();
+		const {state} = indexedState({
+			spec: game.spec,
+			wake: 'each-head',
+			heads: heads.of(1),
+		});
+		const stop = state.subscribe(() => undefined);
+		await settle();
+		heads.announce(1);
+		heads.announce(1);
+		await settle();
+		expect(fakes.wakes[0]).toBe(2);
 		stop();
 	});
 });

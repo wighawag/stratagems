@@ -15,8 +15,9 @@
  * submission, the secret and recovery share one derivation; the held board
  * feeds the view; and `start()` re-checks the missed reveal on an identity
  * change, on a submission ending in `Missed` and on a cycle turnover, pokes the
- * advance when a submission lands, resumes when gas arrives and refreshes when
- * a pending acquisition settles. None of that is a game's choice, so none of it
+ * advance when a submission lands, resumes when gas arrives, refreshes when
+ * a pending acquisition settles, and wakes the board where a cycle ends
+ * (`onEachCycleEnd`). None of that is a game's choice, so none of it
  * is a parameter.
  *
  * Everything that IS a game's choice is handed in: its readers and advancer
@@ -213,6 +214,49 @@ export function resumeWhenGasArrives<TAction>(params: {
 		// reveal for a commitment that was never made.
 		if ($submission.during === 'reveal') void submission.reveal();
 		else void submission.commit();
+	});
+}
+
+/**
+ * WHERE A CYCLE ENDS, for this browser: the one commit-reveal-specific point a
+ * wake, a fold or a save per cycle belongs at (spike 11's seams table, last
+ * row). `run` is handed the number of the cycle that ended.
+ *
+ * It is the cycle trackers' turnover to a HIGHER cycle number, and nothing
+ * else, because that one signal covers every way a cycle ends:
+ *
+ * - under `manual` (and an early `hybrid` close), the advance that opens the
+ *   next cycle. When THIS browser sent it, `createCycleAdvance` re-reads the
+ *   cycle the moment it is mined (its `refreshCycle`), so the turnover follows
+ *   the advance's receipt by one read; in the offline world the tab always
+ *   sends it (the played seats poke it, `./played.ts`), so that is every cycle.
+ *   Somebody else's advance is seen on the trackers' next read.
+ * - under `timed` and `hybrid`, the clock.
+ *
+ * Once per ended cycle: re-emits of the same cycle are ignored, a reading that
+ * goes BACK (a lagging node) is not an end and neither is coming forward again
+ * to a cycle already ended, and a jump of several cycles (a tab asleep) is one
+ * end, of the cycle before the new one. The first reading is a baseline, not an
+ * end. A first reading too far on (a Manual tracker's placeholder, cycle 2
+ * until the first read; a timed clock on the wall clock before chain time has
+ * synced) costs at most one early end, and never hides a later one: an end is
+ * a step up from the last reading, not from the highest.
+ */
+export function onEachCycleEnd(params: {
+	cycleInfo: Readable<{currentCycleNumber: number}>;
+	run: (ended: {cycleNumber: number}) => void;
+}): () => void {
+	let last: number | undefined;
+	let lastEnded: number | undefined;
+	return params.cycleInfo.subscribe(($cycle) => {
+		const current = $cycle.currentCycleNumber;
+		const previous = last;
+		last = current;
+		if (previous === undefined || current <= previous) return;
+		const ended = current - 1;
+		if (lastEnded !== undefined && ended <= lastEnded) return;
+		lastEnded = ended;
+		params.run({cycleNumber: ended});
 	});
 }
 
@@ -588,6 +632,12 @@ export type CommitRevealGameParts<T extends GameTypes> = {
 	) => void;
 	/** See `canTakeTurnNow`. */
 	onlyInPlayPhase?: boolean;
+	/**
+	 * Called where a cycle ends (`onEachCycleEnd`), with the cycle that ended,
+	 * for what a game does once per cycle (a save, its own fold). Optional: the
+	 * skeleton already wakes the board there (`OnchainStateStore.wake`).
+	 */
+	onCycleEnd?: (ended: {cycleNumber: number}) => void;
 	/** The game's own IO, started with the skeleton's. Returns its teardown. */
 	start?: () => () => void;
 };
@@ -819,7 +869,11 @@ export function createCommitRevealGame<T extends GameTypes>(
 			? {fallbackRevealAfter: parts.submission.fallbackRevealAfter}
 			: {}),
 		// Awaited before the submission reports itself revealed, so the confirmed
-		// moves are on the board by the time the planned ones stop being drawn.
+		// moves are on the board by the time the planned ones stop being drawn. An
+		// indexed board only STARTS its fold here (its `update()` wakes the host
+		// and reads at once, so the reveal usually lands on the next read, a
+		// moment later): on `wake: 'on-demand'` that is what keeps the player's
+		// own reveal from waiting for the cycle's end.
 		onSettled: async () => {
 			await Promise.all([onchainState.update(), parts.stake.refresh()]);
 		},
@@ -990,6 +1044,18 @@ export function createCommitRevealGame<T extends GameTypes>(
 			run: () => void missedReveal.check(),
 		});
 
+		// WHERE THE CYCLE ENDS: the board folds the whole cycle's blocks in one go
+		// (an indexed board on `wake: 'on-demand'`, its default), at the moment the
+		// clock moves on and the board would otherwise be a cycle behind it; then
+		// whatever the game does once per cycle.
+		const unsubscribeCycleEnd = onEachCycleEnd({
+			cycleInfo,
+			run: (ended) => {
+				onchainState.wake?.();
+				parts.onCycleEnd?.(ended);
+			},
+		});
+
 		const stopGame = parts.start?.();
 
 		return () => {
@@ -1002,6 +1068,7 @@ export function createCommitRevealGame<T extends GameTypes>(
 			unsubscribeIdentity();
 			unsubscribeSubmission();
 			unsubscribeCycle();
+			unsubscribeCycleEnd();
 			unsubscribeGas();
 			unsubscribeAcquisition();
 			stopGame?.();
