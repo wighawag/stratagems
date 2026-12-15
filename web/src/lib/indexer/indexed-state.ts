@@ -37,6 +37,14 @@
  * wait for the cycle's end. A game switches it with one line of its own board
  * code: `wake: 'each-head'`, or `false` to poll with the rest.
  *
+ * SHOWN FROM THE TAB'S OWN BLOCKS, when the game asks (`optimistic`): on a
+ * chain this tab runs, each announced head's logs are folded by the game's own
+ * processor as an overlay of the last read (`./optimistic.ts`), so the board
+ * moves with the chain rather than with the indexer, and each read that lands
+ * (the follower re-reads on every `applied` state-moved notification) rebases
+ * the overlay on itself. The stamp is then the overlay's last block, whose
+ * `CycleAdvanced` under Manual is in the overlay too.
+ *
  * THE PLUMBING IS `createIndexed`'S (`./indexed.ts`, jolly-roger's): the port
  * to the worker, the follower, the worker's progress, the refusal and failure
  * statuses, the subscriber lifecycle and the `gate`. What is this file's is the
@@ -59,14 +67,20 @@ import {
 	stampNeedsTimestamp,
 	type CycleAnchor,
 } from './cycle-stamp';
-import type {StateFollowerSpec, StateRead} from './follower';
+import type {Execute, StateFollowerSpec, StateRead} from './follower';
 import type {WakeSource} from './heads';
 import {
 	createIndexed,
+	headsOf,
 	type IndexedError,
 	type IndexedValue,
 	type IndexerHost,
 } from './indexed';
+import {
+	createOptimisticOverlay,
+	type OptimisticOptions,
+	type OptimisticOverlay,
+} from './optimistic';
 import type {WakeBackstop, WakeMode} from './wake';
 import type {IndexerWorker} from './worker-choice';
 
@@ -125,6 +139,14 @@ export type IndexedStateOptions<Part extends string, Data, State> = {
 	wakeBackstop?: WakeBackstop;
 	/** Where announced heads come from: this tab's heads of the source's chain when left out. */
 	heads?: WakeSource;
+	/**
+	 * Show the board from the chain's own blocks before the indexer folds them
+	 * (`./optimistic.ts`): the game's processor, the same the worker runs, and
+	 * how its rows lay over the game's data. Only a chain whose heads are
+	 * announced (one this tab runs) is folded here; left out, the board is the
+	 * indexed read alone.
+	 */
+	optimistic?: OptimisticOptions<Data>;
 };
 
 export type IndexedStateStore<State> = OnchainStateStore<State> & {
@@ -142,6 +164,28 @@ export function createIndexedState<Part extends string, Data, State>(
 			`an indexed state needs the game's worker (startWorker) or a host`,
 		);
 	}
+	// the overlay reads through the executor the follower reads with (a new one
+	// per port), so the follower's reads say which it is
+	let execute: Execute | undefined;
+	const overlay: OptimisticOverlay<Data> | undefined = options.optimistic
+		? createOptimisticOverlay({
+				options: options.optimistic,
+				provider: options.provider,
+				source: options.source,
+			})
+		: undefined;
+	const follower: StateFollowerSpec<Part, Data> = overlay
+		? {
+				...options.follower,
+				read: (through, parts, readOptions) => {
+					execute = through;
+					return options.follower.read(through, parts, readOptions);
+				},
+			}
+		: options.follower;
+	const overlayHeads = overlay
+		? headsOf({heads: options.heads, source: options.source})
+		: undefined;
 	const indexed = createIndexed({
 		provider: options.provider,
 		worker: options.worker,
@@ -150,7 +194,7 @@ export function createIndexedState<Part extends string, Data, State>(
 		source: options.source,
 		finality: options.finality,
 		publication: options.publication,
-		follower: options.follower,
+		follower,
 		account: options.player,
 		gate: options.gate,
 		wake: options.wake ?? 'on-demand',
@@ -167,9 +211,13 @@ export function createIndexedState<Part extends string, Data, State>(
 	let stampedBlock = -1;
 	// bumped when the last subscriber leaves: a stamp still in flight then is dropped
 	let run = 0;
+	// bumped each time the overlay moves: a stamp of an older overlay is dropped
+	let overlaid = 0;
 	const timestamps = new Map<number, Promise<number>>();
 
 	function timestampOf(block: number): Promise<number> {
+		const folded = overlay?.timestampOf(block);
+		if (folded !== undefined) return Promise.resolve(folded);
 		let known = timestamps.get(block);
 		if (!known) {
 			known = options.publicClient
@@ -190,9 +238,13 @@ export function createIndexedState<Part extends string, Data, State>(
 		const read = lastRead;
 		if (!read) return;
 		const publishing = run;
+		const publishingOverlay = overlaid;
 		const atTip = lastProgress?.phase === 'at-tip';
+		const shown = overlay
+			? overlay.over(read)
+			: {data: read.data, block: read.block};
 		const block = Math.max(
-			read.block ?? 0,
+			shown.block ?? 0,
 			atTip ? (lastProgress?.lastToBlock ?? 0) : 0,
 		);
 		if (block === 0) return;
@@ -201,18 +253,23 @@ export function createIndexedState<Part extends string, Data, State>(
 				? await timestampOf(block)
 				: undefined;
 			// stopped meanwhile, or a later publish overtook this one while the block was read
-			if (publishing !== run || read !== lastRead || block < stampedBlock) {
+			if (
+				publishing !== run ||
+				read !== lastRead ||
+				publishingOverlay !== overlaid ||
+				block < stampedBlock
+			) {
 				return;
 			}
 			stampedBlock = block;
 			const cycleNumber = stampedCycleNumber(
 				options.cycle,
-				options.cycleOf(read.data),
+				options.cycleOf(shown.data),
 				timestamp,
 			);
 			value.set({
 				step: 'Loaded',
-				...options.present(read.data, cycleNumber),
+				...options.present(shown.data, cycleNumber),
 			});
 			status.set({loading: !atTip, lastSuccessfulFetch: Date.now()});
 		} catch (error) {
@@ -230,6 +287,9 @@ export function createIndexedState<Part extends string, Data, State>(
 		const progressMoved = next.progress !== lastProgress;
 		const readMoved = next.read !== lastRead;
 		lastRead = next.read;
+		if (readMoved && next.read && overlay && execute) {
+			overlay.rebase(next.read, execute);
+		}
 		if (progressMoved) {
 			lastProgress = next.progress;
 			progressStore.set(next.progress);
@@ -260,10 +320,19 @@ export function createIndexedState<Part extends string, Data, State>(
 		{step: 'Unloaded'},
 		(set) => {
 			const stopValue = value.subscribe(set);
+			const stopOverlay = overlay?.onChange(() => {
+				overlaid++;
+				void publish();
+			});
+			const stopHeads = overlay ? overlayHeads?.(overlay.head) : undefined;
 			const stopIndexed = indexed.subscribe(follow);
 			return () => {
 				run++;
 				stopIndexed();
+				stopHeads?.();
+				stopOverlay?.();
+				overlay?.clear();
+				execute = undefined;
 				stopValue();
 			};
 		},

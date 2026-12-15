@@ -273,10 +273,10 @@ importers:
     devDependencies:
       '@etherfold/browser':
         specifier: ^0.15.0
-        version: 0.15.0(typescript@6.0.3)(zod@4.6.7)
+        version: 0.15.0(typescript@6.0.3)
       '@etherfold/graphql':
         specifier: ^0.2.5
-        version: 0.2.5(@etherfold/browser@0.15.0(typescript@6.0.3)(zod@4.6.7))
+        version: 0.2.5(@etherfold/browser@0.15.0(typescript@6.0.3))
       '@types/node':
         specifier: ^20.14.2
         version: 20.14.2
@@ -285,7 +285,7 @@ importers:
         version: 0.28.2
       etherfold:
         specifier: 0.13.3
-        version: 0.13.3(@etherfold/browser@0.15.0(typescript@6.0.3)(zod@4.6.7))(@libsql/core@0.17.4)(hono@4.13.11)(typescript@6.0.3)(zod@4.6.7)
+        version: 0.13.3(@etherfold/browser@0.15.0(typescript@6.0.3))(@libsql/core@0.17.4)(hono@4.13.11)(typescript@6.0.3)
       fake-indexeddb:
         specifier: ^6.2.5
         version: 6.2.5
@@ -316,6 +316,9 @@ importers:
       '@etherfold/browser':
         specifier: ^0.15.0
         version: 0.15.0(@types/node@26.6.5)(@vitest/browser-playwright@4.1.12)(typescript@6.0.3)(vite@8.3.1(@types/node@26.6.5)(esbuild@0.28.2)(jiti@2.7.0)(tsx@4.23.15)(yaml@2.4.5))(vitest@4.1.12)(zod@4.6.7)
+      '@etherfold/core':
+        specifier: ^0.13.1
+        version: 0.13.1(typescript@6.0.3)(zod@4.6.7)
       '@etherfold/graphql':
         specifier: ^0.2.5
         version: 0.2.5(@etherfold/browser@0.15.0(@types/node@26.6.5)(@vitest/browser-playwright@4.1.12)(typescript@6.0.3)(vite@8.3.1(@types/node@26.6.5)(esbuild@0.28.2)(jiti@2.7.0)(tsx@4.23.15)(yaml@2.4.5))(vitest@4.1.12)(zod@4.6.7))(@types/node@26.6.5)(@vitest/browser-playwright@4.1.12)(vite@8.3.1(@types/node@26.6.5)(esbuild@0.28.2)(jiti@2.7.0)(tsx@4.23.15)(yaml@2.4.5))(vitest@4.1.12)
@@ -7845,7 +7848,7 @@ snapshots:
       - vitest
       - zod
 
-  '@etherfold/browser@0.15.0(typescript@6.0.3)(zod@4.6.7)':
+  '@etherfold/browser@0.15.0(typescript@6.0.3)':
     dependencies:
       '@eip-1193/over-port': 0.2.1
       '@etherfold/accessor': 0.2.0
@@ -7888,7 +7891,7 @@ snapshots:
       - utf-8-validate
       - zod
 
-  '@etherfold/fetcher-host@0.3.2(typescript@6.0.3)(zod@4.6.7)':
+  '@etherfold/fetcher-host@0.3.2(typescript@6.0.3)':
     dependencies:
       '@eip-1193/jsonrpc-provider': 0.5.0
       '@etherfold/core': 0.13.1(typescript@6.0.3)(zod@4.6.7)
@@ -7928,19 +7931,19 @@ snapshots:
       - '@vitest/browser-playwright'
       - vite
 
-  '@etherfold/graphql@0.2.5(@etherfold/browser@0.15.0(typescript@6.0.3)(zod@4.6.7))':
+  '@etherfold/graphql@0.2.5(@etherfold/browser@0.15.0(typescript@6.0.3))':
     dependencies:
       '@etherfold/accessor': 0.2.0
       '@etherfold/state-store': 0.8.0
       '@pothos/core': 4.15.1(graphql@16.14.2)
       graphql: 16.14.2
     optionalDependencies:
-      '@etherfold/browser': 0.15.0(typescript@6.0.3)(zod@4.6.7)
+      '@etherfold/browser': 0.15.0(typescript@6.0.3)
 
-  '@etherfold/platform-nodejs-fetcher@0.2.7(typescript@6.0.3)(zod@4.6.7)':
+  '@etherfold/platform-nodejs-fetcher@0.2.7(typescript@6.0.3)':
     dependencies:
       '@etherfold/core': 0.13.1(typescript@6.0.3)(zod@4.6.7)
-      '@etherfold/fetcher-host': 0.3.2(typescript@6.0.3)(zod@4.6.7)
+      '@etherfold/fetcher-host': 0.3.2(typescript@6.0.3)
       named-logs: 0.4.1
     transitivePeerDependencies:
       - bufferutil
@@ -7948,9 +7951,9 @@ snapshots:
       - utf-8-validate
       - zod
 
-  '@etherfold/platform-nodejs@0.3.6(@etherfold/browser@0.15.0(typescript@6.0.3)(zod@4.6.7))(@libsql/core@0.17.4)(hono@4.13.11)(typescript@6.0.3)(zod@4.6.7)':
+  '@etherfold/platform-nodejs@0.3.6(@etherfold/browser@0.15.0(typescript@6.0.3))(@libsql/core@0.17.4)(hono@4.13.11)(typescript@6.0.3)':
     dependencies:
-      '@etherfold/server': 0.5.5(@etherfold/browser@0.15.0(typescript@6.0.3)(zod@4.6.7))(typescript@6.0.3)(zod@4.6.7)
+      '@etherfold/server': 0.5.5(@etherfold/browser@0.15.0(typescript@6.0.3))(typescript@6.0.3)
       '@hono/node-server': 2.1.3(hono@4.13.11)
       '@libsql/client': 0.17.4
       named-logs: 0.4.1
@@ -7988,10 +7991,10 @@ snapshots:
       - utf-8-validate
       - zod
 
-  '@etherfold/server@0.5.5(@etherfold/browser@0.15.0(typescript@6.0.3)(zod@4.6.7))(typescript@6.0.3)(zod@4.6.7)':
+  '@etherfold/server@0.5.5(@etherfold/browser@0.15.0(typescript@6.0.3))(typescript@6.0.3)':
     dependencies:
       '@etherfold/core': 0.13.1(typescript@6.0.3)(zod@4.6.7)
-      '@etherfold/graphql': 0.2.5(@etherfold/browser@0.15.0(typescript@6.0.3)(zod@4.6.7))
+      '@etherfold/graphql': 0.2.5(@etherfold/browser@0.15.0(typescript@6.0.3))
       '@etherfold/processor-entities': 0.6.1(typescript@6.0.3)(zod@4.6.7)
       '@etherfold/state-store-sqlite': 0.5.4
       graphql: 16.14.2
@@ -8057,7 +8060,7 @@ snapshots:
 
   '@etherfold/state-store@0.8.0': {}
 
-  '@etherfold/utils@0.8.7(typescript@6.0.3)(zod@4.6.7)':
+  '@etherfold/utils@0.8.7(typescript@6.0.3)':
     dependencies:
       '@etherfold/core': 0.13.1(typescript@6.0.3)(zod@4.6.7)
       named-logs: 0.4.1
@@ -11589,18 +11592,18 @@ snapshots:
       '@scure/bip32': 1.7.0
       '@scure/bip39': 1.6.0
 
-  etherfold@0.13.3(@etherfold/browser@0.15.0(typescript@6.0.3)(zod@4.6.7))(@libsql/core@0.17.4)(hono@4.13.11)(typescript@6.0.3)(zod@4.6.7):
+  etherfold@0.13.3(@etherfold/browser@0.15.0(typescript@6.0.3))(@libsql/core@0.17.4)(hono@4.13.11)(typescript@6.0.3):
     dependencies:
       '@eip-1193/jsonrpc-provider': 0.5.0
       '@etherfold/core': 0.13.1(typescript@6.0.3)(zod@4.6.7)
-      '@etherfold/fetcher-host': 0.3.2(typescript@6.0.3)(zod@4.6.7)
-      '@etherfold/platform-nodejs': 0.3.6(@etherfold/browser@0.15.0(typescript@6.0.3)(zod@4.6.7))(@libsql/core@0.17.4)(hono@4.13.11)(typescript@6.0.3)(zod@4.6.7)
-      '@etherfold/platform-nodejs-fetcher': 0.2.7(typescript@6.0.3)(zod@4.6.7)
+      '@etherfold/fetcher-host': 0.3.2(typescript@6.0.3)
+      '@etherfold/platform-nodejs': 0.3.6(@etherfold/browser@0.15.0(typescript@6.0.3))(@libsql/core@0.17.4)(hono@4.13.11)(typescript@6.0.3)
+      '@etherfold/platform-nodejs-fetcher': 0.2.7(typescript@6.0.3)
       '@etherfold/processor-entities': 0.6.1(typescript@6.0.3)(zod@4.6.7)
-      '@etherfold/server': 0.5.5(@etherfold/browser@0.15.0(typescript@6.0.3)(zod@4.6.7))(typescript@6.0.3)(zod@4.6.7)
+      '@etherfold/server': 0.5.5(@etherfold/browser@0.15.0(typescript@6.0.3))(typescript@6.0.3)
       '@etherfold/state-store': 0.8.0
       '@etherfold/state-store-sqlite': 0.5.4
-      '@etherfold/utils': 0.8.7(typescript@6.0.3)(zod@4.6.7)
+      '@etherfold/utils': 0.8.7(typescript@6.0.3)
       commander: 15.0.0
       eip-1193: 0.7.4
       ldenv: 0.10.1
