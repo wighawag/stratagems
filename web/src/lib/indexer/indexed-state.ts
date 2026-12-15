@@ -26,6 +26,17 @@
  * timed policy, the game's own folded `CycleAdvanced` (`cycleOf`) under Manual,
  * and both under the hybrid policy.
  *
+ * WOKEN WHERE THE GAME'S CYCLE ENDS, by default: `wake` is `'on-demand'` here
+ * (`createIndexed`'s own default is `'each-head'`), because the commit-reveal
+ * skeleton calls the store's `wake()` at each cycle's end (`onEachCycleEnd` in
+ * `#lib/game/core/commit-reveal-game.js`), so the host folds a whole cycle's
+ * blocks in one go rather than block by block, and a chain in the tab still
+ * never waits out the host's rest (`createIndexed`'s backstop wakes it once
+ * the chain is quiet, `./wake.ts`). `update()` wakes it too, in any mode: the
+ * skeleton asks for it when the player's own reveal lands, which then does not
+ * wait for the cycle's end. A game switches it with one line of its own board
+ * code: `wake: 'each-head'`, or `false` to poll with the rest.
+ *
  * THE PLUMBING IS `createIndexed`'S (`./indexed.ts`, jolly-roger's): the port
  * to the worker, the follower, the worker's progress, the refusal and failure
  * statuses, the subscriber lifecycle and the `gate`. What is this file's is the
@@ -49,12 +60,14 @@ import {
 	type CycleAnchor,
 } from './cycle-stamp';
 import type {StateFollowerSpec, StateRead} from './follower';
+import type {WakeSource} from './heads';
 import {
 	createIndexed,
 	type IndexedError,
 	type IndexedValue,
 	type IndexerHost,
 } from './indexed';
+import type {WakeBackstop, WakeMode} from './wake';
 import type {IndexerWorker} from './worker-choice';
 
 export type {IndexerHost} from './indexed';
@@ -102,11 +115,23 @@ export type IndexedStateOptions<Part extends string, Data, State> = {
 	cycleOf: (data: Data) => CycleAnchor | undefined;
 	/** What the seam publishes, from a read and its stamp. */
 	present: (data: Data, cycleNumber: number) => State;
+	/**
+	 * When an announced head wakes the host (`./wake.ts`): `'on-demand'` by
+	 * default here (the store's `wake()`, which the skeleton calls where the
+	 * cycle ends, with a backstop), `'each-head'`, or `false`.
+	 */
+	wake?: WakeMode;
+	/** The on-demand backstop; `createIndexed`'s default when left out. */
+	wakeBackstop?: WakeBackstop;
+	/** Where announced heads come from: this tab's heads of the source's chain when left out. */
+	heads?: WakeSource;
 };
 
 export type IndexedStateStore<State> = OnchainStateStore<State> & {
 	/** The worker's own progress, for a syncing indicator. */
 	progress: Readable<HostProgress | undefined>;
+	/** Fold now (the game's cycle ended): see `OnchainStateStore.wake`. */
+	wake(): void;
 };
 
 export function createIndexedState<Part extends string, Data, State>(
@@ -128,6 +153,9 @@ export function createIndexedState<Part extends string, Data, State>(
 		follower: options.follower,
 		account: options.player,
 		gate: options.gate,
+		wake: options.wake ?? 'on-demand',
+		...(options.wakeBackstop ? {wakeBackstop: options.wakeBackstop} : {}),
+		...(options.heads ? {heads: options.heads} : {}),
 	});
 	const value = writable<OnchainStateValue<State>>({step: 'Unloaded'});
 	const status = writable<OnchainStateStatus>({loading: true});
@@ -246,7 +274,13 @@ export function createIndexedState<Part extends string, Data, State>(
 		status: {subscribe: status.subscribe},
 		progress: {subscribe: progressStore.subscribe},
 		async update() {
+			// asked to be current (the player's own reveal landed, a table changed):
+			// fold now in any mode, not at the cycle's end or the backstop
+			indexed.wake();
 			await indexed.refresh();
+		},
+		wake() {
+			indexed.wake();
 		},
 	};
 }

@@ -80,5 +80,9 @@ export function createIndexedBoard(params: {
 		gate: params.gate,
 		cycleOf: (data) => data.advancedCycle,
 		present: (data, cycleNumber) => ({cells: data.cells, cycleNumber}),
+		// THE GAME'S SWITCH (the default, said out loud): the board folds a whole
+		// cycle at its end, where the skeleton wakes it. `'each-head'` folds every
+		// block as it is mined; `false` polls with the host's rest.
+		wake: 'on-demand',
 	});
 }

@@ -51,6 +51,7 @@ board: ({poll}) =>
 				follower: myFollower,
 				cycleOf: (data) => data.advancedCycle,
 				present: (data, cycleNumber) => ({...data, cycleNumber}),
+				wake: 'on-demand', // the default: folded where the cycle ends
 			})
 		: poll({zonesForCamera, read: myReader, emptyState: myEmptyBoard}),
 ```
@@ -67,7 +68,7 @@ The reference game is the worked example: `#lib/placement/indexer/` (processor, 
 - **`./wake.ts`**: when an announced head wakes the host, the game's switch, `createIndexed`'s `wake` option: `'each-head'` (the default), `'on-demand'` (the app calls the store's `wake()` where its unit of play ends; a backstop still wakes it once the chain is quiet for half a second, two seconds at the latest), or `false` (the host polls with its rest).
 - **`./follower.ts`**: one full read, then only the parts whose entities moved, pinned by block HASH so a reorg between the signal and the read is refused and read again rather than composed, serialised so an older answer never lands after a newer one.
 - **`./indexed.ts`**: `createIndexed`, jolly-roger's store of an app's indexed read (the follower's last read, the worker's progress, why the read is not to be trusted: `refused`, `stopped`, a failed `query`, which keeps the last good read), started by its first subscriber in the browser and only while its gate (the app's `chainFetchGate`) is open, and woken by this tab's announced heads of the chain its source names. For state that is not a game's board.
-- **`./indexed-state.ts`**: a game's board, built on `./indexed.ts`, adding the CYCLE STAMP (`./cycle-stamp.ts`: the block's timestamp under the timed policy, the game's folded `CycleAdvanced` under Manual, both under the hybrid policy).
+- **`./indexed-state.ts`**: a game's board, built on `./indexed.ts`, adding the CYCLE STAMP (`./cycle-stamp.ts`: the block's timestamp under the timed policy, the game's folded `CycleAdvanced` under Manual, both under the hybrid policy), and WOKEN WHERE THE CYCLE ENDS: its `wake` is `'on-demand'` by default (not `createIndexed`'s `'each-head'`), and the commit-reveal skeleton calls its `wake()` at each cycle's end (`onEachCycleEnd` in `#lib/game/core/commit-reveal-game.js`, through the state seam's optional `wake`), so the host folds a whole cycle's blocks in one go, the backstop covering what the cycle's end does not; its `update()` wakes the host too, in any mode, so the player's own reveal does not wait for the cycle's end. One line of the game's board switches it: `wake: 'each-head'` or `false`.
 - **`contracts/utils/indexer.ts`**: `indexInProcess`, the same processor in Node over SQLite (libSQL), for contracts tests, unit tests and scripts. **`contracts/utils/in-process-chain.ts`**: `deployInProcess`, this repo's contracts deployed by `deploy/` into hardhat's in-process chain, for tests outside the contracts package.
 
 ## What stays the game's
