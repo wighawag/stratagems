@@ -10,7 +10,7 @@ import {
 import type {ProvisionResult} from '#lib/embedded/world.js';
 import {mintChainId, rememberChainId} from '#lib/embedded/chain-id.js';
 import {startEmbeddedNode} from '#lib/embedded/node.js';
-import {offlineWorldNode} from '#lib/offline-node.js';
+import {forgetPersistedChain, offlineWorldNode} from '#lib/offline-node.js';
 import type {Context} from '#lib/context/types.js';
 
 /**
@@ -99,11 +99,12 @@ export const OFFLINE_CHAIN_TIMING = {averageBlockTimeMs: 1000, finality: 0};
  * Boot (or restore) this browser's offline world.
  *
  * PERSISTED BY DEFAULT, which is the answer to "should an offline game come
- * back when you reload". Yes, and it costs nothing to say so: webevm dumps its
- * state to IndexedDB and `@rocketh/web` keeps the deployment records the same
- * way, so a reload restores the chain AND skips the deploy rather than building
- * a second game beside the first. Both are namespaced by the chain id, so two
- * worlds never share a database.
+ * back when you reload". Yes, and it costs nothing to say so: webevm keeps its
+ * chain in IndexedDB (a record per block over a base dump, since 0.11, so a
+ * block costs that block however long the chain is) and `@rocketh/web` keeps
+ * the deployment records the same way, so a reload restores the chain AND
+ * skips the deploy rather than building a second game beside the first. Both
+ * are namespaced by the chain id, so two worlds never share a database.
  *
  * It is also what makes the operations ledger honest. That ledger already
  * persists (keyed by chain id), and without a persisted chain it would come
@@ -148,21 +149,67 @@ async function openAt(
 	// THE PROBE RUNS WHERE THE WORLD'S NODE WILL (a Worker, in a browser), so
 	// loading the dump does not stall the page either, and it is GONE before
 	// the real node opens the same database: disposed, every request it was
-	// sent settled, and its Worker terminated (`released`). It only reads, so
-	// nothing of it could be saved over the real node's chain anyway; waiting
-	// is what makes that a fact rather than an argument. See `#lib/offline-node.js`.
+	// sent settled, and its Worker terminated (`released`). It sends nothing,
+	// and webevm writes only while constructing it (block 0 on an empty store, a
+	// pre-0.11 dump rewritten as a log's base, both the chain it found), so
+	// nothing of it can be saved over the real node's chain; waiting is what
+	// makes that a fact rather than an argument. See `#lib/offline-node.js`.
+	//
+	// THE PROBE IS GIVEN THE WORLD'S GENESIS, though it deploys nothing. On an
+	// empty store webevm (since 0.11) writes block 0 at construction, and a
+	// reload restores exactly the saved state: genesis options apply to a new
+	// chain only. Opened without the balances, the probe wrote an unfunded block
+	// 0 that the world's node restored, and every first boot's deploy failed for
+	// want of gas. A chain that never mined is now forgotten below anyway, so
+	// this is the second guard: a probe opened with the world's own options
+	// never writes a genesis the world would not.
+	//
+	// A SAVED CHAIN WEBEVM WILL NOT LOAD is a world that cannot be restored, and
+	// the PLAYER is told, rather than handed a fresh world in its place: the boot
+	// fails with an {@link UnrestorableWorldError}, which says so and is marked
+	// `unrestorable` on the boot's status, and the page's way out of a failed
+	// boot (start a fresh chain) is what orphans it, on the player's word.
+	// webevm refuses rather than serve a chain different from the one saved (a
+	// damaged store, two writers, a webevm that replays it differently, a chain
+	// mined on a fork other than `EMBEDDED_HARDFORK`), and writes nothing,
+	// so the old database is kept, never deleted.
+	//
+	// A CHAIN THAT NEVER MINED A BLOCK IS FORGOTTEN before the world's node opens
+	// it. It holds a genesis and nothing else (a first boot whose deploy failed),
+	// and since webevm 0.11 that genesis would be restored as saved, so a
+	// developer who fixes the failure by funding another account would reload
+	// into the old genesis again. Forgotten, block 0 is built from today's
+	// options, as it was before 0.11. Nothing is lost: no block, no record.
 	const db = `offline-world-chain:${chainId}`;
 	const probeNode = offlineWorldNode({db});
-	const probe = await startEmbeddedNode({
-		chainId,
-		createNode: probeNode.createNode,
-		persistence: probeNode.persistence,
-	});
-	const coherent = await restoreIsCoherent({
-		provider: probe.provider,
-		vfs: deploymentStore.vfs,
-	}).finally(() => probe.dispose());
-	await probeNode.released();
+	let coherent: boolean;
+	let neverMined = false;
+	try {
+		const probe = await startEmbeddedNode({
+			chainId,
+			...(deployment.initialBalances
+				? {initialBalances: {...deployment.initialBalances}}
+				: {}),
+			createNode: probeNode.createNode,
+			persistence: probeNode.persistence,
+		});
+		try {
+			coherent = await restoreIsCoherent({
+				provider: probe.provider,
+				vfs: deploymentStore.vfs,
+			});
+			const head = await probe.provider.request({method: 'eth_blockNumber'});
+			neverMined = BigInt(head as string) === 0n;
+		} finally {
+			await probe.dispose();
+		}
+	} catch (error) {
+		if (isUnloadableChain(error)) throw new UnrestorableWorldError(error);
+		throw error;
+	} finally {
+		await probeNode.released();
+	}
+	if (coherent && neverMined) await forgetPersistedChain(db);
 	if (!coherent) {
 		onStep?.('starting a fresh chain');
 		const fresh = mintChainId();
@@ -202,11 +249,56 @@ async function openAt(
 	});
 }
 
+/**
+ * THE WORLD SAVED IN THIS BROWSER CANNOT BE LOADED by this version of the app.
+ * Its message is for the player, and webevm's own is its `detail` (and its
+ * `cause`). See `openOfflineWorld` for what happens next: nothing, until the
+ * player chooses a fresh chain.
+ */
+export class UnrestorableWorldError extends Error {
+	readonly detail: string;
+	constructor(cause: unknown) {
+		const detail = cause instanceof Error ? cause.message : String(cause);
+		super(
+			'The test chain saved in this browser can no longer be loaded (it was made by an older ' +
+				'version of this app, or its saved data is damaged). Start a fresh chain to keep ' +
+				'playing; the old one cannot be recovered.',
+			{cause},
+		);
+		this.name = 'UnrestorableWorldError';
+		this.detail = detail;
+	}
+}
+
+/**
+ * webevm's two refusals of a saved chain at `createNode`: one that would replay
+ * differently ("refusing to load the saved chain", its README's recovery
+ * section) and one mined on another fork. Matched on the message, the only
+ * thing that crosses from the Worker intact.
+ */
+function isUnloadableChain(error: unknown): boolean {
+	const message = error instanceof Error ? error.message : String(error);
+	return (
+		message.includes('refusing to load the saved chain') ||
+		message.includes('this state was dumped from a node running hardfork')
+	);
+}
+
 export type OfflineBootStatus<Ready extends object> =
 	| {step: 'Idle'}
 	| {step: 'Booting'; what: string}
 	| ({step: 'Ready'} & Ready)
-	| {step: 'Failed'; error: string};
+	| {
+			step: 'Failed';
+			error: string;
+			/**
+			 * The world saved in this browser cannot be loaded at all
+			 * ({@link UnrestorableWorldError}): booting it again fails again, and
+			 * only a fresh chain plays. For a page whose failed boot offers more
+			 * than a fresh chain (a "try again"), to offer only that.
+			 */
+			unrestorable?: true;
+	  };
 
 export type OfflineBoot<Ready extends object, Args extends unknown[]> = {
 	/** What the page renders. */
@@ -262,6 +354,9 @@ export function createOfflineBoot<
 						const failure: OfflineBootStatus<Ready> = {
 							step: 'Failed',
 							error: err instanceof Error ? err.message : String(err),
+							...(err instanceof UnrestorableWorldError
+								? {unrestorable: true as const}
+								: {}),
 						};
 						status.set(failure);
 						return failure;

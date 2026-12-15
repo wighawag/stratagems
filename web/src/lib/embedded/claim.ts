@@ -8,9 +8,10 @@ import type {EIP1193ProviderLike} from './types.js';
  * WHY A WORLD NEEDS ONE. A world is persisted in the browser (webevm's dump, the
  * deployment records, the chain id in `localStorage`), so a second tab on the
  * same page restores the same chain, boots a second node from it, and from then
- * on each tab mines its own blocks and saves its own dump over the other's.
+ * on each tab mines its own blocks and saves them into the other's store.
  * Nothing about either tab looks wrong while it happens; the two copies simply
- * stop being one world, and the player finds out on a reload.
+ * stop being one world, and the player finds out on a reload (since webevm
+ * 0.11, as a chain it refuses to load).
  *
  * SO A TAB HOLDS A WEB LOCK FOR AS LONG AS IT HAS THE WORLD, and a tab that cannot
  * take it does not boot. A Web Lock rather than a `localStorage` heartbeat or a
@@ -282,12 +283,15 @@ export function createWorldClaim(params: WorldClaimParams): WorldClaim {
  * What every world shares in letting go: wait for its boot, stop its node, and
  * wait until everything already sent to it is saved.
  *
- * THE LAST STEP IS THE ONE THAT MATTERS, because `dispose()` is not a barrier.
- * webevm's `dispose` stops its timer and its served ports and does NOT cancel
- * work already queued, nor wait for it; every request is serialised and resolves
- * only after its block's `persistence.save()`. So one more request, sent after
- * the world has stopped issuing them, resolves only when every write accepted
- * before it is durable, and a reload after that cannot cut a save in flight.
+ * THE LAST STEP IS THE ONE THAT MATTERS, because `dispose()` is not a barrier
+ * for every node. webevm's `dispose` stops its timer and its served ports and
+ * does NOT cancel work already queued; it waits for it only with a log adapter
+ * (since 0.11, the IndexedDB default), and a Worker's client terminates the
+ * Worker right after it. Every request is serialised and resolves only once
+ * its block is durable (its record appended, or with a whole-dump adapter its
+ * `persistence.save()`). So one more request, sent after the world has stopped
+ * issuing them, resolves only when every write accepted before it is durable,
+ * whatever the adapter, and a reload after that cannot cut a save in flight.
  *
  * A boot that failed, or a world never started, has nothing to let go of.
  */
