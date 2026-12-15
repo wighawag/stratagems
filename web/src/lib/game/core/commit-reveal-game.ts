@@ -870,9 +870,10 @@ export function createCommitRevealGame<T extends GameTypes>(
 			: {}),
 		// Awaited before the submission reports itself revealed, so the confirmed
 		// moves are on the board by the time the planned ones stop being drawn. An
-		// indexed board on `wake: 'on-demand'` folds its host for this (its
-		// `update()` wakes it), so the player's own reveal does not wait for the
-		// cycle's end.
+		// indexed board only STARTS its fold here (its `update()` wakes the host
+		// and reads at once, so the reveal usually lands on the next read, a
+		// moment later): on `wake: 'on-demand'` that is what keeps the player's
+		// own reveal from waiting for the cycle's end.
 		onSettled: async () => {
 			await Promise.all([onchainState.update(), parts.stake.refresh()]);
 		},
