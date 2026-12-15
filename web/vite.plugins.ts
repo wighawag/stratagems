@@ -1,6 +1,7 @@
 import type {PluginOption} from 'vite';
 import tailwindcss from '@tailwindcss/vite';
 import {sentryVitePlugin} from '@sentry/vite-plugin';
+import {inTabChain} from './vite.in-tab-chain.js';
 import {assetpackPlugin} from './vite.assetpack.js';
 import {processorBundlePlugin} from './vite.processor-bundle.js';
 
@@ -102,5 +103,8 @@ export function extraPlugins(): PluginOption[] {
 		// indexer's watch build (see `vite.processor-bundle.ts`); `false` under
 		// vitest.
 		processorBundlePlugin(),
+		// `with/embedded-chain`'s, inert unless built with `IN_TAB_CHAIN=false`
+		// (see `vite.in-tab-chain.ts`).
+		inTabChain(),
 	];
 }
