@@ -17,7 +17,7 @@ import {
 	type StateFollowerSpec,
 	type StateRead,
 } from '#lib/indexer/index.js';
-import type {CycleAnchor} from '#lib/indexer/index.js';
+import type {CycleAnchor, OptimisticRow} from '#lib/indexer/index.js';
 import type {Cell} from '#lib/placement/state.js';
 import {SINGLETON} from './processor';
 
@@ -137,6 +137,44 @@ export async function readBoard(
 				: undefined,
 		generation: result.extensions?.generation,
 	};
+}
+
+/**
+ * The optimistic overlay's rows laid over a read (`createIndexedState`'s
+ * `optimistic.apply`): each `cell` row replaces the read's cell, the
+ * `advancedCycle` row its anchor; `claim` rows are the processor's own
+ * bookkeeping. The rows are whole rows as the fold will write them, with a
+ * `u256` as a bigint.
+ */
+export function overlayBoard(
+	data: IndexedBoard,
+	rows: readonly OptimisticRow[],
+): IndexedBoard {
+	let cells: Map<bigint, Cell> | undefined;
+	let advancedCycle = data.advancedCycle;
+	for (const {entity, id, row} of rows) {
+		if (entity === 'cell') {
+			cells ??= new Map(data.cells);
+			const cellID = BigInt(id.cellID);
+			if (row) {
+				cells.set(cellID, {
+					cellID,
+					totalStake: BigInt(row.totalStake as bigint | string),
+					numClaimants: Number(row.numClaimants),
+				});
+			} else {
+				cells.delete(cellID);
+			}
+		} else if (entity === 'advancedCycle' && id.id === SINGLETON.id) {
+			advancedCycle = row
+				? {
+						cycleNumber: Number(row.cycleNumber),
+						anchoredAt: Number(row.anchoredAt),
+					}
+				: undefined;
+		}
+	}
+	return {...data, cells: cells ?? data.cells, advancedCycle};
 }
 
 /** The board, for `#lib/indexer/index.js`'s follower. No part depends on who plays. */

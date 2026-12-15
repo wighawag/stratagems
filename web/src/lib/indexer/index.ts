@@ -11,6 +11,14 @@ export {
 } from './indexed-state';
 export {DEFAULT_WAKE_BACKSTOP, type WakeBackstop, type WakeMode} from './wake';
 export {
+	createOptimisticOverlay,
+	DEFAULT_MAX_AHEAD,
+	type OptimisticMismatch,
+	type OptimisticOptions,
+	type OptimisticOverlay,
+	type OptimisticRow,
+} from './optimistic';
+export {
 	BLOCK_NOT_RECORDED,
 	createStateFollower,
 	partsMovedBy,

@@ -18,12 +18,14 @@ import {
 	type IndexedStateStore,
 	type IndexerHost,
 	type IndexerWorker,
+	type OptimisticOptions,
 } from '#lib/indexer/index.js';
 import {isEmbeddedChainId} from '#lib/embedded/chain-id.js';
 import type {CycleConfig} from '#lib/game/core/cycle.js';
 import type {BoardState} from '#lib/placement/state.js';
 import {INDEXER_PREFIX} from './prefix';
-import {boardFollower} from './queries';
+import {placementProcessor} from './processor';
+import {boardFollower, overlayBoard} from './queries';
 import {indexingSource, STREAM_FINALITY, type ContractsInfo} from './source';
 
 /**
@@ -56,6 +58,10 @@ export function createIndexedBoard(params: {
 	 * cannot be read yet. Always started when left out.
 	 */
 	gate?: Readable<boolean>;
+	/** Show the board from the chain's own blocks first (`createIndexedState`'s `optimistic`): on by default. */
+	optimistic?: boolean;
+	/** Told of a row the optimistic board predicted differently from the fold (a test's). */
+	onMismatch?: OptimisticOptions<unknown>['onMismatch'];
 }): IndexedStateStore<BoardState & {cycleNumber: number}> {
 	return createIndexedState({
 		provider: params.provider,
@@ -84,5 +90,18 @@ export function createIndexedBoard(params: {
 		// cycle at its end, where the skeleton wakes it. `'each-head'` folds every
 		// block as it is mined; `false` polls with the host's rest.
 		wake: 'on-demand',
+		// THE OTHER SWITCH: on a chain this tab runs (the offline world), the board
+		// is shown from each new block's logs, folded here by the same processor,
+		// before the worker folds them; each read rebases it. `optimistic: false`
+		// and the board is the indexed read alone.
+		...(params.optimistic === false
+			? {}
+			: {
+					optimistic: {
+						processor: placementProcessor,
+						apply: overlayBoard,
+						...(params.onMismatch ? {onMismatch: params.onMismatch} : {}),
+					},
+				}),
 	});
 }
