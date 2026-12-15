@@ -119,8 +119,15 @@ async function buildWorld() {
 	});
 }
 
-/** Three cycles, every seat playing: returns the cells anyone placed on. */
-async function playThreeCycles(built: EmbeddedWorld): Promise<bigint[]> {
+/**
+ * Three cycles, every seat playing: returns the cells anyone placed on.
+ * `checkpoint` runs after every step that sends (the human's sends and each
+ * tick of the played seats), named for it.
+ */
+async function playThreeCycles(
+	built: EmbeddedWorld,
+	checkpoint?: (step: string) => Promise<void>,
+): Promise<bigint[]> {
 	const records = built.deployments.get();
 	const chain = {
 		id: records.chain.id,
@@ -154,7 +161,13 @@ async function playThreeCycles(built: EmbeddedWorld): Promise<bigint[]> {
 		} as never);
 		const receipt = await publicClient.waitForTransactionReceipt({hash});
 		expect(receipt.status, String(request.functionName)).toBe('success');
+		await checkpoint?.(`${String(request.functionName)} in cycle ${cycle}`);
 	}
+	async function tick(): Promise<void> {
+		await players.tick();
+		await checkpoint?.(`the seats in cycle ${cycle}`);
+	}
+	let cycle = 2;
 
 	const placement = resolvePlacementConfig(records);
 	const players = createOfflinePlayers({
@@ -170,7 +183,7 @@ async function playThreeCycles(built: EmbeddedWorld): Promise<bigint[]> {
 	});
 
 	const touched = new Set<bigint>();
-	for (let cycle = 2; cycle <= 4; cycle++) {
+	for (; cycle <= 4; cycle++) {
 		// the first played seat's cell this cycle, shared with the human
 		const [theirs] = turnFor({
 			game: records.contracts.Game.address,
@@ -195,7 +208,7 @@ async function playThreeCycles(built: EmbeddedWorld): Promise<bigint[]> {
 		});
 		expect(links).toHaveLength(1);
 
-		await players.tick();
+		await tick();
 		await send({
 			functionName: 'makeCommitment',
 			args: [
@@ -206,7 +219,7 @@ async function playThreeCycles(built: EmbeddedWorld): Promise<bigint[]> {
 			],
 		});
 		await send({functionName: 'advanceCycle', args: []});
-		await players.tick();
+		await tick();
 		await send({
 			functionName: 'reveal',
 			args: [identity, turn, SECRET, links[0].furtherActions, zeroAddress],
@@ -237,6 +250,24 @@ function readerOf(built: EmbeddedWorld) {
 }
 
 const ALL: ReadonlySet<Part> = new Set(['cells', 'advancedCycle']);
+
+function isEqualCells(
+	a: ReadonlyMap<bigint, unknown> | undefined,
+	b: ReadonlyMap<bigint, unknown>,
+): boolean {
+	if (!a || a.size !== b.size) return false;
+	for (const [id, cell] of b) {
+		if (
+			JSON.stringify(a.get(id), stringified) !==
+			JSON.stringify(cell, stringified)
+		) {
+			return false;
+		}
+	}
+	return true;
+}
+const stringified = (_key: string, value: unknown) =>
+	typeof value === 'bigint' ? value.toString() : value;
 
 describe("the reference game's indexer", () => {
 	it('folds a played world into the board the contract stores', async () => {
@@ -349,6 +380,136 @@ describe("the reference game's indexer", () => {
 		indexed.close();
 		expect(value.cells).toEqual(data.cells);
 		expect(value.cells.size).toBeGreaterThan(0);
+	});
+
+	it("shows the board from the world's own blocks before the fold, equal to the indexed board at every checkpoint", async () => {
+		world = await buildWorld();
+		const records = world.deployments.get();
+		const {publicClient} = readerOf(world);
+		const source = indexingSource(records as never) as never;
+
+		// a host that folds only when told to (indexToLatest), so the indexed
+		// board stays where it was while the optimistic one moves with the chain
+		const store = await createBrowserStateStore(placementProcessor.entities, {
+			databaseName: `placement-optimistic-test-${Date.now()}`,
+		});
+		const indexer = createIndexerState({
+			createState: async (_context, {signal}) =>
+				openForWriting(store, {signal}),
+			createProcessor: (state) =>
+				fromEntityProcessor(placementProcessor)(state),
+		});
+		await indexer.init({
+			provider: world.provider as never,
+			source,
+			config: {stream: {finality: STREAM_FINALITY}},
+		});
+		await indexer.indexToLatest();
+		const host = () => indexer.mainThreadHost({query: graphqlQueryHandler()});
+		const boardOf = (optimistic: boolean) =>
+			createIndexedBoard({
+				provider: world!.provider as never,
+				publicClient,
+				deployments: records as never,
+				cycle: resolvePlacementConfig(records).cycle,
+				host,
+				optimistic,
+				onMismatch: (found) => mismatches.push(...found),
+			});
+		const mismatches: unknown[] = [];
+		const fast = boardOf(true);
+		const indexed = boardOf(false);
+		type Value = Parameters<Parameters<typeof fast.subscribe>[0]>[0];
+		type Loaded = Extract<Value, {step: 'Loaded'}>;
+		let fastValue = {step: 'Unloaded'} as Value;
+		let indexedValue = {step: 'Unloaded'} as Value;
+		const stopFast = fast.subscribe((next) => (fastValue = next));
+		const stopIndexed = indexed.subscribe((next) => (indexedValue = next));
+
+		async function until(
+			what: string,
+			holds: () => boolean,
+			ms = 3000,
+		): Promise<void> {
+			const end = Date.now() + ms;
+			while (!holds()) {
+				if (Date.now() > end) throw new Error(`timed out: ${what}`);
+				await new Promise((resolve) => setTimeout(resolve, 5));
+			}
+		}
+		const loaded = (value: Value): Loaded | undefined =>
+			value.step === 'Loaded' ? (value as Loaded) : undefined;
+
+		/** The board a fresh fold of the whole chain gives, and the cycle it stamps. */
+		async function truth() {
+			const folded = await indexInProcess({
+				processor: placementProcessor,
+				provider: world!.provider as never,
+				source,
+			});
+			const {data} = await readBoard(folded.execute, ALL);
+			folded.close();
+			return data;
+		}
+
+		let checkpoints = 0;
+		let ahead = 0;
+		async function checkpoint(step: string) {
+			checkpoints++;
+			const expected = await truth();
+			// the optimistic board reaches the chain's board with the indexer not run
+			await until(
+				`the optimistic board after ${step}`,
+				() =>
+					isEqualCells(loaded(fastValue)?.cells, expected.cells) &&
+					(expected.advancedCycle === undefined ||
+						loaded(fastValue)?.cycleNumber ===
+							expected.advancedCycle.cycleNumber),
+			);
+			const shown = loaded(fastValue)!;
+			if (!isEqualCells(loaded(indexedValue)?.cells, expected.cells)) ahead++;
+			if (
+				loaded(indexedValue)?.cycleNumber !== shown.cycleNumber &&
+				isEqualCells(loaded(indexedValue)?.cells, expected.cells)
+			) {
+				ahead++;
+			}
+
+			// then the indexer folds, and the indexed board is the one shown
+			await indexer.indexToLatest();
+			await Promise.all([indexed.update(), fast.update()]);
+			await until(
+				`the indexed board after ${step}`,
+				() =>
+					isEqualCells(loaded(indexedValue)?.cells, expected.cells) &&
+					loaded(indexedValue)?.cycleNumber === shown.cycleNumber,
+			);
+			expect(loaded(indexedValue)!.cells, step).toEqual(shown.cells);
+			expect(loaded(indexedValue)!.cycleNumber, step).toBe(shown.cycleNumber);
+			// and the optimistic board, rebased on that read, is still the same
+			expect(loaded(fastValue)!.cells, step).toEqual(shown.cells);
+			expect(loaded(fastValue)!.cycleNumber, step).toBe(shown.cycleNumber);
+		}
+
+		await Promise.all([fast.update(), indexed.update()]);
+		await until('both boards loaded', () =>
+			Boolean(loaded(fastValue) && loaded(indexedValue)),
+		);
+		try {
+			await playThreeCycles(world, checkpoint);
+		} finally {
+			stopFast();
+			stopIndexed();
+			await indexer.dispose?.();
+		}
+
+		// every step of three cycles was checked, the board shown ahead of the
+		// indexer at the steps that moved it (the reveals and the advances), and
+		// the overlay predicted the fold exactly each time it settled
+		expect(checkpoints).toBe(18);
+		expect(ahead).toBeGreaterThanOrEqual(9);
+		expect(mismatches).toEqual([]);
+		expect(loaded(fastValue)!.cycleNumber).toBe(5);
 	});
 
 	it("starts only once its gate opens (the app's chainFetchGate), as the poller does", async () => {

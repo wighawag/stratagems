@@ -13,6 +13,7 @@
 	"devDependencies": {
 		"@eip-1193/over-port": "^0.2.0",
 		"@etherfold/browser": "^0.15.0",
+		"@etherfold/core": "^0.13.1",
 		"@etherfold/graphql": "^0.2.5",
 		"@etherfold/processor-entities": "^0.6.1",
 		"@etherfold/state-store": "^0.8.0",
