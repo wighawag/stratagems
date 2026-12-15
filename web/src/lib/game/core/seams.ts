@@ -73,6 +73,14 @@ export type OnchainStateStore<TState> = {
 	status: Readable<OnchainStateStatus>;
 	/** Bring the state up to date now; resolves once it is. */
 	update(): Promise<void>;
+	/**
+	 * A cycle just ended: fold what it mined now. Optional, and a hint (it
+	 * returns nothing to wait for). The skeleton calls it where a cycle ends
+	 * (`onEachCycleEnd` in `./commit-reveal-game.ts`); an indexed state answers
+	 * it by waking its host (`#lib/indexer/indexed-state.js`), a poller has
+	 * nothing to wake and leaves it out.
+	 */
+	wake?(): void;
 };
 
 // ----------------------------------------------------------------------------
