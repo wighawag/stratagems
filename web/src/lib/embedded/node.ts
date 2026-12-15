@@ -88,10 +88,30 @@ const MINING = {type: 'auto'} as const;
  * at most a handful of blocks (one per transaction its seats and the player
  * send). 64 is that with a wide margin. It is not free: webevm keeps, per
  * retained block, the prior value of every key the block changed (about 300
- * bytes each, its README's "What it costs"), and the persisted dump carries
- * them, so a window of thousands would grow the dump written after every block.
+ * bytes each, its README's "What it costs"), and the persisted base dump
+ * carries them, so a window of thousands would grow every compaction (since
+ * webevm 0.11 a block appends a record of its own, and the whole state is
+ * rewritten only every 256 records and when idle).
  */
 export const STATE_HISTORY_BLOCKS = 64;
+
+/**
+ * THE FORK EVERY CHAIN IN THE TAB RUNS, named here rather than left to webevm's
+ * default, so that it changes only when this line does.
+ *
+ * A saved world can only be loaded into a node on the fork it was mined on (a
+ * chain's block hashes depend on its fork), and webevm moves its default when a
+ * fork ships (Cancun to Osaka in 0.10). Left to the default, a webevm upgrade
+ * would silently make every saved world unloadable. Moving this line does the
+ * same, so it is a decision: the player is then told their world cannot be
+ * restored and offered a fresh one (`#lib/offline-world.js`).
+ *
+ * Osaka, webevm's latest, since 0.11 (worlds saved before that ran Cancun and
+ * are not kept: decided 2026-12-15). Every contract of the tree targets Cancun
+ * or older, which Osaka runs unchanged; what differs is gas (a transaction is
+ * capped at 16,777,216 gas, EIP-7825, and calldata costs a floor, EIP-7623).
+ */
+export const EMBEDDED_HARDFORK = 'osaka' as const;
 
 export async function startEmbeddedNode(
 	params: StartEmbeddedNodeParams,
@@ -107,6 +127,7 @@ export async function startEmbeddedNode(
 
 	const node = await create({
 		chainId,
+		hardfork: EMBEDDED_HARDFORK,
 		miningConfig: MINING,
 		stateHistory: {blocks: stateHistoryBlocks},
 		...(initialBalances ? {initialBalances} : {}),
