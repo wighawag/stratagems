@@ -39,8 +39,14 @@
  * Bounded: a head more than `maxAhead` blocks above the last read (an indexer
  * catching up a long world at boot) is not folded here; the indexer's read is
  * waited for instead. A pinned read the store refuses, or a handler that
- * throws, drops the overlay (the board is then the indexed read alone) and the
- * next read starts it again.
+ * throws, drops the overlay and the next head folds again from the read; the
+ * store keeps the board it last published until a read reaches that block
+ * (a board never steps back to an older block).
+ *
+ * A processor that lists (`state.list`) is answered by GraphQL in the
+ * executor's order, with no `orderBy`: the reference game never lists, and a
+ * game whose handlers depend on a listing's order or truncation should check
+ * that it folds the same here (`onMismatch`).
  */
 import {createLogDecoder} from '@etherfold/core';
 import {
@@ -137,6 +143,8 @@ export function createOptimisticOverlay<Data>(params: {
 	const listeners = new Set<() => void>();
 	// bumped by clear(): work queued before it lands nowhere
 	let epoch = 0;
+	// bumped by drop(): a fetch planned before it would leave a gap, and is redone
+	let drops = 0;
 
 	// the base is one block, so a row read under it does not change: each is
 	// asked once per base (a handler reads a row the overlay already holds from
@@ -223,6 +231,7 @@ export function createOptimisticOverlay<Data>(params: {
 
 	/** Forget what is folded; the next head refetches from the base. */
 	function drop() {
+		drops++;
 		fold.clear();
 		nextFrom = 0;
 		timestamps.clear();
@@ -236,6 +245,7 @@ export function createOptimisticOverlay<Data>(params: {
 		// a rebase queued before this head lands first: fold over the read it brings
 		await queue;
 		const at = base;
+		const dropped = drops;
 		if (!at || started !== epoch) return;
 		const tip = Number(
 			await provider.request({method: 'eth_blockNumber'} as never),
@@ -257,12 +267,23 @@ export function createOptimisticOverlay<Data>(params: {
 		const events = decode(found);
 		await serially(async () => {
 			if (started !== epoch) return;
+			if (dropped !== drops) {
+				// the overlay was dropped while the logs were fetched: they start at
+				// the old `nextFrom`, so fetch again from the base instead
+				again = true;
+				return;
+			}
 			for (const event of events) {
 				if (event.blockTimestamp !== undefined) {
 					timestamps.set(event.blockNumber, event.blockTimestamp);
 				}
 			}
 			await fold.fold(events as never);
+			if (started !== epoch) {
+				// cleared while the handlers ran: what they folded goes too
+				fold.clear();
+				return;
+			}
 			nextFrom = Math.max(nextFrom, tip + 1);
 			publish();
 		});
@@ -295,13 +316,16 @@ export function createOptimisticOverlay<Data>(params: {
 			});
 		},
 		over(read) {
-			const block =
-				through !== undefined &&
-				(read.block === undefined || through > read.block)
-					? through
-					: read.block;
-			if (rows.length === 0) return {data: read.data, block};
-			return {data: options.apply(read.data, rows), block};
+			// a read that holds every block folded here (it landed, its rebase has
+			// not yet run) is shown alone: the rows are as of an older block
+			if (
+				rows.length === 0 ||
+				through === undefined ||
+				(read.block !== undefined && through <= read.block)
+			) {
+				return {data: read.data, block: read.block};
+			}
+			return {data: options.apply(read.data, rows), block: through};
 		},
 		timestampOf(block) {
 			return timestamps.get(block);

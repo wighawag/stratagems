@@ -60,11 +60,13 @@ function fakeChain() {
 	let head = 0;
 	const logs: {block: number; id: bigint; by: bigint}[] = [];
 	const requests: string[] = [];
+	let held: Promise<void> | undefined;
 	const provider = {
 		request: async ({method, params}: {method: string; params?: unknown[]}) => {
 			requests.push(method);
 			if (method === 'eth_blockNumber') return hex(head);
 			if (method === 'eth_getLogs') {
+				if (held) await held;
 				const filter = params![0] as {fromBlock: string; toBlock: string};
 				const from = Number(filter.fromBlock);
 				const to = Number(filter.toBlock);
@@ -100,6 +102,15 @@ function fakeChain() {
 		},
 		get head() {
 			return head;
+		},
+		/** Hold every `eth_getLogs` until the returned release is called. */
+		hold(): () => void {
+			let release!: () => void;
+			held = new Promise((resolve) => (release = resolve));
+			return () => {
+				held = undefined;
+				release();
+			};
 		},
 	};
 }
@@ -231,6 +242,40 @@ describe('the optimistic overlay', () => {
 		});
 		// nothing was asked of the index: there is nothing in it yet
 		expect(index.pinned).toEqual([]);
+	});
+
+	it('shows a read that holds every block it folded alone, before its rebase has run', async () => {
+		const {chain, index, overlay} = setup();
+		overlay.rebase(index.at(0, {}), index.execute);
+		chain.mine([1n, 5n]);
+		overlay.head();
+		await overlay.settled();
+		// the indexer folded block 1 and something else moved the counter at block 2
+		const later = index.at(2, {'1': 9n});
+		expect(overlay.over(later)).toEqual({data: later.data, block: 2});
+	});
+
+	it('fetches again from the read when it was dropped while a head was fetched', async () => {
+		const {chain, index, overlay} = setup();
+		const genesis = index.at(0, {});
+		overlay.rebase(genesis, index.execute);
+		chain.mine([1n, 5n]);
+		overlay.head();
+		await overlay.settled();
+
+		chain.mine([1n, 1n]);
+		const release = chain.hold();
+		overlay.head(); // fetching from block 2, held
+		await new Promise((resolve) => setTimeout(resolve, 5));
+		// a read lands whose base is refused: the overlay is dropped meanwhile
+		index.refuse(true);
+		overlay.rebase(index.at(0, {}), index.execute);
+		await new Promise((resolve) => setTimeout(resolve, 5));
+		index.refuse(false);
+		release();
+		await overlay.settled();
+		// block 1 is not lost with the drop: the head is fetched again from the read
+		expect(overlay.over(genesis).data.counters).toEqual(new Map([['1', 6n]]));
 	});
 
 	it('says so when the fold differs from what it predicted', async () => {
