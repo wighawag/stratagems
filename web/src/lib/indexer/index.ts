@@ -9,6 +9,7 @@ export {
 	type IndexedStateStore,
 	type IndexerHost,
 } from './indexed-state';
+export {DEFAULT_WAKE_BACKSTOP, type WakeBackstop, type WakeMode} from './wake';
 export {
 	BLOCK_NOT_RECORDED,
 	createStateFollower,

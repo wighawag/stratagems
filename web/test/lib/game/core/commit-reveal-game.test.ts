@@ -3,6 +3,7 @@ import {get, readable, writable, type Readable} from 'svelte/store';
 import {
 	canTakeTurnNow,
 	createCommitRevealGame,
+	onEachCycleEnd,
 	onEachNewCycle,
 	setupNeeded,
 	signWithLocalSigner,
@@ -144,6 +145,100 @@ describe('once per cycle', () => {
 	});
 });
 
+describe('where a cycle ends', () => {
+	it('ends a cycle once, when the clock moves to a higher one, naming the one that ended', () => {
+		const cycleInfo = writable({currentCycleNumber: 4});
+		const ended: number[] = [];
+		const stop = onEachCycleEnd({
+			cycleInfo,
+			run: ({cycleNumber}) => ended.push(cycleNumber),
+		});
+		// the first reading is a baseline, and a re-emit of it is no end
+		cycleInfo.set({currentCycleNumber: 4});
+		expect(ended).toEqual([]);
+
+		cycleInfo.set({currentCycleNumber: 5});
+		cycleInfo.set({currentCycleNumber: 5});
+		expect(ended).toEqual([4]);
+
+		// a lagging node reading an older cycle is not an end, nor is coming back
+		cycleInfo.set({currentCycleNumber: 4});
+		cycleInfo.set({currentCycleNumber: 5});
+		expect(ended).toEqual([4]);
+
+		// a tab asleep across several cycles: one end, of the one before the new
+		cycleInfo.set({currentCycleNumber: 9});
+		expect(ended).toEqual([4, 8]);
+
+		stop();
+		cycleInfo.set({currentCycleNumber: 10});
+		expect(ended).toEqual([4, 8]);
+	});
+
+	it('never hides an end behind a first reading too far on', () => {
+		// a timed clock on the wall clock before chain time synced: 6, then 5
+		const cycleInfo = writable({currentCycleNumber: 6});
+		const ended: number[] = [];
+		const stop = onEachCycleEnd({
+			cycleInfo,
+			run: ({cycleNumber}) => ended.push(cycleNumber),
+		});
+		cycleInfo.set({currentCycleNumber: 5});
+		expect(ended).toEqual([]);
+		cycleInfo.set({currentCycleNumber: 6});
+		expect(ended).toEqual([5]);
+		stop();
+	});
+
+	it("wakes the board and calls the game's hook when this browser's advance ends the cycle, and not before", async () => {
+		let chainCycle = 2;
+		const boardWake = vi.fn();
+		const onCycleEnd = vi.fn();
+		const {crg} = compose({
+			manual: {readCycle: async () => chainCycle},
+			boardWake,
+			onCycleEnd,
+		});
+		const stop = crg.start();
+		expect(boardWake).not.toHaveBeenCalled();
+
+		// the advance that opens the reveal phase: the same cycle, no end
+		await crg.game.cycleAdvance.advance();
+		expect(boardWake).not.toHaveBeenCalled();
+
+		// the advance that opens the next cycle: the skeleton re-reads the cycle
+		// once it is mined, and that turnover is the end
+		chainCycle = 3;
+		await crg.game.cycleAdvance.advance();
+		expect(boardWake).toHaveBeenCalledOnce();
+		expect(onCycleEnd).toHaveBeenCalledExactlyOnceWith({cycleNumber: 2});
+
+		chainCycle = 4;
+		await crg.game.cycleAdvance.advance();
+		expect(boardWake).toHaveBeenCalledTimes(2);
+		expect(onCycleEnd).toHaveBeenLastCalledWith({cycleNumber: 3});
+
+		stop();
+		chainCycle = 5;
+		await crg.game.cycleAdvance.advance();
+		expect(boardWake).toHaveBeenCalledTimes(2);
+	});
+
+	it('leaves a board with nothing to wake alone', async () => {
+		let chainCycle = 2;
+		const onCycleEnd = vi.fn();
+		const {crg} = compose({
+			manual: {readCycle: async () => chainCycle},
+			onCycleEnd,
+		});
+		const stop = crg.start();
+		chainCycle = 3;
+		await crg.game.cycleAdvance.advance();
+		expect(onCycleEnd).toHaveBeenCalledOnce();
+		stop();
+	});
+});
+
 describe('the secret signer', () => {
 	it('refuses rather than falling back to a random secret', async () => {
 		const sign = signWithLocalSigner(
@@ -207,6 +302,11 @@ function compose(
 		lifecycle?: AccountDataLifecycle;
 		storage?: SubmissionStorage<number>;
 		hover?: (position: {x: number; y: number} | undefined) => void;
+		/** A Manual cycle read from this, in place of the timed one. */
+		manual?: {readCycle: () => Promise<number>};
+		/** The board's wake, when it has one. */
+		boardWake?: () => void;
+		onCycleEnd?: (ended: {cycleNumber: number}) => void;
 	} = {},
 ) {
 	const lifecycle = writable<AccountDataLifecycle>(
@@ -230,7 +330,9 @@ function compose(
 		subscribe: board.subscribe,
 		status: readable({}),
 		update: vi.fn(async () => {}),
+		...(overrides.boardWake ? {wake: overrides.boardWake} : {}),
 	} as unknown as OnchainStateStore<Board>;
+	const manual = overrides.manual;
 
 	const check = vi.fn(async () => {});
 	const refresh = vi.fn();
@@ -242,15 +344,29 @@ function compose(
 		identity,
 		contract: '0x2222222222222222222222222222222222222222',
 		cycle: {
-			config: {
-				policy: 'timed',
-				startTime: 0,
-				commitPhaseDuration: 100,
-				revealPhaseDuration: 50,
-				commitTimeAllowance: 0,
-			},
+			config: manual
+				? {
+						policy: 'manual',
+						startTime: 0,
+						commitPhaseDuration: 0,
+						revealPhaseDuration: 0,
+						commitTimeAllowance: 0,
+					}
+				: {
+						policy: 'timed',
+						startTime: 0,
+						commitPhaseDuration: 100,
+						revealPhaseDuration: 50,
+						commitTimeAllowance: 0,
+					},
 			readCycle: async () => {
-				throw new Error('a timed cycle reads nothing');
+				if (!manual) throw new Error('a timed cycle reads nothing');
+				return {
+					cycleNumber: await manual.readCycle(),
+					isCommitPhase: true,
+					phaseStart: 0,
+					phaseEnd: 0,
+				};
 			},
 			readAttendance: async () => ({waitedFor: 0, committed: 0, revealed: 0}),
 			advance: async () => {},
@@ -303,6 +419,7 @@ function compose(
 						overrides.hover?.(position),
 				}
 			: {}),
+		...(overrides.onCycleEnd ? {onCycleEnd: overrides.onCycleEnd} : {}),
 		start: startGame,
 	});
 	return {crg, identity, check, toggle, startGame, stopGame, lifecycle};
