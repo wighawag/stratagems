@@ -1,5 +1,6 @@
 import type {PluginOption} from 'vite';
 import tailwindcss from '@tailwindcss/vite';
+import {inTabChain} from './vite.in-tab-chain.js';
 import {assetpackPlugin} from './vite.assetpack.js';
 
 /**
@@ -75,5 +76,8 @@ export function extraPlugins(): PluginOption[] {
 		// why this is one unconditional line: the decision lives with the paths it
 		// depends on, in `vite.assetpack.ts`.
 		assetpackPlugin(),
+		// `with/embedded-chain`'s, inert unless built with `IN_TAB_CHAIN=false`
+		// (see `vite.in-tab-chain.ts`).
+		inTabChain(),
 	];
 }
