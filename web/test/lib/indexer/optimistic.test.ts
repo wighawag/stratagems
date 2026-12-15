@@ -218,6 +218,21 @@ describe('the optimistic overlay', () => {
 		expect(mismatches).toEqual([]);
 	});
 
+	it('folds from the first block over a read before any (an indexer that has applied nothing)', async () => {
+		const {chain, index, overlay} = setup();
+		chain.mine([1n, 5n]);
+		const empty: StateRead<Data> = {data: {counters: new Map()}};
+		overlay.rebase(empty, index.execute);
+		overlay.head();
+		await overlay.settled();
+		expect(overlay.over(empty)).toEqual({
+			data: {counters: new Map([['1', 5n]])},
+			block: 1,
+		});
+		// nothing was asked of the index: there is nothing in it yet
+		expect(index.pinned).toEqual([]);
+	});
+
 	it('says so when the fold differs from what it predicted', async () => {
 		const {chain, index, overlay, mismatches} = setup();
 		overlay.rebase(index.at(0, {}), index.execute);

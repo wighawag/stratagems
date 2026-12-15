@@ -123,7 +123,11 @@ export function createOptimisticOverlay<Data>(params: {
 	const declarations = normalizeEntities(options.processor.entities);
 	const maxAhead = options.maxAhead ?? DEFAULT_MAX_AHEAD;
 
-	/** The indexed state the overlay reads under itself: the last read's block, through its executor. */
+	/**
+	 * The indexed state the overlay reads under itself: the last read's block,
+	 * through its executor; block -1 for a read before the first block (an
+	 * indexer that has applied nothing yet: an empty state, read as such).
+	 */
 	let base: {execute: Execute; block: number; hash?: string} | undefined;
 	/** The first block whose logs are not folded yet (0: from the base). */
 	let nextFrom = 0;
@@ -166,6 +170,7 @@ export function createOptimisticOverlay<Data>(params: {
 		if (!at) throw new Error(`the optimistic overlay has no read to fold over`);
 		const declaration = declarations.get(entity);
 		if (!declaration) throw new Error(`no entity ${entity} is declared`);
+		if (at.block < 0) return [];
 		const where = Object.entries(id)
 			.map(
 				([column, value]) =>
@@ -235,7 +240,7 @@ export function createOptimisticOverlay<Data>(params: {
 		const tip = Number(
 			await provider.request({method: 'eth_blockNumber'} as never),
 		);
-		const from = Math.max(nextFrom, at.block + 1);
+		const from = Math.max(nextFrom, at.block + 1, 0);
 		if (tip < from || started !== epoch) return;
 		if (tip - at.block > maxAhead) return; // the indexer is catching up: wait for it
 		const found = (await provider.request({
@@ -265,9 +270,10 @@ export function createOptimisticOverlay<Data>(params: {
 
 	return {
 		rebase(read, execute) {
-			if (read.block === undefined) return;
-			const block = read.block;
-			const hash = read.blockHash;
+			// before the first block the state is empty: a world just opened, its
+			// indexer not woken yet, is shown from its own blocks too
+			const block = read.block ?? -1;
+			const hash = read.block === undefined ? undefined : read.blockHash;
 			const started = epoch;
 			void serially(async () => {
 				if (started !== epoch) return;
