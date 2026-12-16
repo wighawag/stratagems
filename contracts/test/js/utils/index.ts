@@ -264,6 +264,9 @@ export async function deployGameWith(
 		placementCost: options.placementCost ?? parseEther('1'),
 		actionsPerReveal: options.actionsPerReveal ?? DEFAULT_ACTIONS_PER_REVEAL,
 		cyclePolicy: BigInt(options.cyclePolicy),
+		// The world's shape: the clock is this deployment's (a table's routes
+		// read the table's: `Lobby.test.ts`).
+		clockPerTable: false,
 	};
 
 	const routes = [

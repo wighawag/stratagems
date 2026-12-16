@@ -73,12 +73,21 @@
 					<dt class="text-muted-foreground">{detail.label}</dt>
 					<dd>{detail.value}</dd>
 				{/each}
-				<dt class="text-muted-foreground">To commit a turn</dt>
-				<dd>{describeDuration(settings.commitPhaseDuration)}</dd>
-				<dt class="text-muted-foreground">To reveal it</dt>
-				<dd>{describeDuration(settings.revealPhaseDuration)}</dd>
+				{#if settings.manual}
+					<dt class="text-muted-foreground">Clock</dt>
+					<dd>None</dd>
+				{:else}
+					<dt class="text-muted-foreground">To commit a turn</dt>
+					<dd>{describeDuration(settings.commitPhaseDuration)}</dd>
+					<dt class="text-muted-foreground">To reveal it</dt>
+					<dd>{describeDuration(settings.revealPhaseDuration)}</dd>
+				{/if}
 			</dl>
-			{#if settings.earlyAdvance}
+			{#if settings.manual}
+				<p class="mt-1 text-xs text-muted-foreground">
+					Each phase ends when every player has acted.
+				</p>
+			{:else if settings.earlyAdvance}
 				<p class="mt-1 text-xs text-muted-foreground">
 					A phase ends early as soon as every player has acted.
 				</p>

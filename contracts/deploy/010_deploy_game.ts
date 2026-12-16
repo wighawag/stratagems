@@ -28,6 +28,10 @@ export default deployScript(
 			// policy from the durations would be reconstructing a decision the
 			// deploy already made.
 			cyclePolicy: data.Game.cyclePolicy,
+			// THE WORLD'S CLOCK IS ITS OWN: the four fields above, immutables of
+			// every route. Only a table's routes read the clock of the table
+			// they run for (`030_deploy_lobby.ts`).
+			clockPerTable: false,
 		};
 
 		/**
