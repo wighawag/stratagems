@@ -82,6 +82,13 @@ interface UsingCommitRevealErrors {
     ///      impossible to make or impossible to open.
     error InvalidCycleConfiguration();
 
+    /// @notice a route reading the table's clock runs at an address that is
+    ///         not an EIP-1167 clone, so there is no table clock to read
+    /// @dev What stops a route built with `clockPerTable` behind the world's
+    ///      proxy (or called directly) from reading another contract's code
+    ///      as a clock. See {UsingCommitReveal-_clock}.
+    error NotATableClone();
+
     /// @notice nobody is being waited for, so unanimity has no denominator
     /// @dev Early advance needs a closed set of members. "Everyone has
     ///      committed" is not a question that can be answered under open

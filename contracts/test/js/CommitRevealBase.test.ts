@@ -106,6 +106,7 @@ async function deployStub() {
 				time: zeroAddress,
 				actionsPerReveal: BigInt(ACTIONS_PER_REVEAL),
 				cyclePolicy: TIMED,
+				clockPerTable: false,
 			},
 			UNIT_COST,
 			PENALTY_PER_ORDER,

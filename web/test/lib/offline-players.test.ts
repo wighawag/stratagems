@@ -49,7 +49,7 @@ import {
 	openOfflineTable,
 	startOfflineTableOnce,
 } from '#lib/game/lobby/offline-table.js';
-import {NO_GAME_OPTIONS} from '#lib/game/lobby/table.js';
+import {defaultTableClockOf, NO_GAME_OPTIONS} from '#lib/game/lobby/table.js';
 import {stakeForEveryoneAtTheTable} from '#lib/offline.js';
 import type {DeploymentsStore} from '#lib/deployments-store.js';
 
@@ -1048,6 +1048,7 @@ describe('the world seats at a table', () => {
 			seats: seats.length,
 			cycles: 2,
 			gameOptions: NO_GAME_OPTIONS,
+			clock: defaultTableClockOf(gameLobby!.factory(worldRecords).linkedData),
 		});
 		if (opened.kind !== 'table') throw new Error(opened.reason);
 		await stakeForEveryoneAtTheTable({

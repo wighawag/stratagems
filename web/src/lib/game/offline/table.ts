@@ -3,7 +3,12 @@ import type {EmbeddedWorld} from '#lib/embedded/index.js';
 import {embeddedConnectionFactory} from '#lib/embedded/world.js';
 import {mintChainId} from '#lib/embedded/chain-id.js';
 import type {DeploymentsStore} from '#lib/deployments-store.js';
-import type {ResolvedTable, TableLobby} from '#lib/game/lobby/table.js';
+import {
+	defaultTableClockOf,
+	type ResolvedTable,
+	type TableClock,
+	type TableLobby,
+} from '#lib/game/lobby/table.js';
 import type {Table} from '#lib/game/lobby/seats.js';
 import {
 	offlineTableCreator,
@@ -12,8 +17,16 @@ import {
 import {worldChain, worldReader} from './chain';
 import type {OfflineWallet} from './wallet';
 
-/** What a table is created with: how many cycles, and the game's options. */
-export type TableAt = {cycles: number; gameOptions: `0x${string}`};
+/**
+ * What a table is created with: how many cycles, the game's options, and its
+ * clock (the factory's default when omitted: Manual, as an offline world
+ * declares it, every phase closed by its members).
+ */
+export type TableAt = {
+	cycles: number;
+	gameOptions: `0x${string}`;
+	clock?: TableClock;
+};
 
 /**
  * WHERE THE GAME IS: the world's `Game`, or the world's TABLE. At a table
@@ -88,6 +101,8 @@ export async function openTheWorldsTable(params: {
 		seats: params.table.length,
 		cycles: params.at.cycles,
 		gameOptions: params.at.gameOptions,
+		clock:
+			params.at.clock ?? defaultTableClockOf(lobby.factory(records).linkedData),
 		stake: params.stake,
 		...(params.onStep ? {onStep: params.onStep} : {}),
 	});

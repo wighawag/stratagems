@@ -29,6 +29,14 @@
  * (`CommitReveal.start` fixes the last cycle). And it carries the GAME'S own
  * options (`gameOptions`, a `bytes32` the base stores and never reads), which
  * only the game's module encodes and decodes; the reference game sends none.
+ *
+ * A TABLE HAS ITS OWN CLOCK, chosen by its creator ({@link TableClock}): the
+ * lobby implementation's routes read it from the table's clone, which carries
+ * it after the 45 bytes of EIP-1167, so one implementation and one factory
+ * make a Manual table offline and timed tables of any speed online. The
+ * client reads it off the same code it checks ({@link resolveTable}), and a
+ * table's record carries it where the world's carries its own
+ * ({@link tableLinkedData}), so everything reading the cycle reads the table's.
  */
 import {derived, get, readable, writable, type Readable} from 'svelte/store';
 import {parseAbi, parseEventLogs, isAddress} from 'viem';
@@ -53,11 +61,109 @@ export const LOBBY_ABI = parseAbi([
 
 /** The factory, as `CommitRevealGameFactory` declares it. */
 export const FACTORY_ABI = parseAbi([
-	'function createGame(uint8 seats, uint16 cycles, bytes32 gameOptions) returns (address game)',
+	'function createGame(uint8 seats, uint16 cycles, bytes32 gameOptions, (uint8 cyclePolicy, uint32 commitPhaseDuration, uint32 revealPhaseDuration) clock) returns (address game)',
 	'function numGames() view returns (uint256)',
 	'function getGames(uint256 start, uint256 limit) view returns (address[] games)',
-	'event GameCreated(address indexed game, address indexed creator, uint8 seats, uint16 cycles, bytes32 gameOptions)',
+	'event GameCreated(address indexed game, address indexed creator, uint8 seats, uint16 cycles, bytes32 gameOptions, (uint8 cyclePolicy, uint32 commitPhaseDuration, uint32 revealPhaseDuration) clock)',
 ]);
+
+/**
+ * A TABLE'S CLOCK, as `CommitRevealGameFactory.createGame` takes it
+ * (`UsingCommitRevealTypes.TableClock`) and a deployment's `linkedData` spells
+ * a clock: the contract's policy by value (`Timed` 0, `Manual` 1,
+ * `TimedWithEarlyAdvance` 2), and both phases in seconds.
+ */
+export type TableClock = {
+	cyclePolicy: number;
+	commitPhaseDuration: number;
+	revealPhaseDuration: number;
+};
+
+/** The contract's policies, by value: `UsingCommitRevealTypes.CyclePolicy`. */
+export const TABLE_CYCLE_POLICY = {
+	Timed: 0,
+	Manual: 1,
+	TimedWithEarlyAdvance: 2,
+} as const;
+
+/** The most seconds a phase may last: a `uint32`. */
+const MOST_PHASE_SECONDS = 2 ** 32 - 1;
+
+/**
+ * WHETHER A GAME CAN PLAY THIS CLOCK: the contract's rule
+ * (`UsingCommitReveal._requireValidClock`), which refuses the table at its
+ * creation otherwise. A Manual clock has both phases zero, a timed one both
+ * non-zero: a zero phase makes every commitment impossible or unopenable.
+ */
+export function isPlayableTableClock(clock: TableClock): boolean {
+	const {cyclePolicy, commitPhaseDuration, revealPhaseDuration} = clock;
+	const phase = (n: number) =>
+		Number.isInteger(n) && n >= 0 && n <= MOST_PHASE_SECONDS;
+	if (!phase(commitPhaseDuration) || !phase(revealPhaseDuration)) return false;
+	if (cyclePolicy === TABLE_CYCLE_POLICY.Manual) {
+		return commitPhaseDuration === 0 && revealPhaseDuration === 0;
+	}
+	if (
+		cyclePolicy !== TABLE_CYCLE_POLICY.Timed &&
+		cyclePolicy !== TABLE_CYCLE_POLICY.TimedWithEarlyAdvance
+	) {
+		return false;
+	}
+	return commitPhaseDuration > 0 && revealPhaseDuration > 0;
+}
+
+/**
+ * The clock the factory offers a creator first: its record's
+ * `defaultTableClock` (`contracts/deploy/030_deploy_lobby.ts`, this
+ * environment's `data.Lobby`: Manual offline, timed online). Throws when the
+ * record has none a game can play, which is a deployment this build cannot
+ * create tables on.
+ */
+export function defaultTableClockOf(linkedData: unknown): TableClock {
+	const declared = (linkedData as {defaultTableClock?: unknown} | undefined)
+		?.defaultTableClock as Record<string, unknown> | undefined;
+	const clock = {
+		cyclePolicy: Number(declared?.cyclePolicy),
+		commitPhaseDuration: Number(declared?.commitPhaseDuration),
+		revealPhaseDuration: Number(declared?.revealPhaseDuration),
+	};
+	if (!declared || !isPlayableTableClock(clock)) {
+		throw new Error(
+			"The factory's record declares no playable defaultTableClock: redeploy the lobby.",
+		);
+	}
+	return clock;
+}
+
+/** The nine bytes a table's clone carries after EIP-1167: its clock. */
+export function encodeTableClock(clock: TableClock): string {
+	const hex = (n: number, bytes: number) =>
+		n.toString(16).padStart(bytes * 2, '0');
+	return (
+		hex(clock.cyclePolicy, 1) +
+		hex(clock.commitPhaseDuration, 4) +
+		hex(clock.revealPhaseDuration, 4)
+	);
+}
+
+/**
+ * The record a table composes on: the factory's `linkedData` with the
+ * table's own clock where the world's record has its clock, so the cycle,
+ * the countdowns and the HUD all read the table's. Its start time is zero: a
+ * table's clock is anchored when its creator starts it.
+ */
+export function tableLinkedData(
+	linkedData: unknown,
+	table: ResolvedTable,
+): Record<string, unknown> {
+	return {
+		...(linkedData as Record<string, unknown>),
+		startTime: 0,
+		cyclePolicy: table.clock.cyclePolicy,
+		commitPhaseDuration: table.clock.commitPhaseDuration,
+		revealPhaseDuration: table.clock.revealPhaseDuration,
+	};
+}
 
 /** The fewest and most seats a table offers; the contract refuses fewer than two. */
 export const FEWEST_TABLE_SEATS = 2;
@@ -65,9 +171,9 @@ export const MOST_TABLE_SEATS = 8;
 
 /**
  * How many cycles a table may be created to play. The contract refuses only
- * zero (every table ends); the bounds are the client's: at the slowest
- * durations a table is deployed with (180 + 60 s) the most is under seven
- * hours, the default (10) forty minutes, less with early advance.
+ * zero (every table ends); the bounds are the client's: at the quick speed
+ * (45 + 15 s) the default (10) is ten minutes and the most under two hours,
+ * less with early advance; a daily table plays a cycle a day.
  */
 export const FEWEST_TABLE_CYCLES = 2;
 export const MOST_TABLE_CYCLES = 100;
@@ -90,8 +196,15 @@ export function clampTableCycles(cycles: unknown): number {
  * with no tables exports nothing, and has none.
  */
 export type TableLobby = {
-	/** The factory every table of this game is created by. */
-	factory(deployments: TypedDeployments): {address: `0x${string}`};
+	/**
+	 * The factory every table of this game is created by, and its record's
+	 * `linkedData`: every table's rules but its clock, and the clock offered
+	 * first (`defaultTableClock`).
+	 */
+	factory(deployments: TypedDeployments): {
+		address: `0x${string}`;
+		linkedData?: unknown;
+	};
 	/** The lobby implementation every table of this game is a clone of. */
 	implementation(deployments: TypedDeployments): {address: `0x${string}`};
 	/**
@@ -268,11 +381,13 @@ export async function readRoster(
 // Resolving a table before its page is composed
 // ---------------------------------------------------------------------------
 
-/** A table, as the page composes it: where it is, and where its history starts. */
+/** A table, as the page composes it: where it is, where its history starts, its clock. */
 export type ResolvedTable = {
 	address: `0x${string}`;
 	/** The block its roster was opened in, which is its record's `startBlock`. */
 	openedAtBlock: number;
+	/** The clock its creator chose, read off its clone ({@link tableLinkedData}). */
+	clock: TableClock;
 };
 
 export type TableResolution =
@@ -280,12 +395,42 @@ export type TableResolution =
 	| {kind: 'not-a-table'; address: `0x${string}`; reason: string};
 
 /**
- * THE RUNTIME CODE OF AN EIP-1167 CLONE of `implementation`, which is what
- * `CommitRevealGameFactory` deploys (OpenZeppelin's `Clones.clone`): 45 bytes,
- * the implementation's address in the middle.
+ * THE RUNTIME CODE OF AN EIP-1167 CLONE of `implementation`: 45 bytes, the
+ * implementation's address in the middle. `CommitRevealGameFactory` appends a
+ * table's clock to it (OpenZeppelin's `Clones.cloneWithImmutableArgs`): see
+ * {@link tableCodeOf}.
  */
 export function cloneCodeOf(implementation: `0x${string}`): `0x${string}` {
 	return `0x363d3d373d3d3d363d73${implementation.slice(2).toLowerCase()}5af43d82803e903d91602b57fd5bf3`;
+}
+
+/** The runtime code of a table on `clock`, cloned from `implementation`. */
+export function tableCodeOf(
+	implementation: `0x${string}`,
+	clock: TableClock,
+): `0x${string}` {
+	return `${cloneCodeOf(implementation)}${encodeTableClock(clock)}`;
+}
+
+/**
+ * The clock in a table's code, when the code is a clone of `implementation`
+ * carrying one (the 45 bytes, then exactly nine more); else undefined.
+ */
+export function tableClockOfCode(
+	code: string,
+	implementation: `0x${string}`,
+): TableClock | undefined {
+	const clone = cloneCodeOf(implementation);
+	const lower = code.toLowerCase();
+	if (!lower.startsWith(clone) || lower.length !== clone.length + 18) {
+		return undefined;
+	}
+	const args = lower.slice(clone.length);
+	return {
+		cyclePolicy: parseInt(args.slice(0, 2), 16),
+		commitPhaseDuration: parseInt(args.slice(2, 10), 16),
+		revealPhaseDuration: parseInt(args.slice(10, 18), 16),
+	};
 }
 
 type TableResolver = Pick<
@@ -303,7 +448,9 @@ type TableResolver = Pick<
  *
  * The code alone does not say the FACTORY made it (anyone may clone the
  * implementation and open its roster), and need not: what a stake trusts is
- * the code it runs.
+ * the code it runs. The same code carries the table's CLOCK, which is read
+ * here: a clone without one (or with one no game plays, which no table can
+ * have been opened on) is no table.
  */
 export async function resolveTable(
 	reader: TableResolver,
@@ -318,7 +465,8 @@ export async function resolveTable(
 			reason: 'There is no contract at this address.',
 		};
 	}
-	if (code.toLowerCase() !== cloneCodeOf(implementation)) {
+	const clock = tableClockOfCode(code, implementation);
+	if (!clock || !isPlayableTableClock(clock)) {
 		return {
 			kind: 'not-a-table',
 			address,
@@ -339,7 +487,7 @@ export async function resolveTable(
 	}
 	return {
 		kind: 'table',
-		table: {address, openedAtBlock: Number(roster.openedAtBlock)},
+		table: {address, openedAtBlock: Number(roster.openedAtBlock), clock},
 	};
 }
 
@@ -422,6 +570,78 @@ export function memberLabel(player: bigint): string {
 // The lobby: the tables, and creating one
 // ---------------------------------------------------------------------------
 
+/** A speed the lobby offers a creator: a clock, and how a person reads it. */
+export type TableSpeed = {
+	id: string;
+	label: string;
+	/** One sentence: what the clock does. */
+	detail: string;
+	clock: TableClock;
+};
+
+const hybrid = (commit: number, reveal: number): TableClock => ({
+	cyclePolicy: TABLE_CYCLE_POLICY.TimedWithEarlyAdvance,
+	commitPhaseDuration: commit,
+	revealPhaseDuration: reveal,
+});
+
+/**
+ * THE SPEEDS A TABLE IS OFFERED AT: the members' own pace (Manual: no clock,
+ * every phase closed by its members), and three clocks with early advance (a
+ * phase closes the moment every member has acted, the clock only keeps a
+ * table moving when one vanishes).
+ */
+export const TABLE_SPEEDS: readonly TableSpeed[] = [
+	speed('pace', "At the players' pace", {
+		cyclePolicy: TABLE_CYCLE_POLICY.Manual,
+		commitPhaseDuration: 0,
+		revealPhaseDuration: 0,
+	}),
+	speed('quick', 'Quick', hybrid(45, 15)),
+	speed('relaxed', 'Relaxed', hybrid(180, 60)),
+	speed('daily', 'Daily', hybrid(79_200, 7_200)),
+];
+
+function speed(id: string, label: string, clock: TableClock): TableSpeed {
+	return {id, label, detail: describeTableClock(clock), clock};
+}
+
+const sameClock = (a: TableClock, b: TableClock) =>
+	a.cyclePolicy === b.cyclePolicy &&
+	a.commitPhaseDuration === b.commitPhaseDuration &&
+	a.revealPhaseDuration === b.revealPhaseDuration;
+
+/**
+ * The speeds to offer, and which is chosen first: the factory's default
+ * clock, one of {@link TABLE_SPEEDS} or added before them when it is none
+ * (an unknown default, none at all, chooses the quick one).
+ */
+export function tableSpeedsOffered(defaultClock: TableClock | undefined): {
+	offered: readonly TableSpeed[];
+	chosen: string;
+} {
+	if (!defaultClock || !isPlayableTableClock(defaultClock)) {
+		return {offered: TABLE_SPEEDS, chosen: 'quick'};
+	}
+	const known = TABLE_SPEEDS.find((s) => sameClock(s.clock, defaultClock));
+	if (known) return {offered: TABLE_SPEEDS, chosen: known.id};
+	return {
+		offered: [speed('default', 'Default', defaultClock), ...TABLE_SPEEDS],
+		chosen: 'default',
+	};
+}
+
+/** What a clock does, as a person reads it. */
+export function describeTableClock(clock: TableClock): string {
+	if (clock.cyclePolicy === TABLE_CYCLE_POLICY.Manual) {
+		return 'No clock: each phase closes when every player has acted.';
+	}
+	const phases = `${describeDuration(clock.commitPhaseDuration)} to play, ${describeDuration(clock.revealPhaseDuration)} to reveal`;
+	return clock.cyclePolicy === TABLE_CYCLE_POLICY.TimedWithEarlyAdvance
+		? `${phases}, sooner once every player has acted.`
+		: `${phases}.`;
+}
+
 export type TablesState =
 	| {step: 'Idle'}
 	| {step: 'Loading'}
@@ -455,15 +675,25 @@ export type TablesLobby = {
 	creating: Readable<CreateTableState>;
 	refresh(): Promise<void>;
 	/**
-	 * Create a table of `seats` playing `cycles` (the default when omitted),
-	 * with the game's own options (none when omitted), the connected ACCOUNT
-	 * its creator (or this browser's key, for an account that cannot send: see
+	 * The speeds the lobby offers a creator, and which is chosen first (the
+	 * factory's `defaultTableClock`): see {@link tableSpeedsOffered}.
+	 */
+	speeds(): {offered: readonly TableSpeed[]; chosen: string};
+	/**
+	 * Create a table of `seats` playing `cycles` (the default when omitted) on
+	 * `clock` (the factory's default when omitted), with the game's own
+	 * options (none when omitted), the connected ACCOUNT its creator (or this
+	 * browser's key, for an account that cannot send: see
 	 * {@link createTablesLobby}); resolves to its address, or undefined when it
 	 * stopped (at the `Funding` step among others).
 	 */
 	create(
 		seats: number,
-		options?: {cycles?: number; gameOptions?: `0x${string}`},
+		options?: {
+			cycles?: number;
+			gameOptions?: `0x${string}`;
+			clock?: TableClock;
+		},
 	): Promise<`0x${string}` | undefined>;
 	/**
 	 * Answer `Funding`: ask the faucet to fund this browser's key, then create
@@ -515,6 +745,8 @@ export function createTablesLobby(params: {
 	const tables = writable<TablesState>({step: 'Idle'});
 	const creating = writable<CreateTableState>({step: 'Idle'});
 	const factory = () => lobby.factory(deps.deployments.get()).address;
+	const defaultClock = () =>
+		defaultTableClockOf(lobby.factory(deps.deployments.get()).linkedData);
 
 	async function refresh() {
 		if (get(tables).step !== 'Loaded') tables.set({step: 'Loading'});
@@ -538,13 +770,28 @@ export function createTablesLobby(params: {
 				seats: number;
 				cycles: number;
 				gameOptions: `0x${string}`;
+				clock: TableClock;
 				key: `0x${string}`;
 		  }
 		| undefined;
 
+	function speeds() {
+		let fallback: TableClock | undefined;
+		try {
+			fallback = defaultClock();
+		} catch {
+			fallback = undefined;
+		}
+		return tableSpeedsOffered(fallback);
+	}
+
 	async function create(
 		seats: number,
-		options?: {cycles?: number; gameOptions?: `0x${string}`},
+		options?: {
+			cycles?: number;
+			gameOptions?: `0x${string}`;
+			clock?: TableClock;
+		},
 	) {
 		// NEVER TWO AT ONCE: a table is created per click, and one already being
 		// sent, or funded by a claim in flight, would be a second table.
@@ -557,6 +804,12 @@ export function createTablesLobby(params: {
 		awaitingFunds = undefined;
 		creating.set({step: 'Creating', seats, cycles});
 		try {
+			const clock = options?.clock ?? defaultClock();
+			// The contract refuses it in the same transaction; saying so here
+			// costs the creator nothing.
+			if (!isPlayableTableClock(clock)) {
+				throw new Error('A table cannot be played on this clock.');
+			}
 			await deps.connection.ensureConnected();
 			const executor = get(deps.accountExecutor);
 			if (executor.status === 'ready') {
@@ -564,6 +817,7 @@ export function createTablesLobby(params: {
 					seats,
 					cycles,
 					gameOptions,
+					clock,
 				});
 			}
 			const key = keyThatCanCreate();
@@ -571,7 +825,7 @@ export function createTablesLobby(params: {
 				throw new Error('Connect a wallet to create a table.');
 			}
 			if (!(await keyCanPay(key.address))) {
-				awaitingFunds = {seats, cycles, gameOptions, key: key.address};
+				awaitingFunds = {seats, cycles, gameOptions, clock, key: key.address};
 				creating.set({step: 'Funding', seats, cycles, address: key.address});
 				return undefined;
 			}
@@ -579,6 +833,7 @@ export function createTablesLobby(params: {
 				seats,
 				cycles,
 				gameOptions,
+				clock,
 			});
 		} catch (error) {
 			return failed(error);
@@ -680,9 +935,14 @@ export function createTablesLobby(params: {
 			client: {writeContract(request: never): Promise<`0x${string}`>};
 		},
 		balance: CoreServices['accountBalance'],
-		table: {seats: number; cycles: number; gameOptions: `0x${string}`},
+		table: {
+			seats: number;
+			cycles: number;
+			gameOptions: `0x${string}`;
+			clock: TableClock;
+		},
 	) {
-		const {seats, cycles, gameOptions} = table;
+		const {seats, cycles, gameOptions, clock} = table;
 		// THROUGH THE BALANCE CHECK, as every transaction the account pays for:
 		// a creator with no ether is shown the insufficient-funds modal and its
 		// remedy (the faucet, where there is one) rather than the node's raw
@@ -695,7 +955,7 @@ export function createTablesLobby(params: {
 					address: factory(),
 					abi: FACTORY_ABI,
 					functionName: 'createGame',
-					args: [seats, cycles, gameOptions],
+					args: [seats, cycles, gameOptions, clock],
 					account: executor.account as never,
 				},
 			},
@@ -736,6 +996,7 @@ export function createTablesLobby(params: {
 		tables: {subscribe: tables.subscribe},
 		creating: {subscribe: creating.subscribe},
 		refresh,
+		speeds,
 		create,
 		claim,
 	};
@@ -942,12 +1203,14 @@ export function tableAllowsPlay(state: TableState | undefined): boolean {
 	);
 }
 
-/** What every table of this game plays by: the lobby implementation's config. */
+/** What this table plays by: its own clock, as its record carries it. */
 export type TableSettings = {
 	commitPhaseDuration: number;
 	revealPhaseDuration: number;
 	/** Whether a phase closes as soon as every member has acted. */
 	earlyAdvance: boolean;
+	/** Whether it has no clock: every phase closes when every member has acted. */
+	manual: boolean;
 };
 
 export function tableSettingsOf(cycle: CycleConfig): TableSettings {
@@ -955,6 +1218,7 @@ export function tableSettingsOf(cycle: CycleConfig): TableSettings {
 		commitPhaseDuration: cycle.commitPhaseDuration,
 		revealPhaseDuration: cycle.revealPhaseDuration,
 		earlyAdvance: cycle.policy === 'hybrid',
+		manual: cycle.policy === 'manual',
 	};
 }
 

@@ -26,6 +26,12 @@ import {
 	type TableOptionField,
 	type TableOptions,
 	type TableState,
+	tableCodeOf,
+	tableClockOfCode,
+	isPlayableTableClock,
+	defaultTableClockOf,
+	describeTableClock,
+	tableSpeedsOffered,
 } from '#lib/game/lobby/table.js';
 import {tableAtRoster} from '#lib/game/lobby/seats.js';
 
@@ -386,7 +392,7 @@ describe('a table before its start', () => {
 		expect(full.status).toMatch(/every seat is taken/i);
 	});
 
-	it('says what every table plays by, from the deployment', () => {
+	it('says what this table plays by, from its record', () => {
 		expect(
 			tableSettingsOf({
 				commitPhaseDuration: 45,
@@ -399,7 +405,17 @@ describe('a table before its start', () => {
 			commitPhaseDuration: 45,
 			revealPhaseDuration: 15,
 			earlyAdvance: true,
+			manual: false,
 		});
+		expect(
+			tableSettingsOf({
+				commitPhaseDuration: 0,
+				revealPhaseDuration: 0,
+				startTime: 0,
+				commitTimeAllowance: 0.1,
+				policy: 'manual',
+			}).manual,
+		).toBe(true);
 		expect(describeDuration(45)).toBe('45 seconds');
 		expect(describeDuration(180)).toBe('3 minutes');
 		expect(describeDuration(86400)).toBe('24 hours');
@@ -526,15 +542,66 @@ describe('an invite link resolved before its page is composed', () => {
 		};
 	}
 
-	it('is a table, starting at the block its roster was opened in, when its code is a clone of the implementation', async () => {
+	const HYBRID = {
+		cyclePolicy: 2,
+		commitPhaseDuration: 45,
+		revealPhaseDuration: 15,
+	};
+
+	it('is a table, starting at the block its roster was opened in, on the clock its clone carries, when its code is a clone of the implementation', async () => {
 		const reader = readerWith(
-			cloneCodeOf(IMPLEMENTATION).toUpperCase().replace('0X', '0x'),
+			tableCodeOf(IMPLEMENTATION, HYBRID).toUpperCase().replace('0X', '0x'),
 			rosterOf({openedAtBlock: 777}),
 		);
 		expect(await resolveTable(reader as never, TABLE, IMPLEMENTATION)).toEqual({
 			kind: 'table',
-			table: {address: TABLE, openedAtBlock: 777},
+			table: {address: TABLE, openedAtBlock: 777, clock: HYBRID},
 		});
+	});
+
+	it('reads the clock as the factory appends it: nine bytes, policy then both phases', () => {
+		const code = tableCodeOf(IMPLEMENTATION, {
+			cyclePolicy: 2,
+			commitPhaseDuration: 79_200,
+			revealPhaseDuration: 7_200,
+		});
+		expect(code).toBe(`${cloneCodeOf(IMPLEMENTATION)}020001356000001c20`);
+		expect(tableClockOfCode(code, IMPLEMENTATION)).toEqual({
+			cyclePolicy: 2,
+			commitPhaseDuration: 79_200,
+			revealPhaseDuration: 7_200,
+		});
+		// none without the nine bytes, or with more, or of another implementation
+		expect(tableClockOfCode(cloneCodeOf(IMPLEMENTATION), IMPLEMENTATION)).toBe(
+			undefined,
+		);
+		expect(tableClockOfCode(`${code}00`, IMPLEMENTATION)).toBe(undefined);
+		expect(tableClockOfCode(tableCodeOf(OTHER, HYBRID), IMPLEMENTATION)).toBe(
+			undefined,
+		);
+	});
+
+	it('is not a table when its clone carries no clock, or one no game plays', async () => {
+		for (const code of [
+			cloneCodeOf(IMPLEMENTATION),
+			tableCodeOf(IMPLEMENTATION, {
+				cyclePolicy: 0,
+				commitPhaseDuration: 30,
+				revealPhaseDuration: 0,
+			}),
+			tableCodeOf(IMPLEMENTATION, {
+				cyclePolicy: 3,
+				commitPhaseDuration: 30,
+				revealPhaseDuration: 10,
+			}),
+		]) {
+			const resolution = await resolveTable(
+				readerWith(code) as never,
+				TABLE,
+				IMPLEMENTATION,
+			);
+			expect(resolution.kind).toBe('not-a-table');
+		}
 	});
 
 	it('is the 45-byte EIP-1167 runtime with the implementation in the middle', () => {
@@ -556,7 +623,7 @@ describe('an invite link resolved before its page is composed', () => {
 		}
 		// a clone of another implementation runs another game's rules
 		const clone = await resolveTable(
-			readerWith(cloneCodeOf(OTHER)) as never,
+			readerWith(tableCodeOf(OTHER, HYBRID)) as never,
 			TABLE,
 			IMPLEMENTATION,
 		);
@@ -574,7 +641,10 @@ describe('an invite link resolved before its page is composed', () => {
 
 	it('is not a table when the clone never had its roster opened', async () => {
 		const resolution = await resolveTable(
-			readerWith(cloneCodeOf(IMPLEMENTATION), rosterOf({seats: 0})) as never,
+			readerWith(
+				tableCodeOf(IMPLEMENTATION, HYBRID),
+				rosterOf({seats: 0}),
+			) as never,
 			TABLE,
 			IMPLEMENTATION,
 		);
@@ -591,5 +661,96 @@ describe('an invite link resolved before its page is composed', () => {
 		await expect(
 			resolveTable(reader as never, TABLE, IMPLEMENTATION),
 		).rejects.toThrow('fetch failed');
+	});
+});
+
+describe("a table's clock", () => {
+	const MANUAL = {
+		cyclePolicy: 1,
+		commitPhaseDuration: 0,
+		revealPhaseDuration: 0,
+	};
+
+	it('is playable as the contract rules: Manual with no phases, timed with both', () => {
+		expect(isPlayableTableClock(MANUAL)).toBe(true);
+		expect(
+			isPlayableTableClock({
+				cyclePolicy: 0,
+				commitPhaseDuration: 30,
+				revealPhaseDuration: 10,
+			}),
+		).toBe(true);
+		expect(
+			isPlayableTableClock({
+				cyclePolicy: 2,
+				commitPhaseDuration: 45,
+				revealPhaseDuration: 15,
+			}),
+		).toBe(true);
+		for (const refused of [
+			{cyclePolicy: 1, commitPhaseDuration: 30, revealPhaseDuration: 0},
+			{cyclePolicy: 0, commitPhaseDuration: 30, revealPhaseDuration: 0},
+			{cyclePolicy: 2, commitPhaseDuration: 0, revealPhaseDuration: 15},
+			{cyclePolicy: 3, commitPhaseDuration: 30, revealPhaseDuration: 10},
+			{cyclePolicy: 0, commitPhaseDuration: 2 ** 32, revealPhaseDuration: 10},
+			{cyclePolicy: 0, commitPhaseDuration: 1.5, revealPhaseDuration: 10},
+		]) {
+			expect(isPlayableTableClock(refused)).toBe(false);
+		}
+	});
+
+	it("is offered first as the factory's record declares it, and refused when it declares none", () => {
+		expect(
+			defaultTableClockOf({
+				defaultTableClock: {
+					cyclePolicy: '1',
+					commitPhaseDuration: '0',
+					revealPhaseDuration: '0',
+				},
+			}),
+		).toEqual(MANUAL);
+		expect(() => defaultTableClockOf({})).toThrow(/defaultTableClock/);
+		expect(() =>
+			defaultTableClockOf({
+				defaultTableClock: {
+					cyclePolicy: 1,
+					commitPhaseDuration: 5,
+					revealPhaseDuration: 0,
+				},
+			}),
+		).toThrow(/defaultTableClock/);
+	});
+
+	it('offers the speeds with the default chosen, adding it when it is none of them', () => {
+		expect(tableSpeedsOffered(MANUAL).chosen).toBe('pace');
+		const odd = {
+			cyclePolicy: 0,
+			commitPhaseDuration: 30,
+			revealPhaseDuration: 10,
+		};
+		const offered = tableSpeedsOffered(odd);
+		expect(offered.chosen).toBe('default');
+		expect(offered.offered[0]).toEqual({
+			id: 'default',
+			label: 'Default',
+			detail: '30 seconds to play, 10 seconds to reveal.',
+			clock: odd,
+		});
+		expect(tableSpeedsOffered(undefined).chosen).toBe('quick');
+	});
+
+	it('is described as a person reads it', () => {
+		expect(describeTableClock(MANUAL)).toBe(
+			'No clock: each phase closes when every player has acted.',
+		);
+		expect(
+			describeTableClock({
+				cyclePolicy: 2,
+				commitPhaseDuration: 79_200,
+				revealPhaseDuration: 7_200,
+			}),
+		).toBe(
+			'22 hours to play, 2 hours to reveal, sooner once every player has acted.',
+		);
 	});
 });

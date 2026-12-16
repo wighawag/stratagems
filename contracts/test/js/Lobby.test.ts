@@ -2,7 +2,6 @@ import {expect} from 'earl';
 import {describe, it} from 'node:test'; // using node:test as hardhat v3 do not support vitest
 import {network} from 'hardhat';
 import {parseEther, parseEventLogs, zeroAddress, type Abi} from 'viem';
-import type {Deployment} from 'rocketh/types';
 import {artifacts} from '../../rocketh/environment.js';
 import {
 	commitmentHashFor,
@@ -43,89 +42,51 @@ type Cycle = {
 	phaseEnd: bigint;
 };
 
+/** A table's clock, as `CommitRevealGameFactory.createGame` takes it. */
+type TableClock = {
+	cyclePolicy: number;
+	commitPhaseDuration: number;
+	revealPhaseDuration: number;
+};
+
+/** What the shipped deployment offers first: its `data.Lobby` (45 s + 15 s, early advance). */
+const TIMED_CLOCK: TableClock = {
+	cyclePolicy: CYCLE_POLICY.TimedWithEarlyAdvance,
+	commitPhaseDuration: 45,
+	revealPhaseDuration: 15,
+};
+
 /**
- * A LOBBY ON THE MANUAL CYCLE, both durations zero: what an offline world
- * deploys for its table (the template's `web/src/lib/offline.ts`, its
- * `data.Lobby`), which the shipped deployment does not, so a suite deploys it
- * as `deployGameWith` deploys a world on another policy. Each its own names,
- * for the reason given there.
+ * THE MANUAL CLOCK, both durations zero: what an offline world offers first
+ * (the template's `web/src/lib/offline.ts`, its `data.Lobby`). From the SAME
+ * implementation and factory as a timed table: the clock is the table's.
  */
-let manualLobbies = 0;
-async function deployManualLobby(fixtures: {
-	env: any;
-	GameToken: {address: `0x${string}`};
-	actionsPerReveal: bigint | number;
-}) {
-	const {env} = fixtures;
-	const config = {
-		startTime: 0n,
-		commitPhaseDuration: 0n,
-		revealPhaseDuration: 0n,
-		time: zeroAddress,
-		tokens: fixtures.GameToken.address,
-		placementCost: parseEther('1'),
-		actionsPerReveal: BigInt(fixtures.actionsPerReveal),
-		cyclePolicy: BigInt(CYCLE_POLICY.Manual),
-	};
-	manualLobbies++;
-	const Implementation = await env.deployViaRouter(
-		`ManualLobbyImplementation_${manualLobbies}`,
-		{account: env.namedAccounts.deployer},
-		[
-			{name: 'Getters', artifact: artifacts.GameGetters, args: [config]},
-			{name: 'Commit', artifact: artifacts.GameCommit, args: [config]},
-			{name: 'Reveal', artifact: artifacts.GameReveal, args: [config]},
-			{name: 'Delegation', artifact: artifacts.GameDelegation, args: []},
-			{
-				name: 'Lobby',
-				artifact: artifacts.CommitRevealLobby,
-				args: [
-					{
-						startTime: config.startTime,
-						commitPhaseDuration: config.commitPhaseDuration,
-						revealPhaseDuration: config.revealPhaseDuration,
-						time: config.time,
-						actionsPerReveal: config.actionsPerReveal,
-						cyclePolicy: config.cyclePolicy,
-					},
-				],
-			},
-		],
-	);
-	const Factory = await env.deploy(`ManualGameFactory_${manualLobbies}`, {
-		account: env.namedAccounts.deployer,
-		artifact: artifacts.CommitRevealGameFactory,
-		args: [Implementation.address],
-	});
-	return {
-		Implementation: Implementation as Deployment<Abi>,
-		Factory: Factory as Deployment<Abi>,
-	};
-}
+const MANUAL_CLOCK: TableClock = {
+	cyclePolicy: CYCLE_POLICY.Manual,
+	commitPhaseDuration: 0,
+	revealPhaseDuration: 0,
+};
 
 async function createTable(
 	seats: number,
 	cycles = CYCLES,
 	gameOptions: `0x${string}` = NO_OPTIONS,
-	options?: {manual?: boolean},
+	options?: {clock?: TableClock},
 ) {
 	const fixtures = await networkHelpers.loadFixture(deployAll);
 	const {env} = fixtures;
-	const manual = options?.manual
-		? await deployManualLobby(fixtures)
-		: undefined;
 	// Blocks between the deployment and the table, as a table created later has.
 	for (let i = 0; i < 3; i++) await provider.request({method: 'evm_mine'});
 	const [creator, alice, bob, carol] =
 		fixtures.unnamedAccounts as `0x${string}`[];
-	const Factory = manual?.Factory ?? env.get<Abi>('GameFactory');
-	const Implementation =
-		manual?.Implementation ?? env.get<Abi>('GameLobbyImplementation');
+	const Factory = env.get<Abi>('GameFactory');
+	const Implementation = env.get<Abi>('GameLobbyImplementation');
+	const clock = options?.clock ?? TIMED_CLOCK;
 
 	const receipt = await env.execute(Factory, {
 		account: creator,
 		functionName: 'createGame',
-		args: [seats, cycles, gameOptions],
+		args: [seats, cycles, gameOptions, clock],
 	});
 	const [created] = parseEventLogs({
 		abi: Factory.abi,
@@ -138,97 +99,127 @@ async function createTable(
 			seats: number;
 			cycles: number;
 			gameOptions: string;
+			clock: TableClock;
 		};
 	}[];
 	const Table = {address: created.args.game, abi: Implementation.abi};
 
-	const tableFixtures = {...fixtures, Game: Table};
-	const read = {
-		cycle: async () =>
-			(await env.read(Table, {functionName: 'getCycle'})) as Cycle,
-		attendance: async () =>
-			(await env.read(Table, {functionName: 'getAttendance'})) as {
-				waitedFor: bigint;
-				committed: bigint;
-				revealed: bigint;
-			},
-		roster: async () =>
-			(await env.read(Table, {functionName: 'getRoster'})) as [
-				{
-					creator: string;
-					seats: number;
-					started: boolean;
-					cycles: number;
-					startedWith: number;
-					openedAtBlock: number;
+	/** A table's reads and its players' moves, at `Table`. */
+	function at(Table: {address: `0x${string}`; abi: Abi}) {
+		const tableFixtures = {...fixtures, Game: Table};
+		const read = {
+			cycle: async () =>
+				(await env.read(Table, {functionName: 'getCycle'})) as Cycle,
+			attendance: async () =>
+				(await env.read(Table, {functionName: 'getAttendance'})) as {
+					waitedFor: bigint;
+					committed: bigint;
+					revealed: bigint;
 				},
-				bigint[],
-			],
-		end: async () => {
-			const [cycleNumber, lastCycleNumber, ended] = (await env.read(Table, {
-				functionName: 'getEnd',
-			})) as [bigint, bigint, boolean];
-			return {cycleNumber, lastCycleNumber, ended};
-		},
-		cell: async (cellID: bigint) =>
-			(await env.read(Table, {functionName: 'getCell', args: [cellID]})) as {
-				totalStake: bigint;
-				numClaimants: number;
+			roster: async () =>
+				(await env.read(Table, {functionName: 'getRoster'})) as [
+					{
+						creator: string;
+						seats: number;
+						started: boolean;
+						cycles: number;
+						startedWith: number;
+						openedAtBlock: number;
+					},
+					bigint[],
+				],
+			end: async () => {
+				const [cycleNumber, lastCycleNumber, ended] = (await env.read(Table, {
+					functionName: 'getEnd',
+				})) as [bigint, bigint, boolean];
+				return {cycleNumber, lastCycleNumber, ended};
 			},
-	};
+			cell: async (cellID: bigint) =>
+				(await env.read(Table, {functionName: 'getCell', args: [cellID]})) as {
+					totalStake: bigint;
+					numClaimants: number;
+				},
+		};
 
-	async function commit(account: `0x${string}`, placements: Placement[]) {
-		await env.execute(Table, {
-			account,
-			functionName: 'makeCommitment',
-			args: [
-				idOf(account),
-				commitmentHashFor(placements, SECRET, fixtures.actionsPerReveal),
-				TURN_BOND,
-				'0x0000000000000000000000000000000000000000',
-			],
-		});
+		async function commit(account: `0x${string}`, placements: Placement[]) {
+			await env.execute(Table, {
+				account,
+				functionName: 'makeCommitment',
+				args: [
+					idOf(account),
+					commitmentHashFor(placements, SECRET, fixtures.actionsPerReveal),
+					TURN_BOND,
+					'0x0000000000000000000000000000000000000000',
+				],
+			});
+		}
+
+		async function reveal(account: `0x${string}`, placements: Placement[]) {
+			await revealTurn(tableFixtures, {
+				account,
+				identity: idOf(account),
+				placements,
+				secret: SECRET,
+				actionsPerReveal: fixtures.actionsPerReveal,
+			});
+		}
+
+		function advance() {
+			return env.execute(Table, {account: carol, functionName: 'advanceCycle'});
+		}
+
+		return {
+			Table,
+			tableFixtures,
+			read,
+			commit,
+			reveal,
+			advance,
+			join: (account: `0x${string}`) => enterGame(tableFixtures, account),
+			start: (account: `0x${string}`) =>
+				env.execute(Table, {account, functionName: 'start'}),
+			forfeit: (member: `0x${string}`) =>
+				env.execute(Table, {
+					account: creator,
+					functionName: 'forfeitMember',
+					args: [idOf(member)],
+				}),
+		};
 	}
 
-	async function reveal(account: `0x${string}`, placements: Placement[]) {
-		await revealTurn(tableFixtures, {
-			account,
-			identity: idOf(account),
-			placements,
-			secret: SECRET,
-			actionsPerReveal: fixtures.actionsPerReveal,
+	/**
+	 * ANOTHER TABLE ON THE SAME CHAIN, from the same factory, on `clock`:
+	 * what shows one implementation serving tables of different clocks.
+	 */
+	async function another(anotherClock: TableClock, anotherSeats = seats) {
+		const anotherReceipt = await env.execute(Factory, {
+			account: creator,
+			functionName: 'createGame',
+			args: [anotherSeats, cycles, NO_OPTIONS, anotherClock],
 		});
-	}
-
-	function advance() {
-		return env.execute(Table, {account: carol, functionName: 'advanceCycle'});
+		const [anotherCreated] = parseEventLogs({
+			abi: Factory.abi,
+			logs: anotherReceipt.logs as Parameters<typeof parseEventLogs>[0]['logs'],
+			eventName: 'GameCreated',
+		}) as unknown as {args: {game: `0x${string}`; clock: TableClock}}[];
+		return {
+			...at({address: anotherCreated.args.game, abi: Implementation.abi}),
+			created: anotherCreated,
+		};
 	}
 
 	return {
 		...fixtures,
+		...at(Table),
 		Factory,
 		Implementation,
-		Table,
 		created,
 		createdIn: BigInt(receipt.blockNumber),
-		tableFixtures,
 		creator,
 		alice,
 		bob,
 		carol,
-		read,
-		commit,
-		reveal,
-		advance,
-		join: (account: `0x${string}`) => enterGame(tableFixtures, account),
-		start: (account: `0x${string}`) =>
-			env.execute(Table, {account, functionName: 'start'}),
-		forfeit: (member: `0x${string}`) =>
-			env.execute(Table, {
-				account: creator,
-				functionName: 'forfeitMember',
-				args: [idOf(member)],
-			}),
+		another,
 	};
 }
 
@@ -470,8 +461,8 @@ describe('games for a fixed set of players', function () {
 		).toBeRejected();
 	});
 
-	it('plays a MANUAL table, as an offline world deploys one, from its start to its end: every cycle closed by its members, none by a clock', async function () {
-		const table = await createTable(2, 2, NO_OPTIONS, {manual: true});
+	it('plays a MANUAL table, as an offline world creates one, from its start to its end: every cycle closed by its members, none by a clock', async function () {
+		const table = await createTable(2, 2, NO_OPTIONS, {clock: MANUAL_CLOCK});
 		const config = (await table.env.read(table.Table, {
 			functionName: 'getConfig',
 		})) as {cyclePolicy: number};
@@ -572,5 +563,219 @@ describe('games for a fixed set of players', function () {
 		);
 		expect(commitUsed < BigInt(linkedData.commitGas)).toEqual(true);
 		expect(revealUsed < BigInt(linkedData.revealGas)).toEqual(true);
+	});
+});
+
+/**
+ * A CLOCK PER TABLE: the lobby implementation's routes are built with
+ * `clockPerTable`, so each table reads the clock its creator chose from its
+ * own clone, and one implementation and one factory make every kind.
+ */
+describe('a clock per table', function () {
+	it('makes a timed table and a Manual one from ONE implementation and ONE factory, each played through a cycle on its own clock', async function () {
+		const timed = await createTable(2);
+		const manual = await timed.another(MANUAL_CLOCK);
+		expect(manual.Table.address).not.toEqual(timed.Table.address);
+		expect(manual.created.args.clock).toEqual(MANUAL_CLOCK);
+		expect(timed.created.args.clock).toEqual(TIMED_CLOCK);
+
+		// Both are clones of the one implementation, carrying their clock.
+		const codeOf = (address: `0x${string}`) =>
+			provider.request({method: 'eth_getCode', params: [address, 'latest']});
+		const impl = timed.Implementation.address.slice(2).toLowerCase();
+		const clone = (args: string) =>
+			`0x363d3d373d3d3d363d73${impl}5af43d82803e903d91602b57fd5bf3${args}`;
+		expect(await codeOf(timed.Table.address)).toEqual(
+			clone('02' + '0000002d' + '0000000f'),
+		);
+		expect(await codeOf(manual.Table.address)).toEqual(
+			clone('01' + '00000000' + '00000000'),
+		);
+
+		// Each says its own clock, and the implementation none.
+		const configOf = async (Table: {address: `0x${string}`; abi: Abi}) =>
+			(await timed.env.read(Table, {functionName: 'getConfig'})) as {
+				cyclePolicy: number;
+				commitPhaseDuration: bigint;
+				revealPhaseDuration: bigint;
+				clockPerTable: boolean;
+			};
+		expect(await configOf(timed.Table)).toEqual(
+			expect.subset({
+				cyclePolicy: CYCLE_POLICY.TimedWithEarlyAdvance,
+				commitPhaseDuration: 45n,
+				revealPhaseDuration: 15n,
+				clockPerTable: true,
+			}),
+		);
+		expect(await configOf(manual.Table)).toEqual(
+			expect.subset({
+				cyclePolicy: CYCLE_POLICY.Manual,
+				commitPhaseDuration: 0n,
+				revealPhaseDuration: 0n,
+				clockPerTable: true,
+			}),
+		);
+
+		for (const table of [timed, manual]) {
+			await table.join(timed.creator);
+			await table.join(timed.alice);
+			await table.start(timed.creator);
+		}
+
+		// The timed table: a commit phase of 45 s from its start, the reveal
+		// phase opened early by unanimity, its deadline still the clock's.
+		const t1 = await timed.read.cycle();
+		expect(t1.commiting).toEqual(true);
+		expect(t1.phaseEnd - t1.phaseStart).toEqual(45n);
+		// The Manual table: no clock, no bounds.
+		const m1 = await manual.read.cycle();
+		expect(m1).toEqual(
+			expect.subset({commiting: true, phaseStart: 0n, phaseEnd: 0n}),
+		);
+
+		for (const table of [timed, manual]) {
+			await table.commit(timed.creator, [{cellID: 1n}]);
+			await table.commit(timed.alice, [{cellID: 2n}]);
+			await table.advance();
+		}
+		const t2 = await timed.read.cycle();
+		expect(t2.commiting).toEqual(false);
+		expect(t2.phaseEnd).toEqual(t1.phaseEnd + 15n);
+		expect(await manual.read.cycle()).toEqual(
+			expect.subset({
+				commiting: false,
+				phaseEnd: 0n,
+			}),
+		);
+		for (const table of [timed, manual]) {
+			await table.reveal(timed.creator, [{cellID: 1n}]);
+			await table.reveal(timed.alice, [{cellID: 2n}]);
+			await table.advance();
+			const next = await table.read.cycle();
+			expect(next.commiting).toEqual(true);
+			expect((await table.read.cell(1n)).numClaimants).toEqual(1);
+		}
+		expect((await timed.read.cycle()).cycleNumber).toEqual(t1.cycleNumber + 1n);
+		expect((await manual.read.cycle()).cycleNumber).toEqual(
+			m1.cycleNumber + 1n,
+		);
+
+		// The timed table moves on the clock alone; the Manual one never does.
+		await timed.commit(timed.creator, []);
+		await manual.commit(timed.creator, []);
+		const t3 = await timed.read.cycle();
+		await timed.advanceToTime(Number(t3.phaseEnd) + 15 + 1, true);
+		expect((await timed.read.cycle()).cycleNumber).toEqual(t3.cycleNumber + 1n);
+		expect((await manual.read.cycle()).cycleNumber).toEqual(
+			m1.cycleNumber + 1n,
+		);
+	});
+
+	it('makes tables of two speeds from the one factory: the creator chooses the clock', async function () {
+		const quick = await createTable(2, CYCLES, NO_OPTIONS, {
+			clock: {
+				cyclePolicy: CYCLE_POLICY.Timed,
+				commitPhaseDuration: 60,
+				revealPhaseDuration: 30,
+			},
+		});
+		const daily = await quick.another({
+			cyclePolicy: CYCLE_POLICY.TimedWithEarlyAdvance,
+			commitPhaseDuration: 79_200,
+			revealPhaseDuration: 7_200,
+		});
+		for (const table of [quick, daily]) {
+			await table.join(quick.creator);
+			await table.join(quick.alice);
+			await table.start(quick.creator);
+		}
+		const q = await quick.read.cycle();
+		const d = await daily.read.cycle();
+		expect(q.phaseEnd - q.phaseStart).toEqual(60n);
+		expect(d.phaseEnd - d.phaseStart).toEqual(79_200n);
+		// Timed has no early advance: the clock alone moves it.
+		await quick.commit(quick.creator, []);
+		await quick.commit(quick.alice, []);
+		await expect(quick.advance()).toBeRejectedWith(/NextPhaseNotAllowed/);
+	});
+
+	it('refuses a table whose clock no game can play: a timed clock with a zero phase, a Manual one with durations', async function () {
+		const table = await createTable(2);
+		const refused: TableClock[] = [
+			{
+				cyclePolicy: CYCLE_POLICY.Timed,
+				commitPhaseDuration: 30,
+				revealPhaseDuration: 0,
+			},
+			{
+				cyclePolicy: CYCLE_POLICY.TimedWithEarlyAdvance,
+				commitPhaseDuration: 0,
+				revealPhaseDuration: 10,
+			},
+			{
+				cyclePolicy: CYCLE_POLICY.Manual,
+				commitPhaseDuration: 30,
+				revealPhaseDuration: 10,
+			},
+			{
+				cyclePolicy: CYCLE_POLICY.Manual,
+				commitPhaseDuration: 0,
+				revealPhaseDuration: 1,
+			},
+		];
+		for (const clock of refused) {
+			await expect(table.another(clock)).toBeRejectedWith(
+				/InvalidCycleConfiguration/,
+			);
+		}
+		// Nothing was made: the factory lists the one table.
+		expect(
+			await table.env.read(table.Factory, {functionName: 'numGames'}),
+		).toEqual(1n);
+	});
+
+	it('reads no clock but a clone’s: the implementation itself, and a clone without a clock, are refused', async function () {
+		const table = await createTable(2);
+		// The implementation (a router) is no table: its routes read no clock
+		// from code that is not an EIP-1167 clone.
+		await expect(
+			table.env.read(table.Implementation, {functionName: 'getCycle'}),
+		).toBeRejectedWith(/NotATableClone/);
+		await expect(
+			table.env.execute(table.Implementation, {
+				account: table.alice,
+				functionName: 'initializeLobby',
+				args: [table.alice, 2, CYCLES, NO_OPTIONS],
+			}),
+		).toBeRejectedWith(/NotATableClone/);
+		// A clone made without args reads as a timed clock of zero phases,
+		// which opening it refuses.
+		const Cloner = await table.env.deploy('PlainCloner', {
+			account: table.creator,
+			artifact: artifacts.TestPlainCloner,
+			args: [],
+		});
+		await expect(
+			table.env.execute(Cloner, {
+				account: table.alice,
+				functionName: 'cloneAndOpen',
+				args: [table.Implementation.address],
+			}),
+		).toBeRejectedWith(/InvalidCycleConfiguration/);
+	});
+
+	it('leaves the world on its own clock: its routes read their immutables', async function () {
+		const table = await createTable(2);
+		const config = (await table.env.read(table.Game, {
+			functionName: 'getConfig',
+		})) as {clockPerTable: boolean; cyclePolicy: number};
+		expect(config.clockPerTable).toEqual(false);
+		expect(config.cyclePolicy).toEqual(CYCLE_POLICY.Timed);
+		await enterGame(table, table.bob);
+		const cycle = (await table.env.read(table.Game, {
+			functionName: 'getCycle',
+		})) as Cycle;
+		expect(cycle.phaseEnd > cycle.phaseStart).toEqual(true);
 	});
 });

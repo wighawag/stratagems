@@ -53,6 +53,32 @@ interface UsingCommitRevealTypes {
         ///      rather than reverting anything.
         uint256 actionsPerReveal;
         CyclePolicy cyclePolicy;
+        /// @notice WHERE THE CLOCK IS READ: false for this contract's own
+        ///         (the four fields above, immutables: the persistent world),
+        ///         true for the TABLE'S, from the immutable args of the clone
+        ///         it runs behind ({TableClock}, see {UsingCommitReveal-_clock}).
+        /// @dev True is what a lobby implementation's routes are built with,
+        ///      so ONE implementation and ONE factory serve tables of every
+        ///      speed, Manual and timed alike, each its creator's choice. Its
+        ///      routes then have no clock of their own, and every clock field
+        ///      above must be zero. Never true behind the world's proxy: a
+        ///      route reading the table's clock refuses any address that is
+        ///      not an EIP-1167 clone ({NotATableClone}).
+        bool clockPerTable;
+    }
+
+    /// @notice A TABLE'S CLOCK, as its creator chose it: carried by the
+    ///         table's clone as immutable args, nine bytes after the 45 of
+    ///         EIP-1167, `[cyclePolicy:1][commitPhaseDuration:4][revealPhaseDuration:4]`.
+    /// @dev The constructor's rule holds for it, checked where the table is
+    ///      opened ({UsingCommitReveal-_openRoster}): a Manual clock has both
+    ///      durations zero, a timed one both non-zero. It has no start time:
+    ///      a table's clock is anchored when its creator starts it
+    ///      ({CommitReveal-start}), and runs from zero before.
+    struct TableClock {
+        CyclePolicy cyclePolicy;
+        uint32 commitPhaseDuration;
+        uint32 revealPhaseDuration;
     }
 
     /// @notice WHERE THE CYCLE IS, and until when.

@@ -13,6 +13,14 @@ import {parseEther, zeroAddress} from 'viem';
  * upgrades a table, and a clone delegates to the router, which delegates to
  * the routes, so each table's storage is its own.
  *
+ * THE CLOCK IS EACH TABLE'S, chosen by its creator and carried by its clone
+ * (`clockPerTable`, see `UsingCommitReveal`), so these routes have none of
+ * their own: ONE implementation and ONE factory serve a Manual table offline
+ * and a timed one online, of any speed. `data.Lobby`'s clock is only what a
+ * client offers a creator first (`defaultTableClock` in the factory's
+ * `linkedData`), so it changes no address: the implementation is the same
+ * contract in every environment whose chunk and costs are the same.
+ *
  * The world's `Game` is untouched: it has no lobby route, so nothing can
  * open a roster on it and its entry stays open.
  */
@@ -22,15 +30,26 @@ export default deployScript(
 
 		const GameToken = get<Abi_GameToken>('GameToken');
 
+		// No clock of its own: every clock field zero (the contract refuses
+		// anything else with `clockPerTable`).
 		const config = {
 			startTime: 0n,
-			commitPhaseDuration: data.Lobby.commitPhaseDuration,
-			revealPhaseDuration: data.Lobby.revealPhaseDuration,
+			commitPhaseDuration: 0n,
+			revealPhaseDuration: 0n,
 			time: zeroAddress,
 			tokens: GameToken.address,
 			placementCost: parseEther('1'),
 			actionsPerReveal: data.Lobby.actionsPerReveal,
+			cyclePolicy: 0,
+			clockPerTable: true,
+		};
+
+		// What a client offers a creator first, as `TableClock` takes it: this
+		// environment's choice (Manual offline, timed online), never a rule.
+		const defaultTableClock = {
 			cyclePolicy: data.Lobby.cyclePolicy,
+			commitPhaseDuration: data.Lobby.commitPhaseDuration,
+			revealPhaseDuration: data.Lobby.revealPhaseDuration,
 		};
 
 		// What the client budgets with, as for the world (see 010_deploy_game.ts).
@@ -54,7 +73,8 @@ export default deployScript(
 				},
 				{name: 'Delegation', artifact: artifacts.GameDelegation, args: []},
 				// The base's own lobby route, the same for every game: it takes
-				// only the cycle's half of the config.
+				// only the cycle's half of the config, reading the table's clock
+				// as every other route here does.
 				{
 					name: 'Lobby',
 					artifact: artifacts.CommitRevealLobby,
@@ -66,6 +86,7 @@ export default deployScript(
 							time: config.time,
 							actionsPerReveal: config.actionsPerReveal,
 							cyclePolicy: config.cyclePolicy,
+							clockPerTable: config.clockPerTable,
 						},
 					],
 				},
@@ -86,9 +107,20 @@ export default deployScript(
 			},
 			{
 				// Every table's rules, where a client finds them: a table is
-				// composed at run time from its address and THIS record, as the
-				// world is from `Game`'s.
-				linkedData: {...config, ...clientGas},
+				// composed at run time from its address, its clock (read off its
+				// clone's code) and THIS record, as the world is from `Game`'s.
+				// No clock here but the one offered first: a table's own is the
+				// table's, and a reader that found one here would be wrong at
+				// every table created on another.
+				linkedData: {
+					time: config.time,
+					tokens: config.tokens,
+					placementCost: config.placementCost,
+					actionsPerReveal: config.actionsPerReveal,
+					clockPerTable: config.clockPerTable,
+					defaultTableClock,
+					...clientGas,
+				},
 				deterministic: true,
 			},
 		);
