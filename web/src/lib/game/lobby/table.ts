@@ -469,11 +469,18 @@ export async function resolveTable(
 		};
 	}
 	const clock = tableClockOfCode(code, implementation);
-	if (!clock || !isPlayableTableClock(clock)) {
+	if (!clock) {
 		return {
 			kind: 'not-a-table',
 			address,
 			reason: "The contract at this address is not one of this game's tables.",
+		};
+	}
+	if (!isPlayableTableClock(clock)) {
+		return {
+			kind: 'not-a-table',
+			address,
+			reason: 'This table runs on a clock this app does not follow.',
 		};
 	}
 	const [roster] = (await reader.readContract({
