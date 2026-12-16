@@ -11,7 +11,7 @@ import {placementLobby} from '#lib/placement/table.js';
 const TABLE = '0x1111111111111111111111111111111111111111' as const;
 
 describe("the reference game's table record", () => {
-	it('is the world record with the game at the table, as a clone of the lobby implementation, starting at its creation', () => {
+	it('is the world record with the game at the table, as a clone of the lobby implementation, starting at its creation, on its own clock', () => {
 		const world = {
 			chain: {id: 1},
 			contracts: {
@@ -32,16 +32,24 @@ describe("the reference game's table record", () => {
 		const record = placementLobby.deploymentsAt(world as never, {
 			address: TABLE,
 			openedAtBlock: 1234,
+			clock: {cyclePolicy: 2, commitPhaseDuration: 60, revealPhaseDuration: 20},
 		}) as never as typeof world & {
 			contracts: {Game: {address: string; abi: string[]; linkedData: unknown}};
 		};
 		// Its history starts where the table was created, not where its
-		// implementation was deployed.
+		// implementation was deployed; its rules are the factory's, its clock
+		// the table's own.
 		expect(record.contracts.Game).toEqual({
 			address: TABLE,
 			abi: ['lobby'],
 			startBlock: 1234,
-			linkedData: {lobby: true},
+			linkedData: {
+				lobby: true,
+				startTime: 0,
+				cyclePolicy: 2,
+				commitPhaseDuration: 60,
+				revealPhaseDuration: 20,
+			},
 		});
 		expect(
 			record.contracts.Game_Implementation_Router_Simulation_Route,

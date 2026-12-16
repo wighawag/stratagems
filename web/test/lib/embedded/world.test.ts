@@ -28,7 +28,11 @@ import {
 	seatTheOfflineTable,
 	type OfflineTableCreator,
 } from '#lib/game/lobby/offline-table.js';
-import {readRoster, NO_GAME_OPTIONS} from '#lib/game/lobby/table.js';
+import {
+	defaultTableClockOf,
+	readRoster,
+	NO_GAME_OPTIONS,
+} from '#lib/game/lobby/table.js';
 
 // No `.svelte.` infix, so this runs in the `server` project: node, no DOM.
 // That is not a compromise, it is the harness this deserves - webevm's core
@@ -401,6 +405,7 @@ describe('a table in this game\u2019s offline world', () => {
 			seats: seats.length,
 			cycles: 2,
 			gameOptions: NO_GAME_OPTIONS,
+			clock: defaultTableClockOf(at.records.contracts.GameFactory.linkedData),
 			stake: (table) =>
 				stakeForEveryoneAtTheTable({
 					env: world!.env,
@@ -419,17 +424,15 @@ describe('a table in this game\u2019s offline world', () => {
 
 	it('runs the world\u2019s tables on the MANUAL cycle, as the world', async () => {
 		const at = await tableWorld();
-		// The factory's record is every table's config, as the client reads it.
-		const linked = at.records.contracts.GameFactory.linkedData as {
-			cyclePolicy: string | number | bigint;
-			commitPhaseDuration: string | number | bigint;
-			revealPhaseDuration: string | number | bigint;
-		};
-		expect(BigInt(linked.cyclePolicy)).toBe(
-			BigInt(OFFLINE_DEPLOYMENT.data.Game.cyclePolicy),
-		);
-		expect(BigInt(linked.commitPhaseDuration)).toBe(0n);
-		expect(BigInt(linked.revealPhaseDuration)).toBe(0n);
+		// The factory's record offers the MANUAL clock first: what the world's
+		// table is created on (a table's clock is its own, chosen at creation).
+		expect(
+			defaultTableClockOf(at.records.contracts.GameFactory.linkedData),
+		).toEqual({
+			cyclePolicy: Number(OFFLINE_DEPLOYMENT.data.Game.cyclePolicy),
+			commitPhaseDuration: 0,
+			revealPhaseDuration: 0,
+		});
 	});
 
 	it('creates the table from the first person, stakes every seat AT it, starts it, and records its address', async () => {

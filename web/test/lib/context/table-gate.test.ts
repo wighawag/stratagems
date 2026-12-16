@@ -14,6 +14,7 @@ import type {ResolvedTable} from '#lib/game/lobby/table.js';
  * the block it was created in, or is told what is wrong instead.
  */
 
+const CLOCK = {cyclePolicy: 1, commitPhaseDuration: 0, revealPhaseDuration: 0};
 const TABLE = '0x1111111111111111111111111111111111111111' as const;
 const IMPLEMENTATION = '0x2222222222222222222222222222222222222222' as const;
 
@@ -47,7 +48,7 @@ describe('the table gate', () => {
 		const compose = vi.fn((table?: ResolvedTable): Composed => ({table}));
 		const resolve = vi.fn(async () => ({
 			kind: 'table' as const,
-			table: {address: TABLE, openedAtBlock: 99},
+			table: {address: TABLE, openedAtBlock: 99, clock: CLOCK},
 		}));
 		const opening = createContextOpening({
 			table: TABLE,
@@ -60,7 +61,7 @@ describe('the table gate', () => {
 		expect(compose).not.toHaveBeenCalled();
 		expect(await settled(opening)).toEqual({
 			step: 'Ready',
-			context: {table: {address: TABLE, openedAtBlock: 99}},
+			context: {table: {address: TABLE, openedAtBlock: 99, clock: CLOCK}},
 		});
 		expect(resolve).toHaveBeenCalledWith({}, TABLE, IMPLEMENTATION);
 		expect(compose).toHaveBeenCalledTimes(1);
@@ -97,7 +98,10 @@ describe('the table gate', () => {
 			resolve: async () => {
 				attempts += 1;
 				if (attempts === 1) throw new Error('fetch failed');
-				return {kind: 'table', table: {address: TABLE, openedAtBlock: 5}};
+				return {
+					kind: 'table',
+					table: {address: TABLE, openedAtBlock: 5, clock: CLOCK},
+				};
 			},
 		});
 		expect(await settled(opening)).toEqual({

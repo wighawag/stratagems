@@ -95,6 +95,7 @@ async function deployStub() {
 				time: zeroAddress,
 				actionsPerReveal: 2n,
 				cyclePolicy: TIMED_WITH_EARLY_ADVANCE,
+				clockPerTable: false,
 			},
 		],
 	});
@@ -263,6 +264,14 @@ describe('a closed roster on the commit-reveal base', function () {
 				args: [creator, 2, 0, NO_OPTIONS],
 			}),
 		).toBeRejectedWith(/InvalidCycles/);
+		// The game has its say before anything is opened (`_checkTable`).
+		await expect(
+			env.execute(Stub, {
+				account: creator,
+				functionName: 'openRoster',
+				args: [creator, 2, CYCLES, `0x${'bad'.padStart(64, '0')}`],
+			}),
+		).toBeRejectedWith(/TableRefused/);
 
 		const game = await setup(2);
 		await expect(

@@ -47,6 +47,7 @@ import {
 	readRoster,
 	resolveTable,
 	type ResolvedTable,
+	type TableClock,
 } from './table';
 
 type Reader = Pick<
@@ -114,6 +115,8 @@ export async function openOfflineTable(params: {
 	seats: number;
 	cycles: number;
 	gameOptions: `0x${string}`;
+	/** The clock it is created on: the factory's default, Manual offline. */
+	clock: TableClock;
 }): Promise<OfflineTableOpening> {
 	const {reader, creator, factory, implementation, storage} = params;
 	const created = await tablesOf(reader, factory);
@@ -163,7 +166,7 @@ export async function openOfflineTable(params: {
 		address: factory,
 		abi: FACTORY_ABI,
 		functionName: 'createGame',
-		args: [params.seats, params.cycles, params.gameOptions],
+		args: [params.seats, params.cycles, params.gameOptions, params.clock],
 	});
 	const receipt = await reader.waitForTransactionReceipt({hash});
 	const [event] = parseEventLogs({
@@ -258,6 +261,8 @@ export async function seatTheOfflineTable(params: {
 	seats: number;
 	cycles: number;
 	gameOptions: `0x${string}`;
+	/** The clock it is created on (see {@link openOfflineTable}). */
+	clock: TableClock;
 	/** The game's half: every seat staked at the table, unless it is. */
 	stake: (table: ResolvedTable) => Promise<void>;
 	/** What the boot is doing, for the page that waits on it. */
