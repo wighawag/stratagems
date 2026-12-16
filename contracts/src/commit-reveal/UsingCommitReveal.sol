@@ -17,12 +17,24 @@ import {CommitReveal} from "./CommitReveal.sol";
 /// route's bytecode by its constructor. Every route behind a router is built
 /// with the same config, which is what the deploy script is for.
 ///
+/// THE CLOCK HAS TWO SOURCES, ONE SOURCE FILE. A route built with
+/// `clockPerTable` false (the persistent world's) reads the clock from its
+/// immutables, as above. A route built with it true (a lobby
+/// implementation's, cloned per table) reads the clock of the TABLE it runs
+/// for, from the immutable args of the table's clone ({TableClock}): one
+/// EXTCODECOPY of an account the call has already warmed. So one lobby
+/// implementation and one factory serve tables of every speed, an offline
+/// Manual table and an online timed one alike, and each table's creator
+/// chooses its clock.
+///
 /// THREE SEAMS, AND NOTHING ELSE HERE IS VIRTUAL. {_playerOf} decides who the
 /// caller acts for (an account through delegation by default, a token in a
 /// custody game). {_forfeit} decides what a missed reveal costs (the bond out
 /// of the reserve by default, custody of a token elsewhere). {_cycle} decides
 /// where the cycle is (the three policies by default). A game overrides one
-/// function per axis and touches no store and no other internal.
+/// function per axis and touches no store and no other internal. Two more
+/// are virtual for what a table adds: {_clock}, where the clock is read, and
+/// {_checkTable}, whether the game can play a table it is asked to open.
 ///
 /// A GAME'S ACTIONS NEVER COME IN. A game keeps its own typed routes, hashes
 /// its own action type in the one encoding
@@ -51,6 +63,16 @@ abstract contract UsingCommitReveal is
     uint256 internal immutable ACTIONS_PER_REVEAL;
     /// @notice how the cycle advances: see {UsingCommitRevealTypes-CyclePolicy}
     CyclePolicy internal immutable CYCLE_POLICY;
+    /// @notice whether the clock is the table's rather than these immutables'
+    ///         (see {UsingCommitRevealTypes-CommitRevealConfig-clockPerTable})
+    bool internal immutable CLOCK_PER_TABLE;
+
+    /// @dev The EIP-1167 runtime OpenZeppelin's `Clones` deploys, around the
+    ///      implementation's address (bytes 10 to 29): its first ten bytes and
+    ///      its last fifteen, which a table's clone must carry for its args
+    ///      (bytes 45 on) to be read as a clock.
+    bytes10 private constant CLONE_PREFIX = 0x363d3d373d3d3d363d73;
+    bytes15 private constant CLONE_SUFFIX = 0x5af43d82803e903d91602b57fd5bf3;
 
     constructor(CommitRevealConfig memory config) {
         // THE ARITHMETIC THE WHOLE CYCLE RESTS ON, checked once here rather
@@ -62,17 +84,26 @@ abstract contract UsingCommitReveal is
         // is silent, because it costs the first player their stake rather than
         // reverting anything. A manual game has no clock, so durations there
         // would describe a schedule that does not exist: refused too.
-        if (config.cyclePolicy == CyclePolicy.Manual) {
+        //
+        // A ROUTE READING THE TABLE'S CLOCK HAS NONE OF ITS OWN, so every
+        // clock field is zero there (a value set would read as a clock that
+        // plays, and none does); the rule is applied to each table's clock
+        // where the table is opened instead ({_openRoster}).
+        if (config.clockPerTable) {
             if (
+                config.startTime != 0 ||
                 config.commitPhaseDuration != 0 ||
-                config.revealPhaseDuration != 0
+                config.revealPhaseDuration != 0 ||
+                config.cyclePolicy != CyclePolicy.Timed
             ) {
                 revert InvalidCycleConfiguration();
             }
-        } else if (
-            config.commitPhaseDuration == 0 || config.revealPhaseDuration == 0
-        ) {
-            revert InvalidCycleConfiguration();
+        } else {
+            _requireValidClock(
+                config.cyclePolicy,
+                config.commitPhaseDuration,
+                config.revealPhaseDuration
+            );
         }
 
         // THE SAME CLASS OF HOLE, one level down. A chunk of zero actions makes
@@ -88,6 +119,7 @@ abstract contract UsingCommitReveal is
         TIME = config.time;
         ACTIONS_PER_REVEAL = config.actionsPerReveal;
         CYCLE_POLICY = config.cyclePolicy;
+        CLOCK_PER_TABLE = config.clockPerTable;
     }
 
     //-------------------------------------------------------------------------
@@ -147,14 +179,39 @@ abstract contract UsingCommitReveal is
     ///      ({_forfeitMember}); after its last cycle nobody commits, advances
     ///      or is forfeited ({_hasEnded}), while that cycle's reveals and every
     ///      missed reveal's settlement still go through.
+    ///
+    ///      THE TABLE IS CHECKED HERE, BEFORE ANYTHING IS OPENED: its clock
+    ///      against the constructor's rule (a table's clock is its creator's
+    ///      choice, so this is where the rule meets it), then by the game
+    ///      ({_checkTable}). The factory calls this in the transaction that
+    ///      makes the clone, so a table the game cannot play is never made.
     function _openRoster(
         address creator,
         uint8 seats,
         uint16 cycles,
         bytes32 options
     ) internal {
+        CommitReveal.Clock memory clock = _clock();
+        _requireValidClock(
+            clock.policy,
+            clock.commitPhaseDuration,
+            clock.revealPhaseDuration
+        );
+        _checkTable(clock, options);
         CommitReveal.openRoster(creator, seats, cycles, options);
     }
+
+    /// @notice WHETHER THE GAME CAN PLAY THIS TABLE: its clock (already
+    ///         lawful) and its options. Revert to refuse it.
+    /// @dev The base accepts every lawful clock and reads no option. A game
+    ///      that reads its options, or plays only some clocks, overrides this
+    ///      in the lobby route it builds on {UsingCommitRevealLobby}, so a bad
+    ///      option is refused at creation rather than met in a reveal, where
+    ///      a game must not revert on what the table holds.
+    function _checkTable(
+        CommitReveal.Clock memory clock,
+        bytes32 options
+    ) internal view virtual {}
 
     /// @notice Seat a player, and wait for them if the game has started (or
     ///         has open entry). What a custody game calls where it takes
@@ -176,12 +233,8 @@ abstract contract UsingCommitReveal is
     ///        or a delegate of theirs (their browser's key).
     function _startGame(address sender) internal returns (uint64 cycleNumber) {
         Delegation.requireAccountFor(sender, _requireRosterCreator());
-        return
-            CommitReveal.start(
-                _clock(),
-                _cycle(),
-                CYCLE_POLICY == CyclePolicy.Manual ? 0 : _timestamp()
-            );
+        CommitReveal.Clock memory clock = _clock();
+        return CommitReveal.start(clock, _cycle(), _timeFor(clock));
     }
 
     /// @notice The creator's forfeit of a member who has not acted in the
@@ -433,12 +486,8 @@ abstract contract UsingCommitReveal is
         internal
         returns (uint64 cycleNumber, bool commiting)
     {
-        return
-            CommitReveal.advance(
-                _clock(),
-                _cycle(),
-                CYCLE_POLICY == CyclePolicy.Manual ? 0 : _timestamp()
-            );
+        CommitReveal.Clock memory clock = _clock();
+        return CommitReveal.advance(clock, _cycle(), _timeFor(clock));
     }
 
     //-------------------------------------------------------------------------
@@ -499,15 +548,12 @@ abstract contract UsingCommitReveal is
     }
 
     /// @notice WHERE THE CYCLE IS. The seam the cycle policy varies at.
-    /// @dev The only thing about the clock that is virtual: a game with a
-    ///      fourth policy overrides this one function. {_cycleNumber} is
-    ///      derived from it rather than the other way round.
+    /// @dev A game with a fourth policy overrides this one function; a game
+    ///      whose clock comes from elsewhere overrides {_clock} instead.
+    ///      {_cycleNumber} is derived from it rather than the other way round.
     function _cycle() internal view virtual returns (Cycle memory) {
-        return
-            CommitReveal.cycle(
-                _clock(),
-                CYCLE_POLICY == CyclePolicy.Manual ? 0 : _timestamp()
-            );
+        CommitReveal.Clock memory clock = _clock();
+        return CommitReveal.cycle(clock, _timeFor(clock));
     }
 
     /// @notice The cycle as everything inside this contract asks about it.
@@ -525,7 +571,21 @@ abstract contract UsingCommitReveal is
     // INTERNALS
     //-------------------------------------------------------------------------
 
-    function _clock() internal view returns (CommitReveal.Clock memory) {
+    /// @notice THE CLOCK THIS ADDRESS PLAYS BY: the table's, read from its
+    ///         clone, or this deployment's immutables.
+    /// @dev VIRTUAL, so a game with a clock of yet another source overrides
+    ///      this one function, and the cycle, its start and its advance all
+    ///      read the same clock ({_cycle} alone would leave {_startGame} and
+    ///      {_advanceCycle} anchoring on another).
+    function _clock()
+        internal
+        view
+        virtual
+        returns (CommitReveal.Clock memory)
+    {
+        if (CLOCK_PER_TABLE) {
+            return _tableClock();
+        }
         return
             CommitReveal.Clock({
                 policy: CYCLE_POLICY,
@@ -533,6 +593,71 @@ abstract contract UsingCommitReveal is
                 commitPhaseDuration: COMMIT_PHASE_DURATION,
                 revealPhaseDuration: REVEAL_PHASE_DURATION
             });
+    }
+
+    /// @notice The table's clock, from the immutable args of its clone
+    ///         ({TableClock}).
+    /// @dev Under the clone, router and route delegate calls `address()` is
+    ///      the table's clone, already warm, so this is one EXTCODECOPY of its
+    ///      first 64 bytes. The EIP-1167 prefix and suffix are checked first:
+    ///      anything else at this address (the world's proxy, the route
+    ///      itself, a router called directly) is refused rather than read as
+    ///      a clock. A clone without args reads as a timed clock of zero
+    ///      phases, which {_openRoster} refuses, so no such table opens.
+    function _tableClock()
+        internal
+        view
+        returns (CommitReveal.Clock memory clock)
+    {
+        bytes32 head;
+        bytes32 tail;
+        assembly ("memory-safe") {
+            let ptr := mload(0x40)
+            extcodecopy(address(), ptr, 0, 64)
+            head := mload(ptr)
+            tail := mload(add(ptr, 32))
+        }
+        // bytes 0..9 the prefix; bytes 30..44 the suffix, which straddles
+        // the first word's last two bytes and the second word's first 13.
+        if (
+            bytes10(head) != CLONE_PREFIX ||
+            bytes15((head << 240) | (tail >> 16)) != CLONE_SUFFIX
+        ) {
+            revert NotATableClone();
+        }
+        // bytes 45..53: [cyclePolicy:1][commit:4][reveal:4], from tail's 13th.
+        uint256 args = uint256(tail << 104);
+        uint8 policy = uint8(args >> 248);
+        if (policy > uint8(type(CyclePolicy).max)) {
+            revert InvalidCycleConfiguration();
+        }
+        clock.policy = CyclePolicy(policy);
+        clock.commitPhaseDuration = uint32(args >> 216);
+        clock.revealPhaseDuration = uint32(args >> 184);
+    }
+
+    /// @notice THE CONSTRUCTOR'S RULE for a clock: a Manual one has both
+    ///         durations zero, a timed one both non-zero. Why, at the
+    ///         constructor.
+    function _requireValidClock(
+        CyclePolicy policy,
+        uint256 commitPhaseDuration,
+        uint256 revealPhaseDuration
+    ) internal pure {
+        if (policy == CyclePolicy.Manual) {
+            if (commitPhaseDuration != 0 || revealPhaseDuration != 0) {
+                revert InvalidCycleConfiguration();
+            }
+        } else if (commitPhaseDuration == 0 || revealPhaseDuration == 0) {
+            revert InvalidCycleConfiguration();
+        }
+    }
+
+    /// @notice The time a clock is read at: none under the manual policy.
+    function _timeFor(
+        CommitReveal.Clock memory clock
+    ) internal view returns (uint256) {
+        return clock.policy == CyclePolicy.Manual ? 0 : _timestamp();
     }
 
     /// @notice The chain's time, or a test's.

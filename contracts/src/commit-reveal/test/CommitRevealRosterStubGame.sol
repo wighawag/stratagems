@@ -22,7 +22,23 @@ contract CommitRevealRosterStubGame is UsingCommitReveal {
         uint64 quantity;
     }
 
+    /// @notice the options a test sends to see a table refused by its game
+    bytes32 public constant REFUSED_OPTIONS = bytes32(uint256(0xbad));
+
+    error TableRefused();
+
     constructor(CommitRevealConfig memory config) UsingCommitReveal(config) {}
+
+    /// @dev The game's say over a table: this stub plays every lawful clock
+    ///      and refuses one option, as a game refuses options it cannot read.
+    function _checkTable(
+        CommitReveal.Clock memory,
+        bytes32 options
+    ) internal pure override {
+        if (options == REFUSED_OPTIONS) {
+            revert TableRefused();
+        }
+    }
 
     /// @notice Authorise `delegate` to act for the caller (no payment: the
     ///         second argument is kept so the call matches `UsingDelegation`'s).

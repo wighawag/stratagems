@@ -19,11 +19,27 @@ import {InsufficientFundsError} from '#lib/core/transaction/index.js';
 const FACTORY = '0x00000000000000000000000000000000000fac70' as const;
 const TABLE = '0x00000000000000000000000000000000000ab1e5' as const;
 const CREATOR = '0x000000000000000000000000000000000000c0de' as const;
+/** The clock the factory's record offers first (`defaultTableClock`). */
+const DEFAULT_CLOCK = {
+	cyclePolicy: 2,
+	commitPhaseDuration: 45,
+	revealPhaseDuration: 15,
+};
+const FACTORY_RECORD = {
+	address: FACTORY,
+	linkedData: {
+		defaultTableClock: {
+			cyclePolicy: '2',
+			commitPhaseDuration: '45',
+			revealPhaseDuration: '15',
+		},
+	},
+};
 
 function gameCreatedLog() {
 	const topics = encodeEventTopics({
 		abi: parseAbi([
-			'event GameCreated(address indexed game, address indexed creator, uint8 seats, uint16 cycles, bytes32 gameOptions)',
+			'event GameCreated(address indexed game, address indexed creator, uint8 seats, uint16 cycles, bytes32 gameOptions, (uint8 cyclePolicy, uint32 commitPhaseDuration, uint32 revealPhaseDuration) clock)',
 		]),
 		eventName: 'GameCreated',
 		args: {game: TABLE, creator: CREATOR},
@@ -32,8 +48,20 @@ function gameCreatedLog() {
 		address: FACTORY,
 		topics,
 		data: encodeAbiParameters(
-			[{type: 'uint8'}, {type: 'uint16'}, {type: 'bytes32'}],
-			[2, DEFAULT_TABLE_CYCLES, NO_GAME_OPTIONS],
+			[
+				{type: 'uint8'},
+				{type: 'uint16'},
+				{type: 'bytes32'},
+				{
+					type: 'tuple',
+					components: [
+						{name: 'cyclePolicy', type: 'uint8'},
+						{name: 'commitPhaseDuration', type: 'uint32'},
+						{name: 'revealPhaseDuration', type: 'uint32'},
+					],
+				},
+			],
+			[2, DEFAULT_TABLE_CYCLES, NO_GAME_OPTIONS, DEFAULT_CLOCK],
 		),
 		blockNumber: 1n,
 		transactionHash: `0x${'11'.repeat(32)}`,
@@ -67,7 +95,7 @@ function setup(
 		accountBalance: readable({step: 'Loaded', value: 0n}),
 	};
 	const lobby = {
-		factory: () => ({address: FACTORY}),
+		factory: () => FACTORY_RECORD,
 		deploymentsAt: (d: unknown) => d,
 	};
 	const store = createTablesLobby({deps: deps as never, lobby: lobby as never});
@@ -86,11 +114,13 @@ describe('creating a table', () => {
 		expect(request.contract.address).toBe(FACTORY);
 		expect(request.contract.abi).toBe(FACTORY_ABI);
 		expect(request.contract.functionName).toBe('createGame');
-		// No count and no options: the default count, and none.
+		// No count, no options, no clock: the default count, none, and the
+		// clock the factory offers first.
 		expect(request.contract.args).toEqual([
 			2,
 			DEFAULT_TABLE_CYCLES,
 			NO_GAME_OPTIONS,
+			DEFAULT_CLOCK,
 		]);
 		expect(config.sender).toBe(CREATOR);
 		expect(config.balance).toBe(deps.accountBalance);
@@ -119,11 +149,54 @@ describe('creating a table', () => {
 		await store.create(3, {cycles: 4, gameOptions: options});
 		expect(
 			deps.balanceCheck.ensureCanAfford.mock.calls[0][0].contract.args,
-		).toEqual([3, 4, options]);
+		).toEqual([3, 4, options, DEFAULT_CLOCK]);
 		await store.create(3, {cycles: 1000});
 		expect(
 			deps.balanceCheck.ensureCanAfford.mock.calls[1][0].contract.args,
-		).toEqual([3, 100, NO_GAME_OPTIONS]);
+		).toEqual([3, 100, NO_GAME_OPTIONS, DEFAULT_CLOCK]);
+	});
+
+	it("sends the creator's clock, and refuses one no table can be played on without sending", async () => {
+		const {store, deps, writeContract} = setup(
+			async (request) => request.contract,
+		);
+		const manual = {
+			cyclePolicy: 1,
+			commitPhaseDuration: 0,
+			revealPhaseDuration: 0,
+		};
+		await store.create(2, {clock: manual});
+		expect(
+			deps.balanceCheck.ensureCanAfford.mock.calls[0][0].contract.args,
+		).toEqual([2, DEFAULT_TABLE_CYCLES, NO_GAME_OPTIONS, manual]);
+		const sent = writeContract.mock.calls.length;
+		expect(
+			await store.create(2, {
+				clock: {
+					cyclePolicy: 0,
+					commitPhaseDuration: 30,
+					revealPhaseDuration: 0,
+				},
+			}),
+		).toBeUndefined();
+		expect(writeContract.mock.calls.length).toBe(sent);
+		expect(get(store.creating)).toEqual({
+			step: 'Failed',
+			message: 'A table cannot be played on this clock.',
+		});
+	});
+
+	it('offers the speeds, the factory default chosen first', () => {
+		const {store} = setup(async (request) => request.contract);
+		const {offered, chosen} = store.speeds();
+		expect(chosen).toBe('quick');
+		expect(offered.find((s) => s.id === chosen)?.clock).toEqual(DEFAULT_CLOCK);
+		expect(offered.map((s) => s.id)).toEqual([
+			'pace',
+			'quick',
+			'relaxed',
+			'daily',
+		]);
 	});
 });
 
@@ -178,7 +251,7 @@ function hosted(
 		accountBalance: readable({step: 'Loaded', value: 0n}),
 	};
 	const lobby = {
-		factory: () => ({address: FACTORY}),
+		factory: () => FACTORY_RECORD,
 		deploymentsAt: (d: unknown) => d,
 	};
 	const store = createTablesLobby({
@@ -202,7 +275,7 @@ describe('creating a table from an account that cannot send', () => {
 		expect(fundSigner).toHaveBeenCalledTimes(1);
 		expect((keyWrite.mock.calls[0] as unknown[])[0]).toMatchObject({
 			functionName: 'createGame',
-			args: [3, 4, NO_GAME_OPTIONS],
+			args: [3, 4, NO_GAME_OPTIONS, DEFAULT_CLOCK],
 			account: KEY,
 		});
 		expect(get(store.creating).step).toBe('Created');

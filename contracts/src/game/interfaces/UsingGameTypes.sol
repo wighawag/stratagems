@@ -43,6 +43,10 @@ interface UsingGameTypes is UsingCommitRevealTypes {
         uint256 actionsPerReveal;
         /// @notice how the cycle advances
         CyclePolicy cyclePolicy;
+        /// @notice whether the clock is the TABLE'S (a lobby implementation's
+        ///         routes) rather than this contract's (the world's): see
+        ///         {UsingCommitRevealTypes-CommitRevealConfig}
+        bool clockPerTable;
     }
 
     /// @notice One placement, as revealed by the player.
