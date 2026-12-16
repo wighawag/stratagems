@@ -399,9 +399,10 @@ export const config = {
 		 * slower than one, and only the absent pay for the length.
 		 *
 		 * The gas figures are the world's: a table runs the same routes behind
-		 * a clone. Measured 2026-10-31 by `test/js/Lobby.test.ts`: a table's
-		 * first commit 115,102, its worst reveal 533,795, and the start of a
-		 * two-member table 149,932.
+		 * a clone, reading its clock from the clone. Measured 2026-12-16 by
+		 * `test/js/Lobby.test.ts` (unoptimised test build): a table's first
+		 * commit 117,723, its worst reveal 535,924, and the start of a
+		 * two-member table 174,616.
 		 */
 		Lobby: {
 			default: {

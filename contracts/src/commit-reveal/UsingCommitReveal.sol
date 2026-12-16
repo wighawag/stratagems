@@ -611,7 +611,7 @@ abstract contract UsingCommitReveal is
     {
         bytes32 head;
         bytes32 tail;
-        assembly {
+        assembly ("memory-safe") {
             let ptr := mload(0x40)
             extcodecopy(address(), ptr, 0, 64)
             head := mload(ptr)

@@ -765,6 +765,40 @@ describe('a clock per table', function () {
 		).toBeRejectedWith(/InvalidCycleConfiguration/);
 	});
 
+	it('builds no route that reads the table’s clock with a clock of its own: every clock field is zero there', async function () {
+		const table = await createTable(2);
+		const lobbyConfig = {
+			startTime: 0n,
+			commitPhaseDuration: 0n,
+			revealPhaseDuration: 0n,
+			time: zeroAddress,
+			actionsPerReveal: BigInt(table.actionsPerReveal),
+			cyclePolicy: CYCLE_POLICY.Timed,
+			clockPerTable: true,
+		};
+		const refused = [
+			{commitPhaseDuration: 30n, revealPhaseDuration: 10n},
+			{startTime: 1n},
+			{cyclePolicy: CYCLE_POLICY.Manual},
+			{cyclePolicy: CYCLE_POLICY.TimedWithEarlyAdvance},
+		];
+		for (const [i, change] of refused.entries()) {
+			await expect(
+				table.env.deploy(`PerTableLobbyWithAClock_${i}`, {
+					account: table.creator,
+					artifact: artifacts.CommitRevealLobby,
+					args: [{...lobbyConfig, ...change}],
+				}),
+			).toBeRejected();
+		}
+		// and with every clock field zero it is built
+		await table.env.deploy('PerTableLobby', {
+			account: table.creator,
+			artifact: artifacts.CommitRevealLobby,
+			args: [lobbyConfig],
+		});
+	});
+
 	it('leaves the world on its own clock: its routes read their immutables', async function () {
 		const table = await createTable(2);
 		const config = (await table.env.read(table.Game, {

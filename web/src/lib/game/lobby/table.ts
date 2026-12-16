@@ -90,10 +90,16 @@ export const TABLE_CYCLE_POLICY = {
 const MOST_PHASE_SECONDS = 2 ** 32 - 1;
 
 /**
- * WHETHER A GAME CAN PLAY THIS CLOCK: the contract's rule
+ * WHETHER A TABLE CAN BE PLAYED ON THIS CLOCK: the contract's rule
  * (`UsingCommitReveal._requireValidClock`), which refuses the table at its
- * creation otherwise. A Manual clock has both phases zero, a timed one both
- * non-zero: a zero phase makes every commitment impossible or unopenable.
+ * creation otherwise (a Manual clock has both phases zero, a timed one both
+ * non-zero: a zero phase makes every commitment impossible or unopenable),
+ * and one of this client's: Manual or `TimedWithEarlyAdvance`, never plain
+ * `Timed`. The contract plays a `Timed` table, re-anchored at its start like
+ * any table, but this client follows a `Timed` cycle by arithmetic from the
+ * record's start time without asking the chain (`#lib/game/core/cycle.js`,
+ * the indexer's cycle stamp), so it would put the table's members on a grid
+ * the chain left at the start. Such a table is refused as no table here.
  */
 export function isPlayableTableClock(clock: TableClock): boolean {
 	const {cyclePolicy, commitPhaseDuration, revealPhaseDuration} = clock;
@@ -103,10 +109,7 @@ export function isPlayableTableClock(clock: TableClock): boolean {
 	if (cyclePolicy === TABLE_CYCLE_POLICY.Manual) {
 		return commitPhaseDuration === 0 && revealPhaseDuration === 0;
 	}
-	if (
-		cyclePolicy !== TABLE_CYCLE_POLICY.Timed &&
-		cyclePolicy !== TABLE_CYCLE_POLICY.TimedWithEarlyAdvance
-	) {
+	if (cyclePolicy !== TABLE_CYCLE_POLICY.TimedWithEarlyAdvance) {
 		return false;
 	}
 	return commitPhaseDuration > 0 && revealPhaseDuration > 0;

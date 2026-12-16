@@ -594,6 +594,12 @@ describe('an invite link resolved before its page is composed', () => {
 				commitPhaseDuration: 30,
 				revealPhaseDuration: 10,
 			}),
+			// plain Timed: the contract plays it, this client would not follow it
+			tableCodeOf(IMPLEMENTATION, {
+				cyclePolicy: 0,
+				commitPhaseDuration: 30,
+				revealPhaseDuration: 10,
+			}),
 		]) {
 			const resolution = await resolveTable(
 				readerWith(code) as never,
@@ -671,7 +677,7 @@ describe("a table's clock", () => {
 		revealPhaseDuration: 0,
 	};
 
-	it('is playable as the contract rules: Manual with no phases, timed with both', () => {
+	it('is playable as the contract rules (Manual with no phases, timed with both), and never plain Timed, which this client would follow off the chain', () => {
 		expect(isPlayableTableClock(MANUAL)).toBe(true);
 		expect(
 			isPlayableTableClock({
@@ -679,7 +685,7 @@ describe("a table's clock", () => {
 				commitPhaseDuration: 30,
 				revealPhaseDuration: 10,
 			}),
-		).toBe(true);
+		).toBe(false);
 		expect(
 			isPlayableTableClock({
 				cyclePolicy: 2,
@@ -692,8 +698,8 @@ describe("a table's clock", () => {
 			{cyclePolicy: 0, commitPhaseDuration: 30, revealPhaseDuration: 0},
 			{cyclePolicy: 2, commitPhaseDuration: 0, revealPhaseDuration: 15},
 			{cyclePolicy: 3, commitPhaseDuration: 30, revealPhaseDuration: 10},
-			{cyclePolicy: 0, commitPhaseDuration: 2 ** 32, revealPhaseDuration: 10},
-			{cyclePolicy: 0, commitPhaseDuration: 1.5, revealPhaseDuration: 10},
+			{cyclePolicy: 2, commitPhaseDuration: 2 ** 32, revealPhaseDuration: 10},
+			{cyclePolicy: 2, commitPhaseDuration: 1.5, revealPhaseDuration: 10},
 		]) {
 			expect(isPlayableTableClock(refused)).toBe(false);
 		}
@@ -724,7 +730,7 @@ describe("a table's clock", () => {
 	it('offers the speeds with the default chosen, adding it when it is none of them', () => {
 		expect(tableSpeedsOffered(MANUAL).chosen).toBe('pace');
 		const odd = {
-			cyclePolicy: 0,
+			cyclePolicy: 2,
 			commitPhaseDuration: 30,
 			revealPhaseDuration: 10,
 		};
@@ -733,10 +739,15 @@ describe("a table's clock", () => {
 		expect(offered.offered[0]).toEqual({
 			id: 'default',
 			label: 'Default',
-			detail: '30 seconds to play, 10 seconds to reveal.',
+			detail:
+				'30 seconds to play, 10 seconds to reveal, sooner once every player has acted.',
 			clock: odd,
 		});
 		expect(tableSpeedsOffered(undefined).chosen).toBe('quick');
+		// a plain Timed default is never offered (see isPlayableTableClock)
+		expect(
+			tableSpeedsOffered({...odd, cyclePolicy: 0}).offered.map((s) => s.id),
+		).not.toContain('default');
 	});
 
 	it('is described as a person reads it', () => {
