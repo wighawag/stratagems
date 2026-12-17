@@ -22,6 +22,15 @@ import {ICommitRevealLobby} from "./interfaces/ICommitRevealLobby.sol";
 ///      config and its override of {UsingCommitReveal-_checkTable}:
 ///      `contract MyLobby is UsingCommitRevealLobby, UsingMyGame { constructor(Config memory c) UsingMyGame(c) {} function _checkTable(...) ... }`.
 ///
+///      A GAME THAT SETS ITS TABLES UP does the same, and overrides the
+///      base's three hooks there: {UsingCommitReveal-_onTableOpened} (the
+///      table is made, in the factory's transaction: a board, a puzzle's
+///      initial state), {UsingCommitReveal-_onTableStarted} (the members are
+///      fixed: a home each) and {UsingCommitReveal-_onMemberForfeited} (the
+///      creator forfeited a member). This route is the only one that reaches
+///      them, since it alone opens, starts and forfeits, so they are the
+///      game's code in the game's storage with no call across the router.
+///
 ///      Deployed ONLY behind a lobby implementation, which
 ///      {CommitRevealGameFactory} clones per table, and never behind a
 ///      persistent world's router: there, without this route, nothing can open
