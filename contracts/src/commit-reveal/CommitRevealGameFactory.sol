@@ -29,8 +29,9 @@ import {UsingCommitRevealTypes} from "./interfaces/UsingCommitRevealTypes.sol";
 ///      A TABLE THE GAME CANNOT PLAY IS NEVER MADE: `initializeLobby`, in the
 ///      same transaction, applies the constructor's rule to the clock (a
 ///      Manual clock with durations, or a timed one with a zero phase, is
-///      refused) and asks the game ({UsingCommitReveal-_checkTable}), and
-///      its revert undoes the clone.
+///      refused), asks the game ({UsingCommitReveal-_checkTable}) and lets
+///      it set the table up ({UsingCommitReveal-_onTableOpened}), and its
+///      revert undoes the clone. The creator pays for that setup here.
 contract CommitRevealGameFactory is UsingCommitRevealTypes {
     /// @notice A game was created, with `seats` seats, by `creator`, to play
     ///         `cycles` cycles on `clock` with the game's own `gameOptions`.

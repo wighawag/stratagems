@@ -399,10 +399,11 @@ export const config = {
 		 * slower than one, and only the absent pay for the length.
 		 *
 		 * The gas figures are the world's: a table runs the same routes behind
-		 * a clone, reading its clock from the clone. Measured 2026-12-16 by
-		 * `test/js/Lobby.test.ts` (unoptimised test build): a table's first
-		 * commit 117,723, its worst reveal 535,924, and the start of a
-		 * two-member table 174,616.
+		 * a clone, reading its clock from the clone. Measured 2026-12-17 by
+		 * `test/js/Lobby.test.ts` (unoptimised test build), the implementation
+		 * on `InlineRouter`: a table's first commit 114,858, its worst reveal
+		 * 532,959, and the start of a two-member table 171,775 (on the default
+		 * `Router` each was 2,664 to 2,965 more).
 		 */
 		Lobby: {
 			default: {

@@ -14,7 +14,9 @@ interface ICommitRevealLobby is UsingCommitRevealTypes {
     ///         playing `cycles` cycles from its start, with the game's own
     ///         `gameOptions` (opaque to the base; zero for none).
     /// @dev Once. The factory calls it in the transaction that makes the
-    ///      clone, so nobody can open a clone's roster before it does.
+    ///      clone, so nobody can open a clone's roster before it does. The
+    ///      game's own setup of the table, if it has one, runs here
+    ///      ({UsingCommitReveal-_onTableOpened}).
     function initializeLobby(
         address creator,
         uint8 seats,
@@ -24,6 +26,8 @@ interface ICommitRevealLobby is UsingCommitRevealTypes {
 
     /// @notice Start the game: the creator (or a delegate of theirs), once two
     ///         or more are seated. Closes the roster and re-anchors the clock.
+    /// @dev The game's own setup of its members, if it has one, runs here
+    ///      ({UsingCommitReveal-_onTableStarted}).
     function start() external returns (uint64 cycleNumber);
 
     /// @notice Forfeit a member who has not committed in the current commit
