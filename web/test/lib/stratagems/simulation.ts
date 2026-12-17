@@ -30,6 +30,8 @@ export const SIMULATION_CONFIG = {
 	generator: zeroAddress,
 	actionsPerReveal: 32n,
 	cyclePolicy: 0,
+	// a clock of its own, as the world's (the simulation never reads it)
+	clockPerTable: false,
 } as const;
 
 let sandbox: ReturnType<typeof create> | undefined;
