@@ -42,7 +42,7 @@ pnpm-lock.yaml                                         the game's dependencies: 
 contracts/.env                                         the dev faucet gives 1 ETH, enough for the signer's stipend; anvil (persistent mode) mines every second too (ANVIL_ARGS)
 contracts/.gitignore                                   the game's generated outputs
 contracts/hardhat.config.ts                            the dev node mines every second for the client's clock, and the game's compiler settings
-contracts/package.json                                 `dist` is a build input, so prepare builds it, and abitype 1.3
+contracts/package.json                                 `dist` is a build input, so prepare builds it, abitype 1.3, and it exports the built js/ (`.` its index, `./js/*` any file a game adds under it)
 contracts/rocketh/config.ts                            the game's deployments: the lobby factory and its implementations, the Simulation route, the LAN chain's gas price
 contracts/test/js/utils/index.ts                       the game's test harness: chunked commit and reveal, the gas budget, the cycle
 contracts/tsconfig.json                                compiles js/ beside the two generated indexes (the deploy's helpers)
