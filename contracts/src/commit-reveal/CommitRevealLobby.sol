@@ -5,7 +5,9 @@ import {UsingCommitReveal} from "./UsingCommitReveal.sol";
 import {UsingCommitRevealLobby} from "./UsingCommitRevealLobby.sol";
 
 /// @dev The lobby route of a game that checks nothing of its tables beyond
-///      their clock: {UsingCommitRevealLobby}, built with the base's config.
+///      their clock and writes nothing of its own when one is opened,
+///      started or loses a member: {UsingCommitRevealLobby}, built with the
+///      base's config.
 contract CommitRevealLobby is UsingCommitRevealLobby {
     constructor(CommitRevealConfig memory config) UsingCommitReveal(config) {}
 }
