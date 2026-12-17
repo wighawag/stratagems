@@ -32,6 +32,8 @@ interface ICommitRevealLobby is UsingCommitRevealTypes {
 
     /// @notice Forfeit a member who has not committed in the current commit
     ///         phase: the creator (or a delegate of theirs) only.
+    /// @dev What it means in the game's own state, if anything, runs here
+    ///      ({UsingCommitReveal-_onMemberForfeited}).
     function forfeitMember(uint256 player) external;
 
     /// @notice The roster, and who holds a seat.
