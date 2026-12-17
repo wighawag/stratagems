@@ -49,6 +49,22 @@ const STAKE = parseEther('32');
 export function tableOptions(stakeGems: number, gapPercent: number): `0x${string}` {
 	return `0x${((BigInt(gapPercent) << 32n) | BigInt(stakeGems)).toString(16).padStart(64, '0')}`;
 }
+/**
+ * The clock the deployment's factory offers first (`defaultTableClock`), as
+ * `createGame` takes it: each table carries its own, chosen at its creation.
+ */
+export function defaultClock(deployments: Record<string, {linkedData?: unknown}>) {
+	const clock = (
+		deployments['StratagemsTableFactory'].linkedData as {
+			defaultTableClock: {cyclePolicy: number; commitPhaseDuration: number; revealPhaseDuration: number};
+		}
+	).defaultTableClock;
+	return {
+		cyclePolicy: Number(clock.cyclePolicy),
+		commitPhaseDuration: Number(clock.commitPhaseDuration),
+		revealPhaseDuration: Number(clock.revealPhaseDuration),
+	};
+}
 /** more cycles than the L2 story plays, so it never meets the end */
 const MANY_CYCLES = 100;
 /** what a one-move turn may spend: one gem */
@@ -70,7 +86,7 @@ async function withATableOfThree() {
 		await env.TestTokens.write.transfer([player, parseEther('100')], {account: env.tokensBeneficiary});
 	}
 
-	const creation = await Factory.write.createGame([3, MANY_CYCLES, tableOptions(32, 0)], {account: creator});
+	const creation = await Factory.write.createGame([3, MANY_CYCLES, tableOptions(32, 0), defaultClock(deployments)], {account: creator});
 	const creationReceipt = await publicClient.waitForTransactionReceipt({hash: creation});
 	const [created] = parseEventLogs({abi: Factory.abi, logs: creationReceipt.logs, eventName: 'GameCreated'});
 	const Table = (await fetchContract({address: created.args.game, abi: implementation.abi as any})) as any;
@@ -287,7 +303,7 @@ async function aStartedTable(params: {seats: number; cycles: number; stakeGems: 
 		await env.TestTokens.write.transfer([player, stake * 2n], {account: env.tokensBeneficiary});
 	}
 	const creation = await Factory.write.createGame(
-		[params.seats, params.cycles, tableOptions(params.stakeGems, params.gapPercent)],
+		[params.seats, params.cycles, tableOptions(params.stakeGems, params.gapPercent), defaultClock(deployments)],
 		{account: creator},
 	);
 	const receipt = await publicClient.waitForTransactionReceipt({hash: creation});
@@ -395,6 +411,75 @@ const threePlayersThreeCycles = () => aStartedTable({seats: 3, cycles: 3, stakeG
 const twoPlayersTwoCycles = () => aStartedTable({seats: 2, cycles: 2, stakeGems: 10, gapPercent: 50});
 const twoPlayersManyCycles = () => aStartedTable({seats: 2, cycles: 12, stakeGems: 10, gapPercent: 50});
 
+describe('a clock per table', function () {
+	// The table implementation's routes read the clock its creator chose off
+	// the table's clone (the base's `clockPerTable`), so ONE implementation and
+	// ONE factory make tables of every speed, each counting its cycles from
+	// `TABLE_START_TIME` (src/game/table/TableStartTime.sol) as before.
+	it('makes a Manual table and timed ones of two speeds from the one factory, each played on its own clock', async function () {
+		const {env, Factory, creator, alice} = await loadFixture(withATableOfThree);
+		const {publicClient} = await getConnection();
+		const implementation = env.deployments['StratagemsTableImplementation'];
+		async function create(clock: {cyclePolicy: number; commitPhaseDuration: number; revealPhaseDuration: number}) {
+			const receipt = await publicClient.waitForTransactionReceipt({
+				hash: await Factory.write.createGame([2, 3, tableOptions(5, 0), clock], {account: creator}),
+			});
+			const [created] = parseEventLogs({abi: Factory.abi, logs: receipt.logs, eventName: 'GameCreated'});
+			const Table = (await fetchContract({address: created.args.game, abi: implementation.abi as any})) as any;
+			for (const player of [creator, alice]) {
+				await env.TestTokens.write.approve([Table.address, 5n * GEM], {account: player});
+				await Table.write.addToReserve([BigInt(player), 5n * GEM], {account: player});
+			}
+			await Table.write.start({account: creator});
+			return Table;
+		}
+		const manual = await create({cyclePolicy: 1, commitPhaseDuration: 0, revealPhaseDuration: 0});
+		const slow = await create({cyclePolicy: 2, commitPhaseDuration: 600, revealPhaseDuration: 120});
+		const quick = await create({cyclePolicy: 2, commitPhaseDuration: 60, revealPhaseDuration: 20});
+
+		const manualConfig = await manual.read.getConfig();
+		expect(manualConfig.cyclePolicy).to.equal(1);
+		expect(manualConfig.commitPhaseDuration).to.equal(0n);
+		expect(manualConfig.clockPerTable).to.equal(true);
+		const slowConfig = await slow.read.getConfig();
+		expect(slowConfig.commitPhaseDuration).to.equal(600n);
+		expect(slowConfig.revealPhaseDuration).to.equal(120n);
+		expect(slowConfig.startTime).to.equal(1_735_689_600n);
+		const slowCycle = await slow.read.getCycle();
+		expect(slowCycle.phaseEnd - slowCycle.phaseStart).to.equal(600n);
+		const quickCycle = await quick.read.getCycle();
+		expect(quickCycle.phaseEnd - quickCycle.phaseStart).to.equal(60n);
+		// the cycle numbers a cell stores in 24 bits: counted from 2025, not 1970
+		expect(quickCycle.cycleNumber < 2n ** 24n).to.equal(true);
+
+		// each plays a cycle: the Manual one closed by its members, the quick
+		// one too, early, inside its own 60 s
+		for (const Table of [manual, quick]) {
+			const before = await Table.read.getCycle();
+			const turns = {
+				[creator]: turn(0, 0, 1),
+				[alice]: turn(1, 1, 2),
+			};
+			for (const player of [creator, alice] as `0x${string}`[]) {
+				await Table.write.makeCommitment([BigInt(player), turns[player].hash, GEM, zeroAddress], {account: player});
+			}
+			await Table.write.advanceCycle({account: creator});
+			for (const player of [creator, alice] as `0x${string}`[]) {
+				await Table.write.reveal(
+					[BigInt(player), turns[player].moves, turns[player].secret, turns[player].furtherActions, zeroAddress],
+					{account: player},
+				);
+			}
+			await Table.write.advanceCycle({account: creator});
+			const after = await Table.read.getCycle();
+			expect(after.cycleNumber).to.equal(before.cycleNumber + 1n);
+			expect(after.commiting).to.equal(true);
+		}
+		const manualCycle = await manual.read.getCycle();
+		expect(manualCycle.phaseEnd).to.equal(0n);
+	});
+});
+
 describe('a table ends, and has a winner', function () {
 	it('takes exactly its stake for a seat, once, and keeps it until the table is settled', async function () {
 		const env = await deployStratagemsWithTestConfig();
@@ -404,7 +489,7 @@ describe('a table ends, and has a winner', function () {
 		const [creator, alice] = env.otherAccounts as `0x${string}`[];
 		const {publicClient} = await getConnection();
 		const receipt = await publicClient.waitForTransactionReceipt({
-			hash: await Factory.write.createGame([2, 3, tableOptions(5, 0)], {account: creator}),
+			hash: await Factory.write.createGame([2, 3, tableOptions(5, 0), defaultClock(env.deployments)], {account: creator}),
 		});
 		const [created] = parseEventLogs({abi: Factory.abi, logs: receipt.logs, eventName: 'GameCreated'});
 		const Table = (await fetchContract({
@@ -442,7 +527,9 @@ describe('a table ends, and has a winner', function () {
 		await expect(Table.write.withdrawFromReserve([maxUint256], {account: alice})).rejects.toThrow(/TableNotSettled/);
 		// options it cannot read seat nobody
 		const bad = await publicClient.waitForTransactionReceipt({
-			hash: await Factory.write.createGame([2, 3, `0x${'00'.repeat(25)}01${'00'.repeat(6)}`], {account: creator}),
+			hash: await Factory.write.createGame([2, 3, `0x${'00'.repeat(25)}01${'00'.repeat(6)}`, defaultClock(env.deployments)], {
+				account: creator,
+			}),
 		});
 		const [badCreated] = parseEventLogs({abi: Factory.abi, logs: bad.logs, eventName: 'GameCreated'});
 		const BadTable = (await fetchContract({address: badCreated.args.game, abi: Table.abi})) as any;
@@ -784,7 +871,7 @@ describe('a table in the offline world', function () {
 		const [creator] = players;
 		const outsider = others[3];
 		const receipt = await publicClient.waitForTransactionReceipt({
-			hash: await Factory.write.createGame([3, 2, tableOptions(10, 50)], {account: creator}),
+			hash: await Factory.write.createGame([3, 2, tableOptions(10, 50), defaultClock(env.deployments)], {account: creator}),
 		});
 		const [created] = parseEventLogs({abi: Factory.abi, logs: receipt.logs, eventName: 'GameCreated'});
 		const Table = (await fetchContract({
@@ -800,8 +887,8 @@ describe('a table in the offline world', function () {
 		expect(config.cyclePolicy).to.equal(1);
 		expect(config.commitPhaseDuration).to.equal(0n);
 		expect(config.revealPhaseDuration).to.equal(0n);
-		// the factory's record says so too, which is what a client reads
-		expect((t.env.deployments['StratagemsTableFactory'].linkedData as any).cyclePolicy).to.equal(1);
+		// the factory offers it first, which is what a client creates a table on
+		expect(defaultClock(t.env.deployments).cyclePolicy).to.equal(1);
 
 		// seated as the tab seats them: one allowance, then exactly the stake each
 		const stake = 10n * GEM;

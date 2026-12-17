@@ -19,6 +19,7 @@ import {TABLE_SEATS} from '#lib/game/lobby/lobby.js';
 const ALICE = '0x70997970C51812dc3A010C7d01b50e0d17dc79C8' as const;
 // not one of the world's seats' keys (hardhat's third account is one)
 const BOB = '0x0000000000000000000000000000000000000B0B' as const;
+const MANUAL = {cyclePolicy: 1, commitPhaseDuration: 0, revealPhaseDuration: 0};
 const CHAIN = {
 	id: 31337,
 	name: 'Offline',
@@ -50,7 +51,7 @@ describe('offlineTableCreator', () => {
 			address: factory,
 			abi: FACTORY_ABI,
 			functionName: 'createGame',
-			args: [3, 2, `0x${'00'.repeat(32)}`],
+			args: [3, 2, `0x${'00'.repeat(32)}`, MANUAL],
 		});
 		expect(hash).toBe(`0x${'11'.repeat(32)}`);
 		const transaction = sent.find(
@@ -70,7 +71,7 @@ describe('offlineTableCreator', () => {
 			address: factory,
 			abi: FACTORY_ABI,
 			functionName: 'createGame',
-			args: [3, 2, `0x${'00'.repeat(32)}`],
+			args: [3, 2, `0x${'00'.repeat(32)}`, MANUAL],
 			value: 7n,
 		});
 		const [paid] = sent.filter((r) => r.method === 'eth_sendTransaction')[1]
@@ -107,6 +108,7 @@ describe('seatTheOfflineTable', () => {
 			seats: 2,
 			cycles: 2,
 			gameOptions: `0x${'00'.repeat(32)}`,
+			clock: MANUAL,
 			stake: async () => {
 				staked++;
 			},

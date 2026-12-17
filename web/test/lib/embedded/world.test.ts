@@ -27,7 +27,7 @@ import {
 	startOfflineTableOnce,
 	type OfflineTableCreator,
 } from '#lib/game/lobby/offline-table.js';
-import {readRoster} from '#lib/game/lobby/table.js';
+import {defaultTableClockOf, readRoster} from '#lib/game/lobby/table.js';
 import {
 	encodeStratagemsOptions,
 	DEFAULT_TABLE_GAP_PERCENT,
@@ -422,6 +422,7 @@ describe('a table in stratagems\u2019 offline world', () => {
 			seats: seats.length,
 			cycles: 2,
 			gameOptions: OPTIONS,
+			clock: defaultTableClockOf(gameLobby!.factory(at.records).linkedData),
 		});
 		if (opened.kind !== 'table') return {opened, started: false};
 		await stakeForEveryoneAtTheTable({
@@ -449,7 +450,7 @@ describe('a table in stratagems\u2019 offline world', () => {
 		};
 	}
 
-	it('deploys the tables on the world\u2019s MANUAL cycle', async () => {
+	it('offers the world\u2019s MANUAL cycle to a table created here', async () => {
 		const at = await tableWorld();
 		const linked = (
 			at.records.contracts as unknown as Record<
@@ -457,14 +458,19 @@ describe('a table in stratagems\u2019 offline world', () => {
 				{linkedData: Record<string, unknown>}
 			>
 		).StratagemsTableFactory.linkedData;
-		expect(Number(linked.cyclePolicy)).toBe(1);
-		expect(BigInt(linked.commitPhaseDuration as string)).toBe(0n);
-		expect(BigInt(linked.revealPhaseDuration as string)).toBe(0n);
-		// and the client reads a table's record as the Manual cycle too
+		// the clock a table is created on here: the factory's default, Manual
+		const clock = defaultTableClockOf(linked);
+		expect(clock).toEqual({
+			cyclePolicy: 1,
+			commitPhaseDuration: 0,
+			revealPhaseDuration: 0,
+		});
+		// and the client reads a table on it as the Manual cycle too
 		const atTable = gameLobby!.deploymentsAt(at.records, {
 			address: at.factory,
 			openedAtBlock: 0,
-		} as never);
+			clock,
+		});
 		const tableConfig = resolveStratagemsConfig(atTable as never);
 		expect(tableConfig.cycle.policy).toBe('manual');
 	});

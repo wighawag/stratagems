@@ -133,8 +133,8 @@ importers:
         specifier: ^3.0.9
         version: 3.0.9(hardhat@3.18.0)(viem@2.57.1(typescript@6.0.3)(zod@3.25.76))
       '@openzeppelin/contracts':
-        specifier: ^5.0.2
-        version: 5.0.2
+        specifier: 5.4.0
+        version: 5.4.0
       '@rocketh/deploy':
         specifier: ^0.22.9
         version: 0.22.9(typescript@6.0.3)(zod@3.25.76)
@@ -2447,8 +2447,8 @@ packages:
     peerDependencies:
       svelte: ^5.0.0
 
-  '@openzeppelin/contracts@5.0.2':
-    resolution: {integrity: sha512-ytPc6eLGcHHnapAZ9S+5qsdomhjo6QBHTDRRBFfTxXIpsicMhVPouPgmUPebZZZGX7vt9USA+Z+0M0dSVtSUEA==}
+  '@openzeppelin/contracts@5.4.0':
+    resolution: {integrity: sha512-eCYgWnLg6WO+X52I16TZt8uEjbtdkgLC0SUX/xnAksjjrQI4Xfn4iBRoI5j55dmlOhDv1Y7BoR3cU7e3WWhC6A==}
 
   '@oxc-project/types@0.152.0':
     resolution: {integrity: sha512-oM/5rLBm2tPkg0iBgkH/FOeR3PCDpY19GTgAZjMFM8h9WI9VW7cLgzp6nwtarYKmovavIQZ+Fe/RKX/8C8O/Rw==}
@@ -9601,7 +9601,7 @@ snapshots:
       observator: 0.3.0
       svelte: 5.59.2
 
-  '@openzeppelin/contracts@5.0.2': {}
+  '@openzeppelin/contracts@5.4.0': {}
 
   '@oxc-project/types@0.152.0': {}
 

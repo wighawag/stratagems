@@ -5,8 +5,11 @@
  *
  * A table is the world's record with `Stratagems` at the table's address: the
  * ABI of the implementation it is a clone of (the world's routes plus the
- * base's `CommitRevealLobby`), and the config every table plays by, which
- * `contracts/deploy/021_deploy_tables.ts` records on the factory. Three more
+ * table's lobby route), the config every table plays by, which
+ * `contracts/deploy/021_deploy_tables.ts` records on the factory, and the
+ * table's own clock, read off its clone (`tableLinkedData`), counted from the
+ * factory's `startTime` as the table's routes count it (a table's clock has
+ * none of its own; see `contracts/src/game/table/TableStartTime.sol`). Three more
  * names are swapped, because each is a contract of its own that the world's
  * record points at the WORLD'S:
  *
@@ -27,7 +30,11 @@
  * Everything else (the tokens, the distributor) is the world's.
  */
 import type {TypedDeployments} from '#lib/deployments-store.js';
-import type {TableLobby, TableOptions} from '#lib/game/lobby/table.js';
+import {
+	tableLinkedData,
+	type TableLobby,
+	type TableOptions,
+} from '#lib/game/lobby/table.js';
 
 type Contract = {
 	address: `0x${string}`;
@@ -201,7 +208,11 @@ export const stratagemsLobby: TableLobby = {
 					...implementation,
 					address: table.address,
 					startBlock: table.openedAtBlock,
-					linkedData: factory.linkedData,
+					linkedData: {
+						...tableLinkedData(factory.linkedData, table),
+						startTime: (factory.linkedData as {startTime?: unknown})
+							.startTime,
+					},
 				},
 				StratagemsSimulation: contractNamed(
 					deployments,

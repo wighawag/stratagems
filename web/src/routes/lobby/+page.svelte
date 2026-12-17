@@ -1,8 +1,9 @@
 <!--
 	TABLES: games for a fixed set of players, beside the world.
 
-	Anyone creates one, with the number of seats and of cycles it plays (it ends
-	after the last); anyone with its link takes a
+	Anyone creates one, with the number of seats, its speed (the table's own
+	clock) and the cycles it plays (it ends after the last); anyone with its
+	link takes a
 	free seat by staking at it; its creator starts it once two are seated. Each
 	table is an address of its own, and the game at a table is the same page as
 	the world's (`/play/?game=<address>`), so opening one is a page load: the app
@@ -51,6 +52,9 @@
 	);
 	let seats = $state(3);
 	let cycles = $state(DEFAULT_TABLE_CYCLES);
+	// the table's clock, one of the speeds offered (`tableSpeedsOffered`)
+	const speeds = tablesLobby?.speeds();
+	let speed = $state(speeds?.chosen ?? '');
 	// the game's own choices, if it has any (`TableLobby.options`)
 	const gameOptions = lobby?.options;
 	let optionValues = $state<Record<string, number | string>>(
@@ -64,6 +68,7 @@
 	async function create() {
 		const table = await tablesLobby?.create(seats, {
 			cycles: clampTableCycles(cycles),
+			clock: speeds?.offered.find((offered) => offered.id === speed)?.clock,
 			...(gameOptions
 				? {gameOptions: encodeTableOptions(gameOptions, optionValues)}
 				: {}),
@@ -109,6 +114,22 @@
 					>
 				{/each}
 			</div>
+			{#if speeds}
+				<p class="mt-4 text-sm font-medium">How fast?</p>
+				<div class="mt-2 flex flex-wrap gap-2">
+					{#each speeds.offered as offered (offered.id)}
+						<Button
+							size="sm"
+							variant={offered.id === speed ? 'default' : 'outline'}
+							data-testid={`table-speed-${offered.id}`}
+							onclick={() => (speed = offered.id)}>{offered.label}</Button
+						>
+					{/each}
+				</div>
+				<p class="mt-1 text-xs text-muted-foreground">
+					{speeds.offered.find((offered) => offered.id === speed)?.detail}
+				</p>
+			{/if}
 			<label class="mt-4 block text-sm font-medium" for="table-cycles"
 				>How many cycles? <span class="font-normal text-muted-foreground"
 					>({FEWEST_TABLE_CYCLES} to {MOST_TABLE_CYCLES}; the game ends after

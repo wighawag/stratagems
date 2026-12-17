@@ -26,6 +26,15 @@ contract StratagemsTableGetters is StratagemsGetters, UsingStratagemsTable {
     {
         return UsingStratagemsTable._currentCycle();
     }
+
+    function _clock()
+        internal
+        view
+        override(UsingCommitReveal, UsingStratagemsTable)
+        returns (CommitReveal.Clock memory)
+    {
+        return UsingStratagemsTable._clock();
+    }
 }
 
 /// @dev The stake is fixed, and nothing leaves until the table is settled.
@@ -39,6 +48,15 @@ contract StratagemsTableCommit is StratagemsCommit, UsingStratagemsTableScore {
         returns (uint24 cycle, bool commiting)
     {
         return UsingStratagemsTableScore._currentCycle();
+    }
+
+    function _clock()
+        internal
+        view
+        override(UsingCommitReveal, UsingStratagemsTableScore)
+        returns (CommitReveal.Clock memory)
+    {
+        return UsingStratagemsTableScore._clock();
     }
 
     function _computeMove(
@@ -152,6 +170,15 @@ contract StratagemsTableReveal is StratagemsReveal, UsingStratagemsTableScore {
         return UsingStratagemsTableScore._currentCycle();
     }
 
+    function _clock()
+        internal
+        view
+        override(UsingCommitReveal, UsingStratagemsTableScore)
+        returns (CommitReveal.Clock memory)
+    {
+        return UsingStratagemsTableScore._clock();
+    }
+
     function _computeMove(
         TokenTransferCollection memory transferCollection,
         address player,
@@ -201,6 +228,15 @@ contract StratagemsTablePoke is StratagemsPoke, UsingStratagemsTableScore {
         returns (uint24 cycle, bool commiting)
     {
         return UsingStratagemsTableScore._currentCycle();
+    }
+
+    function _clock()
+        internal
+        view
+        override(UsingCommitReveal, UsingStratagemsTableScore)
+        returns (CommitReveal.Clock memory)
+    {
+        return UsingStratagemsTableScore._clock();
     }
 
     function _computeMove(
@@ -253,5 +289,14 @@ contract StratagemsTableERC721 is StratagemsERC721, UsingStratagemsTable {
         returns (uint24 cycle, bool commiting)
     {
         return UsingStratagemsTable._currentCycle();
+    }
+
+    function _clock()
+        internal
+        view
+        override(UsingCommitReveal, UsingStratagemsTable)
+        returns (CommitReveal.Clock memory)
+    {
+        return UsingStratagemsTable._clock();
     }
 }

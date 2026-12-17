@@ -39,6 +39,10 @@ interface UsingStratagemsTypes is UsingCommitRevealTypes {
         IOnStakeChange generator;
         uint256 actionsPerReveal;
         CyclePolicy cyclePolicy;
+        /// @notice whether the clock is the TABLE'S, read off its clone (a
+        ///         table implementation's routes), rather than this contract's
+        ///         (the world's): see {UsingCommitRevealTypes-CommitRevealConfig}
+        bool clockPerTable;
     }
 
     struct FullCell {

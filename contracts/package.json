@@ -24,7 +24,7 @@
     "@nomicfoundation/hardhat-network-helpers": "^3.0.11",
     "@nomicfoundation/hardhat-node-test-runner": "^3.1.0",
     "@nomicfoundation/hardhat-viem": "^3.0.9",
-    "@openzeppelin/contracts": "^5.0.2",
+    "@openzeppelin/contracts": "5.4.0",
     "@rocketh/deploy": "^0.22.9",
     "@rocketh/doc": "^0.19.38",
     "@rocketh/export": "^0.24.0",

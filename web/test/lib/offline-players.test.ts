@@ -40,6 +40,7 @@ import {
 	tableOf,
 } from '#lib/game/lobby/seats.js';
 import {playedSeatSecret} from '#lib/game/core/secret.js';
+import {defaultTableClockOf} from '#lib/game/lobby/table.js';
 import {buildCommitmentChain} from '#lib/game/core/commit-reveal/chain.js';
 import {bondFor, resolveStratagemsConfig} from '#lib/stratagems/game-config.js';
 import {MOVE_ENCODING, type Move} from '#lib/stratagems/moves.js';
@@ -747,6 +748,7 @@ describe('the played seats at a table in stratagems\u2019 offline world', () => 
 			seats: AT_TABLE.length,
 			cycles: params.cycles,
 			gameOptions: encodeStratagemsOptions(params),
+			clock: defaultTableClockOf(gameLobby!.factory(worldRecords).linkedData),
 		});
 		if (opened.kind !== 'table') throw new Error(opened.reason);
 		await stakeForEveryoneAtTheTable({

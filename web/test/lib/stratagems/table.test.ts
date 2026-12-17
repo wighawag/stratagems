@@ -21,8 +21,12 @@ import generated from '#lib/deployments.js';
 
 const deployments = generated as unknown as TypedDeployments;
 const TABLE = '0x00000000000000000000000000000000000ab1e5' as const;
-/** The table as the page's gate resolved it (step T2). */
-const RESOLVED = {address: TABLE, openedAtBlock: 123_456};
+/** The table as the page's gate resolved it (step T2), on its own clock. */
+const RESOLVED = {
+	address: TABLE,
+	openedAtBlock: 123_456,
+	clock: {cyclePolicy: 2, commitPhaseDuration: 60, revealPhaseDuration: 20},
+};
 const contracts = deployments.contracts as unknown as Record<
 	string,
 	{
@@ -37,7 +41,7 @@ describe("a table's record", () => {
 	const atTable = stratagemsLobby.deploymentsAt(deployments, RESOLVED);
 	const table = atTable.contracts as unknown as typeof contracts;
 
-	it('puts Stratagems at the table, with the implementation ABI and the factory config', () => {
+	it('puts Stratagems at the table, with the implementation ABI, the factory config and its own clock', () => {
 		expect(hasTables(deployments)).toBe(true);
 		expect(stratagemsLobby.factory(deployments).address).toBe(
 			contracts.StratagemsTableFactory.address,
@@ -46,13 +50,19 @@ describe("a table's record", () => {
 		expect(table.Stratagems.abi).toBe(
 			contracts.StratagemsTableImplementation.abi,
 		);
-		expect(table.Stratagems.linkedData).toBe(
-			contracts.StratagemsTableFactory.linkedData,
-		);
-		// the table's rules: early advance and its own clock
+		// the factory's rules, the table's clock, counted from the factory's
+		// start time as the table's routes count it
+		expect(table.Stratagems.linkedData).toEqual({
+			...contracts.StratagemsTableFactory.linkedData,
+			startTime: 1_735_689_600,
+			cyclePolicy: 2,
+			commitPhaseDuration: 60,
+			revealPhaseDuration: 20,
+		});
 		const config = resolveStratagemsConfig(atTable);
 		expect(config.cycle.policy).toBe('hybrid');
 		expect(config.cycle.startTime).toBe(1_735_689_600);
+		expect(config.cycle.commitPhaseDuration).toBe(60);
 	});
 
 	it("swaps the simulation and the generator for the table's, and keeps the world's tokens", () => {

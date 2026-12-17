@@ -20,6 +20,16 @@ abstract contract UsingStratagemsTableScore is UsingStratagemsTable, UsingStrata
         return UsingStratagemsTable._currentCycle();
     }
 
+    function _clock()
+        internal
+        view
+        virtual
+        override(UsingCommitReveal, UsingStratagemsTable)
+        returns (CommitReveal.Clock memory)
+    {
+        return UsingStratagemsTable._clock();
+    }
+
     /// @notice A move outside the board is skipped: it costs nothing and changes nothing.
     function _computeMove(
         TokenTransferCollection memory transferCollection,

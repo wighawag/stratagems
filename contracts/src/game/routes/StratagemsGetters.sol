@@ -49,19 +49,23 @@ contract StratagemsGetters is IStratagemsGetters, UsingStratagemsState {
     }
 
     /// @inheritdoc IStratagemsGetters
+    /// @dev The clock is the one this address plays by: the table's at a
+    ///      table, this deployment's in the world.
     function getConfig() external view returns (Config memory config) {
+        CommitReveal.Clock memory clock = _clock();
         config = Config({
             tokens: TOKENS,
             burnAddress: BURN_ADDRESS,
-            startTime: START_TIME,
-            commitPhaseDuration: COMMIT_PHASE_DURATION,
-            revealPhaseDuration: REVEAL_PHASE_DURATION,
+            startTime: clock.startTime,
+            commitPhaseDuration: clock.commitPhaseDuration,
+            revealPhaseDuration: clock.revealPhaseDuration,
             maxLife: MAX_LIFE,
             numTokensPerGems: NUM_TOKENS_PER_GEMS,
             time: TIME,
             generator: GENERATOR,
             actionsPerReveal: ACTIONS_PER_REVEAL,
-            cyclePolicy: CYCLE_POLICY
+            cyclePolicy: clock.policy,
+            clockPerTable: CLOCK_PER_TABLE
         });
     }
 

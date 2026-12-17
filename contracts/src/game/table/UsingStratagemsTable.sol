@@ -2,6 +2,7 @@
 pragma solidity ^0.8.21;
 
 import "../internal/UsingStratagemsState.sol";
+import {TABLE_START_TIME} from "./TableStartTime.sol";
 
 /// @title What a TABLE adds to stratagems' rules: a fixed stake, a closed
 ///        economy, a board sized to the gems, an end and a score
@@ -30,6 +31,15 @@ import "../internal/UsingStratagemsState.sol";
 ///      - THE SCORE (L4-13, L4-16): once settled, a member's reserve, minus
 ///        their stake, plus what collisions cost them ({_completeMove}).
 abstract contract UsingStratagemsTable is UsingStratagemsState {
+    /// @dev Every route of a table counts its cycles from {TABLE_START_TIME}
+    ///      (see `TableStartTime.sol`; the lobby route does too).
+    function _clock() internal view virtual override returns (CommitReveal.Clock memory clock) {
+        clock = super._clock();
+        if (CLOCK_PER_TABLE) {
+            clock.startTime = TABLE_START_TIME;
+        }
+    }
+
     /// @notice the options are not `{uint32 stakeGems; uint16 gapPercent}`, or stake no gem
     error InvalidTableOptions(bytes32 gameOptions);
     /// @notice a seat stakes exactly the table's amount, once, before the start

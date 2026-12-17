@@ -110,6 +110,10 @@ export default deployScript(
 			// MAX_NUM_MOVES_PER_HASH), and the cycle's policy (above)
 			actionsPerReveal: 32n,
 			cyclePolicy,
+			// THE WORLD'S CLOCK IS ITS OWN: the start, the durations and the
+			// policy above, immutables of every route. Only a table's routes
+			// read the clock of the table they run for (`021_deploy_tables.ts`).
+			clockPerTable: false,
 			...configOverride,
 			generator: generator.address,
 		};
