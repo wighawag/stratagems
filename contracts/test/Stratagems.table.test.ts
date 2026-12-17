@@ -445,6 +445,10 @@ describe('a clock per table', function () {
 		expect(slowConfig.commitPhaseDuration).to.equal(600n);
 		expect(slowConfig.revealPhaseDuration).to.equal(120n);
 		expect(slowConfig.startTime).to.equal(1_735_689_600n);
+		// the record a client counts from says the same date as the contract
+		expect(
+			BigInt((env.deployments['StratagemsTableFactory'].linkedData as {startTime: number}).startTime),
+		).to.equal(slowConfig.startTime);
 		const slowCycle = await slow.read.getCycle();
 		expect(slowCycle.phaseEnd - slowCycle.phaseStart).to.equal(600n);
 		const quickCycle = await quick.read.getCycle();
@@ -477,6 +481,27 @@ describe('a clock per table', function () {
 		}
 		const manualCycle = await manual.read.getCycle();
 		expect(manualCycle.phaseEnd).to.equal(0n);
+	});
+
+	it('refuses a timed table whose cycles a cell could not store: under a minute a cycle', async function () {
+		const {Factory, creator} = await loadFixture(withATableOfThree);
+		const tablesBefore = await Factory.read.numGames();
+		for (const clock of [
+			{cyclePolicy: 2, commitPhaseDuration: 2, revealPhaseDuration: 1},
+			{cyclePolicy: 0, commitPhaseDuration: 40, revealPhaseDuration: 19},
+		]) {
+			await expect(
+				Factory.write.createGame([2, 3, tableOptions(5, 0), clock], {account: creator}),
+			).rejects.toThrow(/TableClockTooFast/);
+		}
+		// a minute is enough, and Manual has no cycle length
+		for (const clock of [
+			{cyclePolicy: 2, commitPhaseDuration: 45, revealPhaseDuration: 15},
+			{cyclePolicy: 1, commitPhaseDuration: 0, revealPhaseDuration: 0},
+		]) {
+			await Factory.write.createGame([2, 3, tableOptions(5, 0), clock], {account: creator});
+		}
+		expect(await Factory.read.numGames()).to.equal(tablesBefore + 2n);
 	});
 });
 

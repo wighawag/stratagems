@@ -102,8 +102,9 @@ import {INDEXER_PREFIX} from '#lib/stratagems/board/prefix.js';
  *    reveals, and the framework's handover passes the device between them
  *    (`#lib/game/lobby/hotseat.js`). The composition is the template's world's.
  * 6. **A table** (step OT2): the lobby's default, a game for the seats chosen,
- *    on the world's chain and the world's clock (`021_deploy_tables.ts` runs
- *    the Manual cycle under `offline`), created by the first person's account,
+ *    on the world's chain and on the world's clock (the Manual cycle, which
+ *    `021_deploy_tables.ts` offers first under `offline`), created by the
+ *    first person's account,
  *    every seat staked AT IT by the tokens' beneficiary with exactly the
  *    table's stake (nobody in the world's `Stratagems`), started by the tab,
  *    and settled by the tab once it has ended (`settleOnceEnded`). The
@@ -189,8 +190,9 @@ export const OFFLINE_DEPLOYMENT = {
 		{id: '010_deploy_gems', module: deployGems},
 		{id: '011_deploy_gems_generator', module: deployGenerator},
 		{id: '020_deploy_game', module: deployGame},
-		// THE TABLES, which an offline world plays too (`startOfflineTable`), on
-		// the world's Manual cycle under this environment (OT2-1)
+		// THE TABLES, which an offline world plays too (`startOfflineTable`),
+		// created on the world's Manual cycle, the clock their factory offers
+		// first under this environment (OT2-1)
 		{id: '021_deploy_tables', module: deployTables},
 	],
 	accounts: {
