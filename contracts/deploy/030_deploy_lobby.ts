@@ -104,6 +104,9 @@ export default deployScript(
 			// match), which nobody needs of a table's router: it is never
 			// upgraded, and the routes behind it, where the game's code is, are
 			// verified as before. The world keeps the default behind its proxy.
+			// (The router is part of what the implementation IS: a game already
+			// deployed that changes it gets a new implementation and a new
+			// factory, whose list does not hold the old factory's tables.)
 			{deterministic: true, routerContract: 'InlineRouter'},
 		);
 

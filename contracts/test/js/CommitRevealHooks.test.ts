@@ -245,6 +245,13 @@ describe("the game's hooks at a table, on the commit-reveal base", function () {
 		expect(await table.count('started')).toEqual(0n);
 		expect(await table.homeOf(game.alice)).toEqual(0n);
 
+		// What `start` RETURNS, asked before it is sent: the first cycle, which
+		// the event below names too.
+		const returned = (await game.env.read(table.Table, {
+			functionName: 'start',
+			account: game.creator,
+		})) as bigint;
+
 		const logged = game.events(await table.start(game.creator));
 		// The base's start first (who is waited for, the end, the cycle), the
 		// hook's event last: it ran on a table already started.
@@ -259,6 +266,7 @@ describe("the game's hooks at a table, on the commit-reveal base", function () {
 		const firstCycle = logged[4].args.cycleNumber as bigint;
 		const setUp = logged[5].args;
 		expect(setUp.firstCycle).toEqual(firstCycle);
+		expect(returned).toEqual(firstCycle);
 		expect(setUp.members).toEqual([
 			idOf(game.creator),
 			idOf(game.alice),

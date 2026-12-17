@@ -25,13 +25,17 @@ import {
  * So this reads what the deployment RECORDED (each route's constructor
  * arguments) and requires that every field two routes of one router both
  * have is equal. A field is matched by its NAME: the members of a struct
- * argument (`config.actionsPerReveal` is `actionsPerReveal`, whichever
- * struct carries it) and any other argument by its own name. A route with
+ * argument, however deep (`config.actionsPerReveal` and
+ * `config.cycle.actionsPerReveal` are both `actionsPerReveal`, whichever
+ * struct carries it), and any other argument by its own name. A route with
  * no constructor argument (a delegation route) has nothing to agree on.
  *
  * IF IT FAILS ON A FIELD YOUR ROUTES MEAN DIFFERENTLY, rename one of them:
  * two routes behind one router reading one name with two values is the bug
  * this exists for, and a reader of the record would take them as one too.
+ * IF IT SAYS A ROUTER COMPARED NOTHING, two of its routes take constructor
+ * arguments and no name is common to any two: name what they share alike,
+ * or the routes are held together by nothing this can see.
  */
 
 const {provider} = await network.create();
@@ -66,21 +70,21 @@ function configOf(record: RouteRecord): Map<string, string> {
 		constructor.inputs as Parameters<typeof decodeAbiParameters>[0],
 		record.argsData,
 	) as readonly unknown[];
-	constructor.inputs.forEach((input, index) => {
-		const value = values[index];
-		if (input.type === 'tuple' && input.components) {
-			// viem decodes a struct of named members as an object.
-			for (const member of input.components) {
+	// A struct is its members, to any depth, each under its own name: a game
+	// whose config NESTS the base's still shares the base's field names with
+	// the base's lobby route. viem decodes a struct of named members as an
+	// object.
+	const collect = (param: Param, value: unknown) => {
+		if (param.type === 'tuple' && param.components) {
+			for (const member of param.components) {
 				if (!member.name) continue;
-				fields.set(
-					member.name,
-					shown((value as Record<string, unknown>)[member.name]),
-				);
+				collect(member, (value as Record<string, unknown>)[member.name]);
 			}
-		} else if (input.name) {
-			fields.set(input.name, shown(value));
+		} else if (param.name) {
+			fields.set(param.name, shown(value));
 		}
-	});
+	};
+	constructor.inputs.forEach((input, index) => collect(input, values[index]));
 	return fields;
 }
 
@@ -100,47 +104,71 @@ function routersOf(
 	return routers;
 }
 
-/** The fields two routes of one router were built with differently. */
-function disagreements(routes: Map<string, RouteRecord>): string[] {
+/**
+ * The fields two routes of one router were built with differently, and how
+ * many fields were held by two routes at all (so compared).
+ */
+function compare(routes: Map<string, RouteRecord>): {
+	disagreements: string[];
+	shared: number;
+} {
 	const first = new Map<string, {route: string; value: string}>();
-	const found: string[] = [];
+	const shared = new Set<string>();
+	const disagreements: string[] = [];
 	for (const [route, record] of routes) {
 		for (const [field, value] of configOf(record)) {
 			const seen = first.get(field);
 			if (!seen) {
 				first.set(field, {route, value});
-			} else if (seen.value !== value) {
-				found.push(
+				continue;
+			}
+			shared.add(field);
+			if (seen.value !== value) {
+				disagreements.push(
 					`${field}: ${seen.route} was built with ${seen.value}, ${route} with ${value}`,
 				);
 			}
 		}
 	}
-	return found;
+	return {disagreements, shared: shared.size};
 }
 
 describe('the routes behind one router', function () {
 	it('were all built with the same config, in every router the deploy scripts made', async function () {
 		const env = await loadAndExecuteDeploymentsFromFiles({provider});
-		const routers = routersOf(
-			env.deployments as unknown as Record<string, RouteRecord>,
-		);
+		const deployments = env.deployments as unknown as Record<
+			string,
+			RouteRecord
+		>;
+		const routers = routersOf(deployments);
 
-		// THE PRECONDITION, asserted rather than assumed: a pattern that matched
-		// no record would agree about nothing and pass.
+		// THE PRECONDITIONS, asserted rather than assumed, since each is a way
+		// to agree about nothing and pass: the name pattern matches every route
+		// record there is, there are routers, and wherever two routes of a
+		// router take a config they share at least one field of it.
+		const routeRecords = Object.keys(deployments).filter((name) =>
+			name.endsWith('_Route'),
+		);
+		const matched = [...routers.values()].reduce(
+			(count, routes) => count + routes.size,
+			0,
+		);
+		expect(matched).toEqual(routeRecords.length);
 		expect(routers.size).toBeGreaterThan(0);
-		let compared = 0;
+
 		for (const [router, routes] of routers) {
 			const configured = [...routes.values()].filter(
 				(record) => configOf(record).size > 0,
-			);
-			compared += configured.length;
-			expect({router, disagreements: disagreements(routes)}).toEqual({
-				router,
-				disagreements: [],
-			});
+			).length;
+			const {disagreements, shared} = compare(routes);
+			expect({router, disagreements}).toEqual({router, disagreements: []});
+			if (configured > 1) {
+				expect({router, comparedSomething: shared > 0}).toEqual({
+					router,
+					comparedSomething: true,
+				});
+			}
 		}
-		expect(compared).toBeGreaterThan(1);
 	});
 
 	it('is told apart when one route was built with another chunk', async function () {
@@ -174,8 +202,11 @@ describe('the routes behind one router', function () {
 			env.deployments as unknown as Record<string, RouteRecord>,
 		).get('DriftedLobby');
 		expect(drifted?.size).toEqual(2);
-		expect(disagreements(drifted!)).toEqual([
+		const {disagreements, shared} = compare(drifted!);
+		expect(disagreements).toEqual([
 			'actionsPerReveal: Stub was built with "4", Lobby with "5"',
 		]);
+		// Every field of the cycle's config was held by both, so compared.
+		expect(shared).toEqual(Object.keys(cycle).length);
 	});
 });

@@ -241,9 +241,10 @@ abstract contract UsingCommitReveal is
     ///
     ///      WHO PAYS, AND WHAT BOUNDS IT: the table's creator, in the
     ///      transaction that creates it. Nothing here depends on who plays,
-    ///      so its cost is a function of the options alone, and the game must
-    ///      bound it there: a setup that grows with an option needs a limit on
-    ///      that option, refused above it, or no transaction can create the
+    ///      so its cost is a function of what the table is opened with (its
+    ///      seats, its cycles, its options) and nothing else, and the game
+    ///      must bound it there: a setup that grows with one of them needs a
+    ///      limit on it, refused above it, or no transaction can create the
     ///      table.
     function _onTableOpened(
         address creator,
@@ -292,6 +293,14 @@ abstract contract UsingCommitReveal is
     ///      for good, and under the manual policy that is a table nobody can
     ///      move. It runs in a commit phase only, so no reveal of that cycle
     ///      can land before it.
+    ///
+    ///      TWO THINGS IT DOES NOT COME BEFORE. Commitments already made in
+    ///      that commit phase were made against the board as it was (unlike
+    ///      {_onTableStarted}, which precedes them all). And the member may
+    ///      still hold a commitment of an EARLIER cycle that nobody settled:
+    ///      its settlement lands before or after this, so the game's penalty
+    ///      for a missed reveal must neither revert on nor branch on what
+    ///      this wrote.
     function _onMemberForfeited(
         uint256 player,
         uint64 cycleNumber
