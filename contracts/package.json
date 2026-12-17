@@ -9,6 +9,7 @@
 			"types": "./dist/js/index.d.ts",
 			"default": "./dist/js/index.js"
 		},
+		"./js/*": "./dist/js/*",
 		"./deploy/*": "./dist/deploy/*",
 		"./rocketh/*": "./dist/rocketh/*",
 		"./utils/*": "./dist/utils/*",
