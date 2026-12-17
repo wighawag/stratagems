@@ -36,6 +36,16 @@ import {CommitReveal} from "./CommitReveal.sol";
 /// are virtual for what a table adds: {_clock}, where the clock is read, and
 /// {_checkTable}, whether the game can play a table it is asked to open.
 ///
+/// AND THREE HOOKS, EMPTY HERE, for what a game does to ITS OWN state at the
+/// three moments of a table only the base sees: {_onTableOpened} (the table
+/// is made: a board, a puzzle's setup), {_onTableStarted} (its members are
+/// fixed: a home each) and {_onMemberForfeited} (its creator declared a
+/// member gone). A game overrides them in the lobby route it builds on
+/// {UsingCommitRevealLobby}, which is the one route that reaches them. Each
+/// runs once per table (or once per member forfeited), outside every reveal
+/// phase of the cycle it writes for, so what it writes is the same for every
+/// reveal of that cycle, in whatever order they land.
+///
 /// A GAME'S ACTIONS NEVER COME IN. A game keeps its own typed routes, hashes
 /// its own action type in the one encoding
 /// `bytes24(keccak256(abi.encode(secret, actions, furtherActions)))`, and
@@ -185,6 +195,8 @@ abstract contract UsingCommitReveal is
     ///      choice, so this is where the rule meets it), then by the game
     ///      ({_checkTable}). The factory calls this in the transaction that
     ///      makes the clone, so a table the game cannot play is never made.
+    ///      Once it is opened the game sets it up ({_onTableOpened}), in that
+    ///      same transaction.
     function _openRoster(
         address creator,
         uint8 seats,
@@ -199,6 +211,7 @@ abstract contract UsingCommitReveal is
         );
         _checkTable(clock, options);
         CommitReveal.openRoster(creator, seats, cycles, options);
+        _onTableOpened(creator, seats, cycles, options);
     }
 
     /// @notice WHETHER THE GAME CAN PLAY THIS TABLE: its clock (already
@@ -212,6 +225,77 @@ abstract contract UsingCommitReveal is
         CommitReveal.Clock memory clock,
         bytes32 options
     ) internal view virtual {}
+
+    /// @notice THE TABLE IS OPENED: what the game writes for it before anyone
+    ///         is seated (a board, a puzzle's or a mission's initial state).
+    /// @dev Called once per table, at the end of {_openRoster}, with what the
+    ///      roster was opened with; the roster and the options are already
+    ///      stored ({_roster}, {_gameOptions}) and the clock is {_clock}'s.
+    ///      Nobody is seated yet.
+    ///
+    ///      IT MAY REVERT, and the table is then never made: the factory's
+    ///      transaction, clone included, is undone, exactly as when
+    ///      {_checkTable} refuses. This is also where a game refuses a number
+    ///      of seats or of cycles it does not play, which {_checkTable} is
+    ///      not shown.
+    ///
+    ///      WHO PAYS, AND WHAT BOUNDS IT: the table's creator, in the
+    ///      transaction that creates it. Nothing here depends on who plays,
+    ///      so its cost is a function of the options alone, and the game must
+    ///      bound it there: a setup that grows with an option needs a limit on
+    ///      that option, refused above it, or no transaction can create the
+    ///      table.
+    function _onTableOpened(
+        address creator,
+        uint8 seats,
+        uint16 cycles,
+        bytes32 options
+    ) internal virtual {}
+
+    /// @notice THE TABLE HAS STARTED: what the game writes for its members,
+    ///         now that they are fixed (a home each, a starting hand).
+    /// @param firstCycle The cycle whose commit phase has just opened.
+    /// @dev Called once per table, at the end of {_startGame}: the members
+    ///      are {_members} (nobody joins after the start), the roster says
+    ///      started, the end is fixed ({_lastCycleNumber}) and nobody has
+    ///      committed, so every commitment of the game is made against what
+    ///      this wrote.
+    ///
+    ///      IT MAY REVERT, and the start is then refused: the roster stays
+    ///      open, so members may still leave and take their stake with them.
+    ///      A game whose start can never succeed for a table should have
+    ///      refused that table in {_onTableOpened}.
+    ///
+    ///      WHO PAYS, AND WHAT BOUNDS IT: whoever starts the table (its
+    ///      creator, or a delegate of theirs). A loop over the members is
+    ///      bounded by the roster's seats, at most 255, and a game whose
+    ///      per-member setup is dear lowers that bound by refusing more seats
+    ///      in {_onTableOpened}.
+    function _onTableStarted(uint64 firstCycle) internal virtual {}
+
+    /// @notice A MEMBER WAS FORFEITED BY THE CREATOR: what that means in the
+    ///         game's own state (what they held, whether they still score).
+    /// @param cycleNumber The cycle in whose commit phase it happened.
+    /// @dev Called at the end of {_forfeitMember}: the member's seat is
+    ///      already gone and the cycle no longer waits for them.
+    ///
+    ///      NOT {_forfeit}, ON PURPOSE. {_forfeit} is what a MISSED REVEAL
+    ///      costs, and a game whose stake is custody takes the whole stake
+    ///      there whatever the amount. The creator's forfeit is bounded to
+    ///      declaring the obvious ({CommitReveal-forfeitMember}): it must not
+    ///      become a way for one member to cost another their stake for one
+    ///      commit phase missed. What a game takes here is its own decision,
+    ///      in its own state.
+    ///
+    ///      IT MUST NOT REVERT ON WHAT THE TABLE HOLDS, for the reason a
+    ///      reveal must not: a member who cannot be forfeited is waited for
+    ///      for good, and under the manual policy that is a table nobody can
+    ///      move. It runs in a commit phase only, so no reveal of that cycle
+    ///      can land before it.
+    function _onMemberForfeited(
+        uint256 player,
+        uint64 cycleNumber
+    ) internal virtual {}
 
     /// @notice Seat a player, and wait for them if the game has started (or
     ///         has open entry). What a custody game calls where it takes
@@ -234,17 +318,20 @@ abstract contract UsingCommitReveal is
     function _startGame(address sender) internal returns (uint64 cycleNumber) {
         Delegation.requireAccountFor(sender, _requireRosterCreator());
         CommitReveal.Clock memory clock = _clock();
-        return CommitReveal.start(clock, _cycle(), _timeFor(clock));
+        cycleNumber = CommitReveal.start(clock, _cycle(), _timeFor(clock));
+        _onTableStarted(cycleNumber);
     }
 
     /// @notice The creator's forfeit of a member who has not acted in the
-    ///         current phase. See {CommitReveal-forfeitMember}.
+    ///         current phase. See {CommitReveal-forfeitMember}. The game is
+    ///         told ({_onMemberForfeited}).
     /// @param sender Who is forfeiting, normally `msg.sender`: the creator,
     ///        or a delegate of theirs.
     function _forfeitMember(address sender, uint256 player) internal {
         Delegation.requireAccountFor(sender, _requireRosterCreator());
         (uint64 cycleNumber, bool commiting) = _cycleNumber();
         CommitReveal.forfeitMember(player, cycleNumber, commiting);
+        _onMemberForfeited(player, cycleNumber);
     }
 
     function _roster() internal view returns (Roster memory) {
@@ -256,11 +343,13 @@ abstract contract UsingCommitReveal is
     }
 
     /// @notice WHAT THE GAME READS AT THIS TABLE, as its creator chose it.
-    /// @dev Opaque to the base, and the only way a game's routes learn
-    ///      anything chosen at creation: each route is its own contract
-    ///      behind the router, so the lobby's route cannot call a game's hook.
+    /// @dev Opaque to the base, and how a game's routes learn what was
+    ///      chosen at creation: each route is its own contract behind the
+    ///      router, so only the game's own lobby route is there when a table
+    ///      is opened ({_onTableOpened}), and every other route reads this.
     ///      A game decodes it in its own routes (and refuses what it cannot
-    ///      read); zero under open entry, and wherever the creator sent none.
+    ///      read, in {_checkTable}); zero under open entry, and wherever the
+    ///      creator sent none.
     function _gameOptions() internal view returns (bytes32) {
         return CommitReveal.gameOptions();
     }

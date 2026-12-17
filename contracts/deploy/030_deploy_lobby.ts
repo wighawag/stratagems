@@ -95,7 +95,16 @@ export default deployScript(
 			// contract here: see "Deterministic deployments" in README.md.
 			// A route identical to the world's (Delegation) lands at the address
 			// the world's already has, and is shared: a route holds no state.
-			{deterministic: true},
+			//
+			// ON `InlineRouter`, which keeps its routes in its own code where the
+			// default `Router` reads them from a data contract: one cold account
+			// fewer on EVERY transaction of every table (about 3k gas), and a
+			// smaller deploy. Its price is that an explorer can verify it by its
+			// creation code only (Sourcify, Blockscout, not Etherscan's source
+			// match), which nobody needs of a table's router: it is never
+			// upgraded, and the routes behind it, where the game's code is, are
+			// verified as before. The world keeps the default behind its proxy.
+			{deterministic: true, routerContract: 'InlineRouter'},
 		);
 
 		await deploy<Abi_CommitRevealGameFactory>(
