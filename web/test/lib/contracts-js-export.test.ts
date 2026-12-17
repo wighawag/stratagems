@@ -21,7 +21,7 @@ describe('the contracts package exports contracts/js/* by sub-path', () => {
 		expect(position).toEqual({x: 3, y: -4});
 	});
 
-	it('resolves the folder index too', () => {
+	it('resolves js/index.js, the file "." also names', () => {
 		const zones: bigint[] = calculateVisibleZones({
 			x: 0,
 			y: 0,
