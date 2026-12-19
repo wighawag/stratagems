@@ -8,6 +8,7 @@
 		"#lib": "./src/lib/index.js",
 		"#lib/*": "./src/lib/*",
 		"#app-specific": "./src/lib/placement/game.js",
+		"#app-specific/e2e": "./e2e/routes.ts",
 		"#app-specific/offline": "./src/lib/placement/offline.js",
 		"#app-specific/play": "./src/lib/placement/ui/Play.svelte",
 		"#ui/*": "./src/lib/shadcn/ui/*"
