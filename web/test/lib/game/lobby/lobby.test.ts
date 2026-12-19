@@ -21,7 +21,7 @@ import {
  *
  * What is NOT here is the other half - that a game actually provisions the
  * seats it was handed. Only a chain can answer that; the offline world's own
- * suite does it against one (`test/lib/embedded/world.test.ts`, which reads the
+ * suite does it against one (`test/lib/placement/embedded-world.test.ts`, which reads the
  * count back off `getAttendance`). The wiring that connects the two is asserted
  * in `test/lib/offline-lobby.test.ts`.
  */

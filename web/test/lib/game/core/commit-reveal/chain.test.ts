@@ -56,6 +56,22 @@ function digest(
 }
 
 describe('the commitment chain, for a second action type', () => {
+	it('keeps the head it always had: a literal, fixed before chunk shapes existed', () => {
+		// Computed by the chain module as it was before `ActionEncoding` took an
+		// optional chunk shape (template-commit-reveal b4bead2df), so a change to
+		// the one encoding shows here even if viem's encoding moved with it.
+		const {hash} = buildChainedCommitment({
+			actions: [1, 2, 3, 4, 5].map((i) => ({
+				position: BigInt(i),
+				color: i % 5,
+			})),
+			secret: SECRET,
+			actionsPerReveal: 2,
+			encoding: MOVE,
+		});
+		expect(hash).toBe('0xcdc75434698b79a50e5dfe0fa30d16e0365ca1bc1daff6a1');
+	});
+
 	it('hashes a one-chunk turn exactly as the base digests it', () => {
 		const actions = moves(3);
 		const {hash} = buildChainedCommitment({

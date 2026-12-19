@@ -11,7 +11,7 @@ import {
  * NEW COVERAGE RATHER THAN MOVED COVERAGE, and that is worth saying because the
  * rest of this extraction is a move. This machinery was previously only ever
  * exercised through a whole world - a chain in the process, a real deploy, three
- * enrolled members (`test/lib/offline-players.test.ts`) - which asserts that a
+ * enrolled members (`test/lib/placement/offline-players.test.ts`) - which asserts that a
  * round completes and therefore cannot say WHY the queueing matters. The
  * argument for queueing a poke rather than dropping it is a measurement about
  * latency, so a suite that only checks the round eventually closed would stay
