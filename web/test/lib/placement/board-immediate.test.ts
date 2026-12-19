@@ -12,8 +12,8 @@ import type {BoardView, CellView} from '#lib/placement/view.js';
  * The board's immediate renderer, against a context that RECORDS rather than
  * paints.
  *
- * There is a browser test beside this one (`test/lib/game/render/
- * canvas2d.svelte.test.ts`) that reads real pixels back off a real canvas, and
+ * There is a browser test beside this one (`test/lib/placement/render/
+ * board-canvas2d.svelte.test.ts`) that reads real pixels back off a real canvas, and
  * it is the better test of everything this draws. This file exists for the one
  * thing pixels cannot see.
  *

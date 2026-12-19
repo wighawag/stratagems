@@ -8,7 +8,7 @@ import {tableOf, type Table} from '#lib/game/lobby/seats.js';
  * SEAT INDEX, which is what a game whose identity depends on the seat (its
  * character, bomber-world's) needs from the walk. Node only: the stake and the
  * identity are the game's, so they are fakes here and the world tests
- * (`embedded/world.test.ts`, `offline-players.test.ts`) run the real ones.
+ * (`placement/embedded-world.test.ts`, `placement/offline-players.test.ts`) run the real ones.
  */
 
 const YOU = '0x00000000000000000000000000000000000000A1' as const;
