@@ -33,7 +33,10 @@ import {
 	positionsToRead,
 	type DecisionMeasure,
 } from '#lib/stratagems/strategy.js';
-import {createOfflinePlayers, turnFor} from '#lib/stratagems/offline-players.js';
+import {
+	createOfflinePlayers,
+	turnFor,
+} from '#lib/stratagems/offline-players.js';
 import {
 	SEATS_BY_DEFAULT,
 	seatsPlayedByTheWorld,

@@ -17,10 +17,7 @@ import {
 } from '#lib/offline-world.js';
 import {createContext, lobby as gameLobby} from '#lib/context/index.js';
 import type {Context} from '#lib/context/types.js';
-import {
-	createOfflinePlayers,
-	type OfflinePlayer,
-} from './offline-players.js';
+import {createOfflinePlayers, type OfflinePlayer} from './offline-players.js';
 import {createPublicClient, custom} from 'viem';
 import type {TableChoice} from '#lib/game/lobby/lobby.js';
 import {offlineSeatLabels} from '#lib/game/lobby/offline-table.js';
