@@ -16,14 +16,37 @@ import {execFileSync} from 'node:child_process';
  * divergence budget (conquest) could not replace the reference game without
  * owning them.
  *
- * So no file under `src` outside `src/lib/placement` imports from it. Its own
- * tests do, by its path, because they test THIS game wherever it is kept.
- * Skipped where the folder is gone: a game that replaced the reference game
- * has nothing here to police.
+ * So no file under `src` imports from it but the game's own: the files under
+ * `src/lib/placement`, and those of the folders the `#app-specific` imports
+ * point at (a game that keeps the reference game while it replaces it, or
+ * builds on it, does that from its own module). Its own tests do, by its path,
+ * because they test THIS game wherever it is kept. Skipped where the folder is
+ * gone: a game that replaced the reference game has nothing here to police.
  */
 
 const root = new URL('..', import.meta.url).pathname;
 const GAME = 'src/lib/placement/';
+
+/**
+ * The folders of the game's own modules: where each `#app-specific` import of
+ * web/package.json points (`src/lib/placement/` here, a game's own folder in a
+ * game that keeps the reference game beside it).
+ */
+const GAMES_OWN = [
+	GAME,
+	...Object.entries(
+		(
+			JSON.parse(readFileSync(`${root}package.json`, 'utf8')) as {
+				imports?: Record<string, string>;
+			}
+		).imports ?? {},
+	)
+		.filter(
+			([name]) => name === '#app-specific' || name.startsWith('#app-specific/'),
+		)
+		.map(([, target]) => target.replace(/^\.\//, '').replace(/[^/]*$/, ''))
+		.filter((folder) => folder.startsWith('src/')),
+];
 
 /**
  * An import of the reference game: `#lib/placement/...` (or SvelteKit's
@@ -47,6 +70,13 @@ describe.skipIf(!existsSync(`${root}${GAME}`))(
 			// through the subpath imports, or the rule below would be vacuous.
 			const files = sourceFiles();
 			expect(files.some((path) => path.startsWith(GAME))).toBe(true);
+			// and a game's own folders are folders of its own under `src/lib`, or
+			// the exemption below would cover the framework too
+			expect(
+				GAMES_OWN.filter(
+					(folder) => !folder.startsWith('src/lib/') || folder === 'src/lib/',
+				),
+			).toEqual([]);
 			const read = (path: string) => readFileSync(`${root}${path}`, 'utf8');
 			expect(
 				files.some((path) => /['"]#app-specific\/offline['"]/.test(read(path))),
@@ -59,7 +89,7 @@ describe.skipIf(!existsSync(`${root}${GAME}`))(
 		it('is imported by no file outside its folder', () => {
 			const offenders = sourceFiles().filter(
 				(path) =>
-					!path.startsWith(GAME) &&
+					!GAMES_OWN.some((folder) => path.startsWith(folder)) &&
 					IMPORTS_THE_GAME.test(readFileSync(`${root}${path}`, 'utf8')),
 			);
 			expect(
