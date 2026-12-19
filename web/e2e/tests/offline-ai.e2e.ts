@@ -202,7 +202,7 @@ describe('AI seats in the offline world', () => {
 		});
 		await chooseTheWorld(page);
 		await page.getByTestId('seats-3').click();
-		// A GAME WHOSE WORLD OFFERS NO LEVELS (its `#lib/offline.js` exports no
+		// A GAME WHOSE WORLD OFFERS NO LEVELS (its `#app-specific/offline` exports no
 		// `AI_LEVELS`) shows no choice, and this file arrives in it unchanged.
 		test.skip(
 			(await page.getByTestId('level-0-greedy').count()) === 0,

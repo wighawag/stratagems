@@ -19,7 +19,7 @@ import {
 	playedByTheWorld,
 	playedSeatDecider,
 	stakeForOfflinePlayer,
-} from '#lib/offline.js';
+} from '#lib/placement/offline.js';
 import {
 	SEATS_BY_DEFAULT,
 	seatsPlayedByTheWorld,
@@ -34,7 +34,7 @@ import {
 	createOfflinePlayers,
 	playedTurnCells,
 	turnFor,
-} from '#lib/offline-players.js';
+} from '#lib/placement/offline-players.js';
 import {shareOf} from '#lib/placement/strategy.js';
 import type {Table} from '#lib/game/lobby/seats.js';
 // The secret is the FRAMEWORK's now, and asserting against it here is the point
@@ -50,7 +50,7 @@ import {
 	startOfflineTableOnce,
 } from '#lib/game/lobby/offline-table.js';
 import {defaultTableClockOf, NO_GAME_OPTIONS} from '#lib/game/lobby/table.js';
-import {stakeForEveryoneAtTheTable} from '#lib/offline.js';
+import {stakeForEveryoneAtTheTable} from '#lib/placement/offline.js';
 import type {DeploymentsStore} from '#lib/deployments-store.js';
 
 /**
@@ -73,7 +73,7 @@ import type {DeploymentsStore} from '#lib/deployments-store.js';
  * with custody at stake - so a test that named either would be the sixteenth
  * file on that branch's divergence budget. It asks the world instead
  * (`stakeForOfflinePlayer`, `offlineIdentityOf`, `playedByTheWorld`), which is
- * exactly the seam `#lib/offline.js` exists to be, and the one place a branch
+ * exactly the seam `#lib/placement/offline.js` exists to be, and the one place a branch
  * difference does surface is marked at the line.
  *
  * WHAT IT IS FOR, in one sentence: an offline world that enrols one member
@@ -638,7 +638,7 @@ describe('the world seats at the greedy level', () => {
 		};
 	}
 
-	/** The world's seats as `#lib/offline.js` builds them, over `storage`. */
+	/** The world's seats as `#lib/placement/offline.js` builds them, over `storage`. */
 	async function seatsOf(
 		built: EmbeddedWorld,
 		table: Table,

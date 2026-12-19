@@ -1,4 +1,4 @@
-import type {OfflineWorldStatus} from '#lib/offline.js';
+import type {OfflineWorldStatus} from '#app-specific/offline';
 import type {LobbyState} from '#lib/game/lobby/lobby.js';
 
 /**

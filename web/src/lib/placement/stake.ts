@@ -11,8 +11,8 @@
  * `with/nft-identity` changes what is at stake - custody of a token instead of
  * a bonded reserve - and every sentence here is one it has to rewrite. Left in
  * place, those sentences would put `placement/ui/hud.ts` (523 lines, developed
- * every time the HUD gains a state) and `routes/play/+page.svelte` (a route,
- * and one that `with/pixi-js` depends on being byte-identical) on that
+ * every time the HUD gains a state) and `ui/Play.svelte` (the game's page,
+ * which `with/pixi-js` depends on being byte-identical) on that
  * branch's shared-file list forever, to hold about six strings. Here they are
  * a file that exists in order to differ, which is the difference between a
  * conflict site and a switch. Rules N1 and N2 of Decision 3, in the plan on

@@ -30,7 +30,7 @@ import {
 	offlineIdentityOf,
 	playedByTheWorld,
 	stakeForOfflinePlayer,
-} from '#lib/offline.js';
+} from '#lib/placement/offline.js';
 import {
 	SEATS_BY_DEFAULT,
 	seatsPlayedByTheWorld,
@@ -41,7 +41,7 @@ import {
 	resolvePlacementConfig,
 } from '#lib/placement/config.js';
 import {buildPlacementChain} from '#lib/placement/commit-reveal.js';
-import {createOfflinePlayers, turnFor} from '#lib/offline-players.js';
+import {createOfflinePlayers, turnFor} from '#lib/placement/offline-players.js';
 import {cellID, zoneOfCell} from '#lib/placement/cells.js';
 import {placementProcessor} from '#lib/placement/indexer/processor.js';
 import {readBoard, type Part} from '#lib/placement/indexer/queries.js';
