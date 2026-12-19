@@ -120,10 +120,10 @@ describe.skipIf(!existsSync(`${root}${GAME}`))(
 
 		it('is imported by no test but its own', () => {
 			const tests = trackedFiles('test');
-			// Guards the guard: the game's own tests are found, and they import it.
-			expect(tests.some((path) => path.startsWith('test/lib/placement/'))).toBe(
-				true,
-			);
+			// Guards the guard: there are tests to read. (Not that the reference
+			// game's are among them: a game that keeps `src/lib/placement/` for a
+			// file it still carries may omit every test of it.)
+			expect(tests.length).toBeGreaterThan(0);
 			const offenders = tests.filter(
 				(path) =>
 					!GAMES_OWN_TESTS.some((folder) => path.startsWith(folder)) &&
