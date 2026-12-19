@@ -16,7 +16,7 @@ import {join} from 'node:path';
  * puts there.
  *
  * So their relative imports are a short list: the rocketh environment, and
- * the base's fixtures.
+ * the base's fixtures; and the artifacts they deploy are the base's.
  */
 
 const HERE = import.meta.dirname;
@@ -25,6 +25,16 @@ const ALLOWED_RELATIVE = [
 	/^(\.\.\/)+rocketh\/environment\.js$/,
 	/^\.\/commit-reveal\/[\w-]+\.js$/,
 ];
+
+/** The base's own artifacts: its contracts and its stubs. */
+const BASE_ARTIFACT = /^(CommitReveal\w*|TestPlainCloner)$/;
+
+/** The artifacts a source names that are not the base's (`artifacts.Game`). */
+export function foreignArtifacts(source: string): string[] {
+	return [...source.matchAll(/\bartifacts\.(\w+)/g)]
+		.map((match) => match[1])
+		.filter((name) => !BASE_ARTIFACT.test(name));
+}
 
 function isBaseSuite(name: string): boolean {
 	return (
@@ -62,12 +72,23 @@ describe("the base's suites play the base alone", function () {
 			true,
 		);
 		const offending = files
-			.map((file) => ({
-				file,
-				foreign: foreignImports(readFileSync(file, 'utf8')),
-			}))
+			.map((file) => {
+				const source = readFileSync(file, 'utf8');
+				return {
+					file,
+					foreign: [...foreignImports(source), ...foreignArtifacts(source)],
+				};
+			})
 			.filter(({foreign}) => foreign.length > 0);
 		expect(offending).toEqual([]);
+	});
+
+	it("would see a suite deploying a game's contract", function () {
+		expect(
+			foreignArtifacts(
+				'artifacts.GameReveal; artifacts.CommitRevealStubGame; artifacts.TestPlainCloner',
+			),
+		).toEqual(['GameReveal']);
 	});
 
 	it('would see a suite reaching the reference game', function () {

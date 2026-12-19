@@ -14,7 +14,7 @@ import {get} from 'svelte/store';
  *
  * `#app-specific/offline` is mocked, and that is the point rather than a convenience: a
  * real boot would take a chain, a deploy and a browser to say the same thing.
- * The world's own half is asserted for real in `test/lib/embedded/world.test.ts`,
+ * The world's own half is asserted for real in `test/lib/placement/embedded-world.test.ts`,
  * against a chain.
  */
 const started: {table: {occupant: {kind: string}}[]}[] = [];
