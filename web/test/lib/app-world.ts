@@ -11,13 +11,15 @@ import deployLobby from 'template-commit-reveal-contracts/deploy/030_deploy_lobb
  * `embedded/world.test.ts` and `embedded/deployments.test.ts`. Its e2e twin is
  * `MAIN_PAGE` of `web/e2e/routes.ts`, whose `contract` names the same contract.
  *
- * HERE, THIS GAME'S CONTRACTS. This template's `embedded/world.test.ts` is its
- * own: it boots `OFFLINE_DEPLOYMENT` of `#lib/placement/offline.js` whole (its scripts with
- * the data and accounts they need). What reads this file is the stem's
- * `offline-world.test.ts`, which opens a world of this game's deploy scripts
- * at their default data (every contract the app's records name, so the
- * world's own check passes) and checks the opener, not the game. A game below names its own contracts package here, and
- * its own scripts, while its contract is the `Game`.
+ * HERE, THIS GAME'S CONTRACTS, at their default data (every contract the
+ * app's records name, so the world's own check passes): the stem's
+ * `embedded/world.test.ts` and `offline-world.test.ts` boot them and check the
+ * world and its opener, not the game. The reference game's offline world
+ * (`OFFLINE_DEPLOYMENT` of `#lib/placement/offline.js`, its scripts with the
+ * data and accounts they need) is booted by its own
+ * `test/lib/placement/embedded-world.test.ts`. A game below names its own
+ * contracts package here, and its own scripts, while its contract is the
+ * `Game`.
  */
 export {
 	config,

@@ -3,7 +3,6 @@ import {writable} from 'svelte/store';
 import {resumeWhenGasArrives as resumeWhen} from '#lib/game/core/commit-reveal-game.js';
 import {SignerOutOfFundsError} from '#lib/game/core/commit-reveal/errors.js';
 import type {SubmissionState} from '#lib/game/core/submission.js';
-import type {Placement} from '#lib/placement/commit-reveal.js';
 
 /**
  * The one piece of wiring that spends the player's gas without being asked.
@@ -19,10 +18,13 @@ import type {Placement} from '#lib/placement/commit-reveal.js';
  * player never asked for either send.
  */
 
+/** Any game's action: the wiring never looks inside one. */
+type Placement = {cellID: bigint};
+
 type State = SubmissionState<Placement>;
 
 /**
- * The framework's wiring with THIS GAME'S classification of the failure, which
+ * The framework's wiring with the classification of the failure a game hands it, which
  * is exactly what the composition hands the skeleton: the error type the game
  * constructs at its own boundary, not a fresh look at the node's wording.
  */
