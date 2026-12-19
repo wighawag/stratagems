@@ -1,9 +1,10 @@
 /**
  * THE HASH CHAIN a turn is committed as, for any action type.
  *
- * The base has ONE encoding, `bytes24(keccak256(abi.encode(secret, actions,
- * furtherActions)))`, and the client has one too, here. The game supplies only
- * the ABI components of its action (see {@link ActionEncoding}).
+ * The base has ONE encoding, `bytes24(keccak256(abi.encode(secret, chunk,
+ * furtherActions)))`, and the client has one too, here. The game supplies the
+ * ABI components of its action, the chunk then being a list of it, or the shape
+ * of its chunk when that is a struct (see {@link ActionEncoding}).
  */
 import {encodeAbiParameters, keccak256} from 'viem';
 import type {ActionEncoding} from './contract';
@@ -20,7 +21,19 @@ export const NO_FURTHER_ACTIONS =
 
 /** One reveal transaction's worth of a turn, and what it promises after it. */
 export type CommitmentChunk<TAction> = {
+	/** The actions this chunk counts toward `actionsPerReveal`. */
 	actions: readonly TAction[];
+	/**
+	 * The actions it carries beside them, uncounted: only a game with a
+	 * {@link ChunkShape} has any, and only in its last chunk.
+	 */
+	carried: readonly TAction[];
+	/**
+	 * What the contract receives for this chunk, as the second argument of
+	 * `reveal` and `acknowledgeMissedReveal`: the actions themselves, or the
+	 * chunk's struct.
+	 */
+	value: unknown;
 	/** The hash of the chunk after this one, or {@link NO_FURTHER_ACTIONS}. */
 	furtherActions: `0x${string}`;
 	/** The head this chunk opens, which is what the contract will be holding. */
@@ -41,7 +54,9 @@ export type CommitmentChunk<TAction> = {
 function commitmentAbi(encoding: ActionEncoding) {
 	return [
 		{type: 'bytes32'},
-		{type: 'tuple[]', components: encoding.components},
+		encoding.chunk
+			? {type: 'tuple', components: encoding.chunk.components}
+			: {type: 'tuple[]', components: encoding.components},
 		{type: 'bytes24'},
 	] as const;
 }
@@ -91,26 +106,44 @@ export function buildCommitmentChain<TAction>(params: {
 	actions: readonly TAction[];
 	secret: `0x${string}`;
 	actionsPerReveal: number;
-	encoding: ActionEncoding;
+	encoding: ActionEncoding<TAction>;
 }): CommitmentChunk<TAction>[] {
-	const cut = cutIntoChunks(params.actions, params.actionsPerReveal);
+	const shape = params.encoding.chunk;
+	// THE CARRIED ACTIONS NEVER TOUCH THE CUT: only what counts is cut, and
+	// whatever a chunk struct carries goes in the last chunk.
+	const counted = shape
+		? params.actions.filter((action) => shape.counts(action))
+		: params.actions;
+	const carried = shape
+		? params.actions.filter((action) => !shape.counts(action))
+		: [];
+	const cut = cutIntoChunks(counted, params.actionsPerReveal);
 	const abi = commitmentAbi(params.encoding);
 
 	const chain: CommitmentChunk<TAction>[] = [];
 	let furtherActions: `0x${string}` = NO_FURTHER_ACTIONS;
 	for (let i = cut.length - 1; i >= 0; i--) {
-		// The action is viem's own input for the struct the game declared; viem
+		const carriedHere = i === cut.length - 1 ? carried : [];
+		const value = shape ? shape.assemble(cut[i], carriedHere) : cut[i];
+		// The value is viem's own input for the struct the game declared; viem
 		// cannot type that from components only known at run time.
 		const encoded = encodeAbiParameters(abi, [
 			params.secret,
-			cut[i] as never,
+			value as never,
 			furtherActions,
 		]);
 		const hash = keccak256(encoded).slice(
 			0,
 			BYTES24_HEX_LENGTH,
 		) as `0x${string}`;
-		chain.unshift({actions: cut[i], furtherActions, hash, encoded});
+		chain.unshift({
+			actions: cut[i],
+			carried: carriedHere,
+			value,
+			furtherActions,
+			hash,
+			encoded,
+		});
 		furtherActions = hash;
 	}
 	return chain;
@@ -129,7 +162,7 @@ export function buildChainedCommitment<TAction>(params: {
 	actions: readonly TAction[];
 	secret: `0x${string}`;
 	actionsPerReveal: number;
-	encoding: ActionEncoding;
+	encoding: ActionEncoding<TAction>;
 }): {hash: `0x${string}`; encoded: `0x${string}`} {
 	const chain = buildCommitmentChain(params);
 	return {hash: chain[0].hash, encoded: chain[0].encoded};
