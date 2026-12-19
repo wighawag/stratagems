@@ -12,7 +12,7 @@ import {
 	stakeForEveryoneAtTheTable,
 	stakeForEveryoneInTheWorld,
 	stakeForOfflinePlayer,
-} from '#lib/offline.js';
+} from '#lib/placement/offline.js';
 import {
 	MOST_SEATS,
 	SEATS_BY_DEFAULT,
@@ -391,7 +391,7 @@ describe('a table in this game\u2019s offline world', () => {
 		at: Awaited<ReturnType<typeof tableWorld>>,
 		seats = tableOf(3, 1, [], TABLE_SEATS),
 	) {
-		// THE BOOT'S OWN STEPS, as `#lib/offline.js` runs them (OT3-2): the opening,
+		// THE BOOT'S OWN STEPS, as `#lib/placement/offline.js` runs them (OT3-2): the opening,
 		// this game's stake, and the start, each once.
 		const steps: string[] = [];
 		const callsBefore = at.calls.length;

@@ -13,7 +13,8 @@ import {existsSync, readFileSync} from 'node:fs';
  * other shared file it touches is a conflict site that `main` keeps developing
  * (rule N1 in the plan, `work:work/specs/proposed/games-on-this-foundation.md`).
  *
- * The file most at risk is `routes/play/+page.svelte`. It mounts whichever host
+ * The file most at risk is the game's page (`#app-specific/play`,
+ * `placement/ui/Play.svelte` here). It mounts whichever host
  * `index.ts` names and passes it a fixed set of props, two of which - `cellSize`
  * and `gridCells` - only a scene-graph host has any use for. The canvas-2d host
  * therefore ACCEPTS AND IGNORES them, and says so in a comment on each.
@@ -21,7 +22,7 @@ import {existsSync, readFileSync} from 'node:fs';
  * That looks like dead code and it is not: it is what keeps the page identical
  * on both nodes. Delete the unused props as a tidy-up and the page has to
  * change on the branch too, which doubles the branch's shared-file budget and
- * puts a permanent conflict into a route both nodes keep editing. The tidy-up
+ * puts a permanent conflict into a page both nodes keep editing. The tidy-up
  * is also the kind of change that passes every other test in the tree, which is
  * why the rule is written as a test rather than as a comment.
  *
@@ -35,11 +36,25 @@ import {existsSync, readFileSync} from 'node:fs';
  * hard-coded path made every game either edit this file or omit it. Following
  * the page's `import {loadCanvasComponent} from '#lib/...'` keeps the file
  * byte-identical in all of them, and it is the page's import that decides
- * which host mounts anyway.
+ * which host mounts anyway. The page itself is found the same way, through the
+ * `#app-specific/play` import of web/package.json.
  */
 
 const root = new URL('..', import.meta.url).pathname;
-const PAGE = 'src/routes/play/+page.svelte';
+/** The game's page, where `#app-specific/play` points (a path under the web root). */
+const PAGE = (() => {
+	const target = (
+		JSON.parse(readFileSync(`${root}package.json`, 'utf8')) as {
+			imports?: Record<string, string>;
+		}
+	).imports?.['#app-specific/play'];
+	if (!target) {
+		throw new Error(
+			"web/package.json has no #app-specific/play import: point it at the game's page",
+		);
+	}
+	return target.replace(/^\.\//, '');
+})();
 
 /**
  * The module the page imports `loadCanvasComponent` from, as a path under the
@@ -73,7 +88,7 @@ function selector(): string {
 	);
 }
 
-/** The props `+page.svelte` hands to `<GameCanvas ... />`. */
+/** The props the page hands to `<GameCanvas ... />`. */
 function propsPassedByThePage(): string[] {
 	const source = readFileSync(`${root}${PAGE}`, 'utf8');
 	const tag = source.match(/<GameCanvas\b([\s\S]*?)\/>/);

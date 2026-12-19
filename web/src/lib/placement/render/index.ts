@@ -8,7 +8,7 @@
  * **This file is the branch's whole renderer difference from `main`.** `main`
  * selects the immediate canvas-2d host instead and carries no rendering library
  * at all; everything else about the two boards - the camera, the gestures, the
- * click handling, and `routes/play/+page.svelte` - is byte-identical, because
+ * click handling, and the game's page (`ui/Play.svelte`) - is byte-identical, because
  * the two canvas hosts take the same props. That property is what makes the
  * branch affordable, and `web/test/render-host-boundary.test.ts` (inherited
  * from `main`) fails if it stops being true. See D11 in
@@ -61,7 +61,7 @@ import {createBoardRenderer} from './board-renderer';
  */
 export type GameSurface = Container;
 
-/** Loaded dynamically, and only in the browser: see `routes/play/+page.svelte`. */
+/** Loaded dynamically, and only in the browser: see `ui/Play.svelte`. */
 export const loadCanvasComponent = () =>
 	import('#lib/game/render/pixi/PixiCanvas.svelte');
 

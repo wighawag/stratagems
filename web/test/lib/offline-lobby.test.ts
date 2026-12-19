@@ -12,7 +12,7 @@ import {get} from 'svelte/store';
  * here, and both of those are things a mock can get wrong while every test
  * passes, which is why the last one below reads the real module.
  *
- * `#lib/offline.js` is mocked, and that is the point rather than a convenience: a
+ * `#app-specific/offline` is mocked, and that is the point rather than a convenience: a
  * real boot would take a chain, a deploy and a browser to say the same thing.
  * The world's own half is asserted for real in `test/lib/embedded/world.test.ts`,
  * against a chain.
@@ -21,7 +21,7 @@ const started: {table: {occupant: {kind: string}}[]}[] = [];
 /** What the mocked boot resolves to; a test may hand back a world. */
 let booted: unknown = {step: 'Booting', what: 'in a test'};
 
-vi.mock('#lib/offline.js', () => mockedWorld());
+vi.mock('#app-specific/offline', () => mockedWorld());
 /**
  * The game's `#app-specific` module, as far as the lobby reads it: whether it
  * has tables (`lobby`). None by default, so the cases above are the world's in
@@ -114,7 +114,7 @@ async function lobby() {
  * spelled, so these cases hold unchanged in a game that versions the key.
  */
 async function chainIdKey(): Promise<string> {
-	return (await import('#lib/offline.js')).CHAIN_ID_STORAGE_KEY;
+	return (await import('#app-specific/offline')).CHAIN_ID_STORAGE_KEY;
 }
 
 /**
@@ -139,7 +139,7 @@ async function anotherTabHolds(letGo: () => Promise<void> = async () => {}) {
 
 describe('the offline world\u2019s lobby', () => {
 	it('offers a table first, and the world, to a game with tables whose world can play them', async () => {
-		vi.doMock('#lib/offline.js', () => mockedWorld(withTables));
+		vi.doMock('#app-specific/offline', () => mockedWorld(withTables));
 		vi.doMock('#app-specific', () => ({lobby: aGameLobby}));
 		const offlineLobby = await lobby();
 		await offlineLobby.enter(ARRIVING);
@@ -184,7 +184,7 @@ describe('the offline world\u2019s lobby', () => {
 		]) {
 			expect(store.has(key), key).toBe(false);
 		}
-		vi.doMock('#lib/offline.js', () => mockedWorld());
+		vi.doMock('#app-specific/offline', () => mockedWorld());
 		vi.doMock('#app-specific', () => ({}));
 	});
 
@@ -202,11 +202,11 @@ describe('the offline world\u2019s lobby', () => {
 	});
 
 	it('offers the world only to a world that can play a table of a game with none', async () => {
-		vi.doMock('#lib/offline.js', () => mockedWorld(withTables));
+		vi.doMock('#app-specific/offline', () => mockedWorld(withTables));
 		const offlineLobby = await lobby();
 		await offlineLobby.enter(ARRIVING);
 		expect(get(offlineLobby).modeChoices).toEqual(['world']);
-		vi.doMock('#lib/offline.js', () => mockedWorld());
+		vi.doMock('#app-specific/offline', () => mockedWorld());
 	});
 
 	it('starts THIS world, with the table the player took', async () => {
@@ -264,7 +264,7 @@ describe('the offline world\u2019s lobby', () => {
 	});
 
 	it('forgets the world here for a new game exactly as leaving does, with no reload, and shows the setup', async () => {
-		vi.doMock('#lib/offline.js', () => mockedWorld(withTables));
+		vi.doMock('#app-specific/offline', () => mockedWorld(withTables));
 		vi.doMock('#app-specific', () => ({lobby: aGameLobby}));
 		const chainId = await chainIdKey();
 		const records = {
@@ -296,7 +296,7 @@ describe('the offline world\u2019s lobby', () => {
 		expect(get(offlineLobby).step).toBe('Choosing');
 		expect(started).toHaveLength(0);
 		expect(tablesStarted).toHaveLength(0);
-		vi.doMock('#lib/offline.js', () => mockedWorld());
+		vi.doMock('#app-specific/offline', () => mockedWorld());
 		vi.doMock('#app-specific', () => ({}));
 	});
 
@@ -334,7 +334,9 @@ describe('the offline world\u2019s lobby', () => {
 			{id: 'random', label: 'Random'},
 			{id: 'greedy', label: 'Greedy'},
 		];
-		vi.doMock('#lib/offline.js', () => mockedWorld({AI_LEVELS: aiLevels}));
+		vi.doMock('#app-specific/offline', () =>
+			mockedWorld({AI_LEVELS: aiLevels}),
+		);
 		const offlineLobby = await lobby();
 		expect(get(offlineLobby).levelChoices).toEqual(aiLevels);
 		offlineLobby.chooseLevel(0, 'greedy');
@@ -347,7 +349,7 @@ describe('the offline world\u2019s lobby', () => {
 
 		offlineLobby.leaveTheTable();
 		expect(store.has('offline-world:levels')).toBe(false);
-		vi.doMock('#lib/offline.js', () => mockedWorld());
+		vi.doMock('#app-specific/offline', () => mockedWorld());
 	});
 
 	it('never starts a world, nor offers a table, while another tab has the world', async () => {
@@ -451,13 +453,13 @@ describe('the offline world\u2019s lobby', () => {
 		{timeout: 30_000},
 		async () => {
 			// Guards the guard. Every assertion above is written against the mock's
-			// copy of the key, so a rename in `#lib/offline.js` would leave them green
+			// copy of the key, so a rename in `#app-specific/offline` would leave them green
 			// while this file cleared a key nothing uses - and "leave this table" would
 			// quietly go back into the same world.
-			vi.doUnmock('#lib/offline.js');
+			vi.doUnmock('#app-specific/offline');
 			vi.doUnmock('#app-specific');
 			vi.resetModules();
-			const real = await import('#lib/offline.js');
+			const real = await import('#app-specific/offline');
 			expect(real.CHAIN_ID_STORAGE_KEY).toBe('offline-world:chain-id');
 			// The table's record, where a world has tables: in the same namespace,
 			// the one the mock spells and the lobby forgets.

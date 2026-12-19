@@ -18,7 +18,7 @@ const mocks = vi.hoisted(() => ({left: 0}));
 // The navbar's Home link only needs a path; the real `#lib` composes the app.
 vi.mock('#lib', () => ({route: (path: string) => path}));
 
-vi.mock('#lib/offline.js', async () => {
+vi.mock('#app-specific/offline', async () => {
 	const {readable} = await import('svelte/store');
 	return {
 		offlineWorld: readable({step: 'Failed', error: 'could not deploy'}),

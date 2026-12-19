@@ -1,6 +1,7 @@
 /**
- * AN OFFLINE WORLD OF A COMMIT-REVEAL GAME, as steps a game's `#lib/offline.js`
- * composes (K2-5, jolly-roger's plan `template-tree-features.md`).
+ * AN OFFLINE WORLD OF A COMMIT-REVEAL GAME, as steps a game's offline world
+ * (the module its `#app-specific/offline` names) composes (K2-5, jolly-roger's
+ * plan `template-tree-features.md`).
  *
  * jolly-roger's `#lib/offline-world.js` opens the world, keeps its boot and
  * connects its wallet: what every app's world does. This is what every
@@ -37,6 +38,7 @@ export {
 	type TableAt,
 	type WhereTheGameIs,
 } from './table';
+export type {OfflineTableStartCall} from '#lib/game/lobby/offline-table.js';
 export {
 	revealerForTheHumans,
 	seatTheHumans,
