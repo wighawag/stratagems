@@ -635,7 +635,7 @@ async function provisionOfflinePlayer(params: {
  * ONE FUNCTION RATHER THAN A CALL PER SEAT AT THE HOOK, because it is the half
  * of provisioning that can be asserted in node: the wallet and its gas need a
  * `window` to announce on, and this does not.
- * `test/lib/embedded/world.test.ts` calls exactly this, so it cannot check the
+ * `test/lib/placement/embedded-world.test.ts` calls exactly this, so it cannot check the
  * human and miss the players the world plays - which would be a green suite
  * over a world with one waited-for member and therefore over a cycle that
  * hides nothing. That test reads the count back off `getAttendance` rather

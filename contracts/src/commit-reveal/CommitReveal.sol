@@ -464,6 +464,13 @@ library CommitReveal {
         return layout().commitments[player];
     }
 
+    /// @notice The cycle a player's open commitment was made in, zero for
+    ///         none: the commitment's first slot alone, where {commitmentOf}
+    ///         loads both.
+    function committedCycleOf(uint256 player) internal view returns (uint64) {
+        return layout().commitments[player].cycleNumber;
+    }
+
     /// @notice Bond part of a reserve to the head of a turn's hash chain.
     /// @dev ONLY A MEMBER MAY TAKE A TURN, and the reason is arithmetic rather
     ///      than etiquette: unanimity compares how many have committed against

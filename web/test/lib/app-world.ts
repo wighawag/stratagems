@@ -5,19 +5,23 @@ import deployLobby from 'template-commit-reveal-contracts/deploy/030_deploy_lobb
 
 /**
  * WHAT AN EMBEDDED WORLD MUST DEPLOY for the app's context to work, and the
- * rocketh setup it deploys with, in ONE place, so a descendant that replaces
- * the app's contracts (its own contracts package, its own deploy scripts)
- * edits this file and not every suite that boots a world. Read by
- * `embedded/world.test.ts` and `embedded/deployments.test.ts`. Its e2e twin is
- * `MAIN_PAGE` of `web/e2e/routes.ts`, whose `contract` names the same contract.
+ * rocketh setup it deploys with, in ONE place, reached through
+ * `#app-specific/test-world` (web/package.json) by every suite that boots a
+ * world (`test/test-world-boundary.test.ts` holds that). A descendant that
+ * replaces the app's contracts (its own contracts package, its own deploy
+ * scripts) writes a module of its own with these three exports and points the
+ * alias at it, so it edits no stem file. Its e2e twin is `MAIN_PAGE` of
+ * `#app-specific/e2e`, whose `contract` names the same contract.
  *
- * HERE, THIS GAME'S CONTRACTS. This template's `embedded/world.test.ts` is its
- * own: it boots `OFFLINE_DEPLOYMENT` of `#lib/placement/offline.js` whole (its scripts with
- * the data and accounts they need). What reads this file is the stem's
- * `offline-world.test.ts`, which opens a world of this game's deploy scripts
- * at their default data (every contract the app's records name, so the
- * world's own check passes) and checks the opener, not the game. A game below names its own contracts package here, and
- * its own scripts, while its contract is the `Game`.
+ * HERE, THIS GAME'S CONTRACTS, at their default data (every contract the
+ * app's records name, so the world's own check passes): the stem's
+ * `embedded/world.test.ts` and `offline-world.test.ts` boot them and check the
+ * world and its opener, not the game. The reference game's offline world
+ * (`OFFLINE_DEPLOYMENT` of `#lib/placement/offline.js`, its scripts with the
+ * data and accounts they need) is booted by its own
+ * `test/lib/placement/embedded-world.test.ts`. A game below writes its own
+ * module (its contracts package, its scripts, its contract the `Game`) and
+ * points `#app-specific/test-world` at it.
  */
 export {
 	config,

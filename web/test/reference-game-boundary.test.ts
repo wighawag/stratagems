@@ -19,9 +19,16 @@ import {execFileSync} from 'node:child_process';
  * So no file under `src` imports from it but the game's own: the files under
  * `src/lib/placement`, and those of the folders the `#app-specific` imports
  * point at (a game that keeps the reference game while it replaces it, or
- * builds on it, does that from its own module). Its own tests do, by its path,
- * because they test THIS game wherever it is kept. Skipped where the folder is
+ * builds on it, does that from its own module). Skipped where the folder is
  * gone: a game that replaced the reference game has nothing here to police.
+ *
+ * AND NO TEST BUT THE GAME'S OWN. The reference game's tests are under
+ * `test/lib/placement/` (and a game's under the `test/` twin of its own
+ * folder), by its path, because they test THIS game wherever it is kept; the
+ * framework's tests use fixtures of their own. Three did not (the canvas-2d
+ * host on this game's renderer, the setup gate on its stake step, the
+ * gas-resume wiring on its action type), and a game omitting the reference
+ * game had to keep most of `src/lib/placement/` for them.
  */
 
 const root = new URL('..', import.meta.url).pathname;
@@ -55,11 +62,23 @@ const GAMES_OWN = [
 const IMPORTS_THE_GAME =
 	/(?:from\s*|import\s*\(\s*|import\s+)['"](?:[#$]lib\/placement\/|(?:\.\.?\/)+(?:[\w-]+\/)*placement\/)/;
 
-function sourceFiles(): string[] {
+/** The `test/` twins of the game's own folders: where its tests live. */
+const GAMES_OWN_TESTS = GAMES_OWN.map((folder) =>
+	folder.replace(/^src\//, 'test/'),
+);
+
+function trackedFiles(folder: 'src' | 'test'): string[] {
 	// Tracked files only, so a stray scratch file cannot fail the suite.
-	return execFileSync('git', ['ls-files', 'src'], {cwd: root, encoding: 'utf8'})
+	return execFileSync('git', ['ls-files', folder], {
+		cwd: root,
+		encoding: 'utf8',
+	})
 		.split('\n')
 		.filter((path) => /\.(ts|js|svelte)$/.test(path));
+}
+
+function sourceFiles(): string[] {
+	return trackedFiles('src');
 }
 
 describe.skipIf(!existsSync(`${root}${GAME}`))(
@@ -96,6 +115,25 @@ describe.skipIf(!existsSync(`${root}${GAME}`))(
 				offenders,
 				`these import ${GAME} by path: reach the game through #app-specific, ` +
 					`#app-specific/offline or #app-specific/play (web/package.json)`,
+			).toEqual([]);
+		});
+
+		it('is imported by no test but its own', () => {
+			const tests = trackedFiles('test');
+			// Guards the guard: the game's own tests are found, and they import it.
+			expect(tests.some((path) => path.startsWith('test/lib/placement/'))).toBe(
+				true,
+			);
+			const offenders = tests.filter(
+				(path) =>
+					!GAMES_OWN_TESTS.some((folder) => path.startsWith(folder)) &&
+					IMPORTS_THE_GAME.test(readFileSync(`${root}${path}`, 'utf8')),
+			);
+			expect(
+				offenders,
+				`these tests import ${GAME} by path: a test of the reference game ` +
+					`belongs under test/lib/placement/, a test of the framework uses ` +
+					`fixtures of its own`,
 			).toEqual([]);
 		});
 	},
