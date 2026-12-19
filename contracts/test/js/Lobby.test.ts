@@ -58,7 +58,7 @@ const TIMED_CLOCK: TableClock = {
 
 /**
  * THE MANUAL CLOCK, both durations zero: what an offline world offers first
- * (the template's `web/src/lib/offline.ts`, its `data.Lobby`). From the SAME
+ * (the template's `web/src/lib/placement/offline.ts`, its `data.Lobby`). From the SAME
  * implementation and factory as a timed table: the clock is the table's.
  */
 const MANUAL_CLOCK: TableClock = {

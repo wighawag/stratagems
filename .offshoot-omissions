@@ -147,6 +147,13 @@ web/e2e/tests/delegation.e2e.ts
 # (`offline.e2e.ts`, `offline-hotseat.e2e.ts`, `offline-table.e2e.ts`).
 web/e2e/tests/offline-demo.e2e.ts
 
+# jolly-roger's offline world (`with/embedded-chain`): it deploys the greetings
+# registry omitted above. This game's world is its own,
+# `src/lib/placement/offline.ts`, reached through `#app-specific/offline`
+# (web/package.json), so a game below writes its own world and points that
+# import at it rather than editing a file at this path.
+web/src/lib/offline.ts
+
 # The demo route's unit tests, which went with the route.
 web/test/routes/demo
 

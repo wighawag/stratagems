@@ -10,6 +10,24 @@
  * `MAIN_PAGE`, `APP_OVERLAYS`, `CONNECTION_FLOW_VIEWS`), the template's own
  * addition is `lobby`, and the two contract choices are the same as upstream's.
  *
+ * BESIDE IT, TWO MODULES OF THE GAME THE FRAMEWORK REACHES BY THEIR OWN SUBPATH
+ * IMPORT, so that each loads only on the pages that use it (this module is in
+ * every page's bundle, through the context). A game points each at its own
+ * module in web/package.json, beside `#app-specific`:
+ *
+ * - `#app-specific/offline`, the game's offline world (`./offline.ts` here). It
+ *   exports `offlineWorld` (the world's status store), its type
+ *   `OfflineWorldStatus` (an `OfflineBootStatus` of `#lib/offline-world.js`
+ *   whose `Ready` carries `{world, context: {context, start}}`, which the
+ *   `/offline/` route mounts), `startOfflineWorld({table})` and
+ *   `CHAIN_ID_STORAGE_KEY`; and may export `startOfflineTable(choice)` with
+ *   `TABLE_STORAGE_KEY` (its tables, offline), `LOCAL_HUMANS_AT_MOST` (hotseat),
+ *   `AI_LEVELS` and `AI_DEFAULT_LEVEL` (how its world's seats may play), which
+ *   the offline lobby reads off the module (`#lib/offline-lobby.js`).
+ * - `#app-specific/play`, the game's page (`./ui/Play.svelte` here): a component
+ *   with no props, rendered at `/play/` (the world's game, a table's at
+ *   `?game=<address>`) and inside the offline world.
+ *
  * The two contract choices are FUNCTIONS OF THE TYPED DEPLOYMENTS and not
  * names, so naming a contract the deployment does not have is a compile error
  * here, in the game, rather than a string the framework looks up and gets

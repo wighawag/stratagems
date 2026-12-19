@@ -154,7 +154,7 @@ What was dropped, because no game on this template ever called it: deceleration 
 
 Your game's own `render/index.ts` is the only file to edit. It names the surface type, the renderer factory and the canvas component.
 
-That it is only one file is a property with a price, and it is worth knowing what pays for it. `PixiCanvas.svelte` and `Canvas2DCanvas.svelte` take **identical props**, so `routes/play/+page.svelte` does not change when you switch - including `cellSize` and `gridCells`, which only a scene-graph host has any use for and which the canvas-2d host accepts and ignores. Those two look like dead props and are not: removing them would move the swap's cost into a route file that both branches keep developing. `web/test/render-host-boundary.test.ts` fails if the page passes a prop the selected host does not declare.
+That it is only one file is a property with a price, and it is worth knowing what pays for it. `PixiCanvas.svelte` and `Canvas2DCanvas.svelte` take **identical props**, so the game's page (`#lib/placement/ui/Play.svelte`) does not change when you switch - including `cellSize` and `gridCells`, which only a scene-graph host has any use for and which the canvas-2d host accepts and ignores. Those two look like dead props and are not: removing them would move the swap's cost into a route file that both branches keep developing. `web/test/render-host-boundary.test.ts` fails if the page passes a prop the selected host does not declare.
 
 So: if you add a prop to one host, add it to the other.
 
