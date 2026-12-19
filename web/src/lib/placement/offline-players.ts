@@ -94,7 +94,7 @@ import {
  * template's branches from diverging over it. A player arrives as a key and an
  * identity already spelled the way the CONTRACT spells it, so the one thing
  * that differs between branches (an address widened, against a token id) stays
- * in `#lib/offline.js`, which differs there already.
+ * in `./offline.ts`, which differs there already.
  */
 
 /** One player the world plays: a key it holds, and who that key plays as. */

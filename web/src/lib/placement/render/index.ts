@@ -43,7 +43,7 @@
  * WHAT SWAPPING COSTS, which is the property this file exists to protect: the
  * two canvas hosts take IDENTICAL props, so `with/pixi-js` changes this file
  * and nothing else - not the camera, not the gestures, not the click handling,
- * and not `routes/play/+page.svelte`, which still passes `cellSize` and
+ * and not `ui/Play.svelte`, which still passes `cellSize` and
  * `gridCells` that the canvas-2d host documents as unused. That is why they are
  * accepted-and-ignored rather than removed: dropping them here would move the
  * branch's edit into the page, which is a much worse file to be editing on a
@@ -63,7 +63,7 @@ import {createImmediateBoardRenderer} from './board-immediate';
  */
 export type GameSurface = CanvasRenderingContext2D;
 
-/** Loaded dynamically, and only in the browser: see `routes/play/+page.svelte`. */
+/** Loaded dynamically, and only in the browser: see `ui/Play.svelte`. */
 export const loadCanvasComponent = () =>
 	import('#lib/game/render/canvas2d/Canvas2DCanvas.svelte');
 

@@ -3,7 +3,7 @@
 
 	THE ROUTE IS THE CHOOSING AND NOTHING ELSE. Booting a chain, running this
 	game's own deploy scripts on it, declaring the manual cycle policy and
-	handing the player their stake all live in `#lib/offline.js`, which is in turn
+	handing the player their stake all live in `#app-specific/offline`, which is in turn
 	composition over `#lib/embedded/index.js`. Nothing world-building belongs in a route:
 	a descendant of this template deletes the routes it inherits, and would throw
 	it away.
@@ -46,7 +46,7 @@
 	import DefaultHead from '../../lib/metadata/DefaultHead.svelte';
 	import Context from '#lib/context/Context.svelte';
 	import {Spinner} from '#lib/shadcn/ui/spinner/index.js';
-	import {offlineWorld} from '#lib/offline.js';
+	import {offlineWorld} from '#app-specific/offline';
 	import {
 		FEWEST_TABLE_CYCLES,
 		MOST_TABLE_CYCLES,

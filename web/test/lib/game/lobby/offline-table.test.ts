@@ -5,7 +5,7 @@ import {
 	offlineTableCreator,
 	seatTheOfflineTable,
 } from '#lib/game/lobby/offline-table.js';
-import {FACTORY_ABI} from '#lib/game/lobby/table.js';
+import {FACTORY_ABI, LOBBY_ABI, tableCodeOf} from '#lib/game/lobby/table.js';
 import {seatsPlayedByTheWorld, tableOf} from '#lib/game/lobby/seats.js';
 import {TABLE_SEATS} from '#lib/game/lobby/lobby.js';
 
@@ -117,6 +117,124 @@ describe('seatTheOfflineTable', () => {
 		expect(opened.kind).toBe('incoherent');
 		expect(staked).toBe(0);
 		expect(steps).toEqual(['setting the table']);
+	});
+});
+
+/**
+ * A world holding one table of ALICE's, recorded, with whatever `started` says:
+ * the reads `seatTheOfflineTable` makes, and the transactions its creator sends.
+ */
+function aWorldWithATable(started: () => boolean) {
+	const TABLE = '0x00000000000000000000000000000000000000aa' as const;
+	const IMPLEMENTATION = '0x00000000000000000000000000000000000000fb' as const;
+	const sent: {
+		address: `0x${string}`;
+		functionName: string;
+		args?: readonly unknown[];
+		abi: unknown;
+	}[] = [];
+	const reader = {
+		getCode: async () => tableCodeOf(IMPLEMENTATION, MANUAL),
+		readContract: async ({functionName}: {functionName: string}) => {
+			if (functionName === 'numGames') return 1n;
+			if (functionName === 'getGames') return [TABLE];
+			if (functionName === 'getRoster')
+				return [
+					{
+						creator: ALICE,
+						seats: 2,
+						started: started(),
+						cycles: 2,
+						startedWith: 0,
+						openedAtBlock: 7,
+					},
+					[],
+				];
+			if (functionName === 'getEnd') return [0n, 0n, false];
+			if (functionName === 'getGameOptions') return `0x${'00'.repeat(32)}`;
+			throw new Error(`unexpected ${functionName}`);
+		},
+		waitForTransactionReceipt: async () => ({status: 'success', logs: []}),
+	};
+	const params = {
+		reader: reader as never,
+		creator: {
+			address: ALICE,
+			writeContract: async (request: (typeof sent)[number]) => {
+				sent.push(request);
+				return `0x${'22'.repeat(32)}` as const;
+			},
+		},
+		factory: '0x00000000000000000000000000000000000000fa' as const,
+		implementation: IMPLEMENTATION,
+		storage: {getItem: () => TABLE, setItem: () => {}},
+		storageKey: 'offline-world:table',
+		seats: 2,
+		cycles: 2,
+		gameOptions: `0x${'00'.repeat(32)}` as const,
+		clock: MANUAL,
+		stake: async () => {},
+	};
+	return {TABLE, sent, params};
+}
+
+describe('seatTheOfflineTable starting the table', () => {
+	it("sends the base's start() when the game says nothing of it", async () => {
+		const world = aWorldWithATable(() => false);
+		const opened = await seatTheOfflineTable(world.params);
+		expect(opened.kind).toBe('table');
+		expect(world.sent).toHaveLength(1);
+		expect(world.sent[0].address).toBe(world.TABLE);
+		expect(world.sent[0].functionName).toBe('start');
+		expect(world.sent[0].args).toBeUndefined();
+		expect(world.sent[0].abi).toBe(LOBBY_ABI);
+	});
+
+	it("sends the game's start, built from the table once every seat is staked", async () => {
+		const world = aWorldWithATable(() => false);
+		const order: string[] = [];
+		const START_WITH_A_MAP = [
+			{
+				type: 'function',
+				name: 'start',
+				stateMutability: 'nonpayable',
+				inputs: [{name: 'systems', type: 'uint256[]'}],
+				outputs: [],
+			},
+		] as const;
+		const opened = await seatTheOfflineTable({
+			...world.params,
+			stake: async () => {
+				order.push('stake');
+			},
+			startCall: async (table) => {
+				order.push(`start ${table.address} ${table.openedAtBlock}`);
+				return {abi: START_WITH_A_MAP, functionName: 'start', args: [[1n, 2n]]};
+			},
+		});
+		expect(opened.kind).toBe('table');
+		expect(order).toEqual(['stake', `start ${world.TABLE} 7`]);
+		expect(world.sent).toHaveLength(1);
+		expect(world.sent[0]).toMatchObject({
+			address: world.TABLE,
+			functionName: 'start',
+			args: [[1n, 2n]],
+			abi: START_WITH_A_MAP,
+		});
+	});
+
+	it('neither builds nor sends a start for a table that has started', async () => {
+		const world = aWorldWithATable(() => true);
+		let built = 0;
+		await seatTheOfflineTable({
+			...world.params,
+			startCall: async () => {
+				built++;
+				return {abi: LOBBY_ABI, functionName: 'start'};
+			},
+		});
+		expect(built).toBe(0);
+		expect(world.sent).toEqual([]);
 	});
 });
 

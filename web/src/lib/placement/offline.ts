@@ -23,7 +23,7 @@ import {
 	createOfflinePlayers,
 	playedTurnCells,
 	type OfflinePlayer,
-} from '#lib/offline-players.js';
+} from './offline-players.js';
 import {createPlayedTurnStore, RANDOM_LEVEL} from '#lib/game/core/strategy.js';
 import {createBytecodeSandbox} from '#lib/game/simulation/index.js';
 import {
@@ -104,14 +104,25 @@ import {PUBLIC_INDEXER_ENABLED} from '#lib/kit/env.js';
  *    them. HOW MANY is the player's, chosen at the lobby before the world
  *    boots (`#lib/game/lobby`, wired to this world by `#lib/offline-lobby.js`), and
  *    it arrives here as a TABLE of seats. What those players DO is
- *    `#lib/offline-players.js`; who is in each seat is `#lib/game/lobby/seats.js`,
+ *    `./offline-players.js`; who is in each seat is `#lib/game/lobby/seats.js`,
  *    which is framework and shared. What is decided here is what each of them is
  *    GIVEN and how this game spells who they are, because that is what differs
  *    per branch and this file differs already.
  *
- * It lives beside `lib/index.ts` rather than in a route, for the reason the
- * mechanism's README gives: this repo deletes the demo routes it inherits, and
+ * It lives beside the rest of this game rather than in a route, for the reason
+ * the mechanism's README gives: a repo deletes the demo routes it inherits, and
  * anything world-building written inside one is thrown away with them.
+ *
+ * REACHED THROUGH `#app-specific/offline` (the `imports` of web/package.json),
+ * never by path, as the framework reaches the game through `#app-specific`:
+ * the offline lobby (`#lib/offline-lobby.js`), its exits, its bars and the
+ * `/offline/` route import that, so a game built from this template writes its
+ * own world beside its own code, points the import at it, and edits none of
+ * them. It is not an export of `#app-specific` because that module is in every
+ * page's bundle, and this one carries every deploy script (so every contract's
+ * bytecode) and loads only on `/offline/`. What a game's world must export is
+ * listed in `./game.ts`. The reference game's own tests import it by its path
+ * (`#lib/placement/offline.js`), so they test this world wherever it is kept.
  */
 
 /**
