@@ -13,7 +13,7 @@ import {TABLE_SEATS} from '#lib/game/lobby/lobby.js';
  * THE OFFLINE TABLE'S GAME-AGNOSTIC HALF (stratagems' plan, step OT3, OT3-2):
  * who creates the table, the boot's steps around the game's stake, and the
  * panel's names for the seats. The steps against a real world (a chain, the
- * game's deploy, its factory) are `test/lib/embedded/world.test.ts`'s.
+ * game's deploy, its factory) are `test/lib/placement/embedded-world.test.ts`'s.
  */
 
 const ALICE = '0x70997970C51812dc3A010C7d01b50e0d17dc79C8' as const;
