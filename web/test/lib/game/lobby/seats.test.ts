@@ -20,7 +20,7 @@ import {
  * Everything here is pure, so it is tested by stating a number and reading a
  * table. What it cannot test is the interesting half - that a world provisions
  * the seats it was handed - because only a chain can answer that; see
- * `test/lib/embedded/world.test.ts`, which reads the count back off
+ * `test/lib/placement/embedded-world.test.ts`, which reads the count back off
  * `getAttendance` rather than off a table this code built.
  */
 describe('the seats at a table', () => {

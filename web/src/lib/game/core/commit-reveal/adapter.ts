@@ -70,7 +70,7 @@ export function buildRevealTransactions<TAction>(params: {
 			functionName: 'reveal',
 			args: [
 				params.player,
-				chunk.actions,
+				chunk.value,
 				params.secret,
 				chunk.furtherActions,
 				zeroAddress,
@@ -443,7 +443,7 @@ export function createCommitRevealContractAdapter<
 					// a forfeit. Here the player reveals for themselves.
 					args: [
 						params.onchainIdentity(identity),
-						chain[i].actions,
+						chain[i].value,
 						secret,
 						chain[i].furtherActions,
 						zeroAddress,

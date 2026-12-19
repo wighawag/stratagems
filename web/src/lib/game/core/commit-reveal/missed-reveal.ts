@@ -287,7 +287,7 @@ export function createMissedReveal<
 							functionName: 'acknowledgeMissedReveal',
 							args: [
 								params.onchainIdentity(player),
-								chunk.actions,
+								chunk.value,
 								owed.secret,
 								chunk.furtherActions,
 							],

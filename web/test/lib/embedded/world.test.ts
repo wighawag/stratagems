@@ -1,4 +1,5 @@
 import {describe, it, expect, afterEach} from 'vitest';
+import {get} from 'svelte/store';
 import {createContext} from '#lib/context/index.js';
 import {createEmbeddedWorld, type EmbeddedWorld} from '#lib/embedded/index.js';
 import buildTimeDeployments from '#lib/deployments.js';
@@ -47,7 +48,10 @@ import {
 // from the generated `#lib/deployments`', so a context that fell back to the
 // build-time chain fails every assertion.
 
-const CHAIN_ID = 9007199254740123;
+const DEPLOYER =
+	'0xac0974bec39a17e36ba4a6b4d238ff944bacb478cbed5efcae784d7bf4f2ff80' as const;
+const ADMIN =
+	'0x59c6995e998f97a5a0044966f0945389dc9e86dae88c7a8412f4603b6b78690d' as const;
 const DEPLOYER_ADDRESS = '0xf39Fd6e51aad88F6F4ce6aB8827279cffFb92266';
 const BENEFICIARY_ADDRESS = '0x70997970C51812dc3A010C7d01b50e0d17dc79C8';
 // The human: neither payer, nor any seat the world plays (those are hardhat's
@@ -69,9 +73,8 @@ async function buildWorld(overrides?: {provision?: Provision}) {
 	return createEmbeddedWorld({
 		chainId: CHAIN_ID,
 		chain: {
-			name: 'Offline',
+			name: 'Embedded',
 			nativeCurrency: {name: 'Ether', symbol: 'ETH', decimals: 18},
-			properties: {...config.chains[31337].properties},
 		},
 		rocketh: {config: config as never, extensions},
 		environment: OFFLINE_DEPLOYMENT.environment,
@@ -118,6 +121,7 @@ describe('stratagems\u2019 offline world', () => {
 		// the Manual policy reads no clock, and no local deploy has one
 		expect(contracts.Time).toBeUndefined();
 
+		// And the chain agrees it is that chain.
 		const chainId = await world.provider.request({method: 'eth_chainId'});
 		expect(BigInt(chainId as string)).toBe(BigInt(CHAIN_ID));
 	});
@@ -145,7 +149,7 @@ describe('stratagems\u2019 offline world', () => {
 			establishConnection: world.establishConnection,
 		});
 		expect(context.deployments).toBe(world.deployments);
-		expect(context.deployments.get().chain.id).toBe(CHAIN_ID);
+		expect(get(context.deployments).chain.id).toBe(CHAIN_ID);
 		expect(context.publicClient.chain?.id).toBe(CHAIN_ID);
 	});
 

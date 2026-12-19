@@ -77,10 +77,10 @@ contracts/src/tokens
 contracts/deploy/001_deploy_token.ts
 contracts/deploy/010_deploy_game.ts
 contracts/deploy/020_deploy_stake_sale.ts
-# The reference game's suites. The base's own suite (CommitRevealBase.test.ts) and
-# the folder's tsconfig are kept: they run here on Hardhat's node test runner.
+# The reference game's suites. The base's own suites (CommitReveal*.test.ts,
+# CyclePolicy.test.ts on the base's stub game since conquest-seams-4) and the
+# folder's tsconfig are kept: they run here on Hardhat's node test runner.
 contracts/test/js/Game.test.ts
-contracts/test/js/CyclePolicy.test.ts
 contracts/test/js/GasBudget.test.ts
 contracts/test/js/StakeSale.test.ts
 # The reference game's Simulation route held to its reveal (2026-10-31): the route
@@ -128,13 +128,10 @@ contracts/src/game/internal/UsingVirtualTime.sol
 # reference game's fuzd composition and HUD line arrive under placement/ too and
 # are covered by this entry; the layer's own module, web/src/lib/fuzd, is kept.
 web/src/lib/placement
-# Their tests, and the tests of the framework that drive the reference game's
-# fixtures: the canvas2d host test renders `placement/render`, and the two
-# context tests compose `#lib/placement/context`.
+# Their tests. (The framework's tests that drove the reference game's fixtures,
+# the canvas2d host and the two context tests, have fixtures of their own since
+# conquest-seams-4, and are kept.)
 web/test/lib/placement
-web/test/lib/game/render/canvas2d.svelte.test.ts
-web/test/lib/context/resume-on-gas.test.ts
-web/test/lib/context/setup-gate.test.ts
 # The reference game's e2e suites and its fixture. Since step 6b (2026-10-26)
 # stratagems runs the template's harness and its framework suites, with its own
 # cycle suite (e2e/tests/stratagems.e2e.ts, e2e/fixtures/stratagems.ts) in place

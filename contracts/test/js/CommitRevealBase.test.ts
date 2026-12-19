@@ -177,6 +177,22 @@ async function setup(orders: Order[], bond: bigint) {
 			})) as {hash: `0x${string}`; cycleNumber: bigint; bond: bigint},
 		total: async (kind: number) =>
 			(await env.read(Stub, {functionName: 'totalOf', args: [kind]})) as bigint,
+		committedCycle: async () =>
+			(await env.read(Stub, {
+				functionName: 'getCommittedCycle',
+				args: [identity],
+			})) as bigint,
+		/** What the stub's `_onRevealMissed` saw: how often, and the last cycle. */
+		missed: async () => ({
+			times: (await env.read(Stub, {
+				functionName: 'timesMissed',
+				args: [identity],
+			})) as bigint,
+			cycleNumber: (await env.read(Stub, {
+				functionName: 'lastMissedCycle',
+				args: [identity],
+			})) as bigint,
+		}),
 	};
 
 	function send(
@@ -354,5 +370,56 @@ describe('the commit-reveal base, under a second game', function () {
 		});
 		expect(await game.read.reserve(game.identity)).toEqual(100n - 30n);
 		expect(await game.read.reserve(idOf(game.delegate))).toEqual(0n);
+	});
+});
+
+describe("the base's missed-reveal hook and the committed cycle (CS6)", function () {
+	it('reads the committed cycle alone, as the commitment holds it', async function () {
+		const game = await setup(ORDERS, 30n);
+		expect(await game.read.committedCycle()).toEqual(
+			(await game.read.commitment()).cycleNumber,
+		);
+		expect(await game.read.committedCycle()).toEqual(BigInt(game.cycleNumber));
+		await game.toReveal();
+		await game.send(game.player, 'reveal', game.chunks[0]);
+		await game.send(game.player, 'reveal', game.chunks[1]);
+		expect(await game.read.committedCycle()).toEqual(0n);
+	});
+
+	it('tells the game the missed cycle once, when a commitment shown over several chunks closes', async function () {
+		const game = await setup(ORDERS, 30n);
+		await game.toNextCycle();
+
+		await game.send(game.stranger, 'acknowledgeMissedReveal', game.chunks[0]);
+		expect(await game.read.missed()).toEqual({times: 0n, cycleNumber: 0n});
+
+		await game.send(game.stranger, 'acknowledgeMissedReveal', game.chunks[1]);
+		expect(await game.read.missed()).toEqual({
+			times: 1n,
+			cycleNumber: BigInt(game.cycleNumber),
+		});
+	});
+
+	it('tells the game the missed cycle once on a settlement without the chunks', async function () {
+		const game = await setup(ORDERS, 30n);
+		await game.toNextCycle();
+
+		await game.env.execute(game.Stub, {
+			account: game.player,
+			functionName: 'forfeitMissedReveal',
+			args: [game.identity],
+		});
+		expect(await game.read.missed()).toEqual({
+			times: 1n,
+			cycleNumber: BigInt(game.cycleNumber),
+		});
+	});
+
+	it('does not call it for a reveal that lands', async function () {
+		const game = await setup(ORDERS, 30n);
+		await game.toReveal();
+		await game.send(game.player, 'reveal', game.chunks[0]);
+		await game.send(game.player, 'reveal', game.chunks[1]);
+		expect(await game.read.missed()).toEqual({times: 0n, cycleNumber: 0n});
 	});
 });

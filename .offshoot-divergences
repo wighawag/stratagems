@@ -57,6 +57,5 @@ web/.gitignore                            also ignores the indexed states and th
 web/.prettierignore                       also ignores the indexed states, the processor bundle and robots.txt
 web/vite.plugins.ts                       Sentry error reports when a token is set, the worker and build settings, and the processor bundle served in dev, in the file whose job is to differ
 web/test/lib/embedded/world.test.ts       the test of stratagems' offline.ts
-web/test/lib/offline-players.test.ts      the test of stratagems' offline-players.ts
 web/test/lib/app-world.ts                 the world test constants name stratagems' contracts package, its deploy scripts, the accounts they deploy as and its contract, Stratagems, so the template's deployments and offline-world tests run here
 web/e2e/routes.ts                         `MAIN_PAGE.contract` is the game's contract, Stratagems

@@ -12,7 +12,7 @@ import type {SubmissionStorageFormat} from '#lib/game/core/commit-reveal/storage
 /**
  * A PLAYED SEAT'S STRATEGY, ITS RANDOM SOURCE AND ITS STORED TURN, without a
  * chain: what a game's own pass relies on when it asks a seat for its turn.
- * The world test (`test/lib/offline-players.test.ts`) drives the same pieces
+ * The world test (`test/lib/placement/offline-players.test.ts`) drives the same pieces
  * against a chain.
  */
 
