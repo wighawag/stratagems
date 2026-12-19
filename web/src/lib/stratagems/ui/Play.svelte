@@ -119,7 +119,7 @@
 	     because it means nothing without a canvas under it. The rail is shared;
 	     the sentence describing what is bought is this game's, and it lives with
 	     the rest of the stake's vocabulary in `#lib/stratagems/stake.js` so that a
-	     branch which stakes something else does not have to edit this route. -->
+	     branch which stakes something else does not have to edit this page. -->
 		<AcquireModal
 			acquisition={game.acquisition}
 			explanation={STAKE.acquireExplanation}
