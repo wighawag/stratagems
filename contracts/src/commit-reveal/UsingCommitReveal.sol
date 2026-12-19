@@ -44,7 +44,9 @@ import {CommitReveal} from "./CommitReveal.sol";
 /// {UsingCommitRevealLobby}, which is the one route that reaches them. Each
 /// runs once per table (or once per member forfeited), outside every reveal
 /// phase of the cycle it writes for, so what it writes is the same for every
-/// reveal of that cycle, in whatever order they land.
+/// reveal of that cycle, in whatever order they land. A fourth,
+/// {_onRevealMissed}, runs once per missed commitment, with the cycle it was
+/// made in, for a penalty that is game state dated by that cycle.
 ///
 /// A GAME'S ACTIONS NEVER COME IN. A game keeps its own typed routes, hashes
 /// its own action type in the one encoding
@@ -422,6 +424,14 @@ abstract contract UsingCommitReveal is
         return CommitReveal.commitmentOf(player);
     }
 
+    /// @notice The cycle `player`'s open commitment was made in, zero for
+    ///         none. ONE SLOT, where {_commitmentOf} loads the commitment's two:
+    ///         for a game that reads only when a player committed (a penalty
+    ///         dated by the missed cycle, read at every touch of what it owns).
+    function _committedCycleOf(uint256 player) internal view returns (uint64) {
+        return CommitReveal.committedCycleOf(player);
+    }
+
     /// @notice Bond part of a reserve to a turn this cycle. `player` must
     ///         already be resolved by {_playerOf}.
     function _makeCommitment(
@@ -531,6 +541,12 @@ abstract contract UsingCommitReveal is
             CommitReveal.closeRevealedChunk(chunk, amount);
             return amount;
         }
+        // The missed cycle, read while the commitment still holds it: the last
+        // chunk closes it.
+        uint64 missedCycle =
+            chunk.furtherActions == bytes24(0)
+                ? CommitReveal.committedCycleOf(chunk.player)
+                : 0;
         uint256 charged = CommitReveal.closeMissedChunk(chunk, amount);
         taken = _forfeit(chunk.player, charged);
         emit CommitmentVoid(
@@ -540,6 +556,9 @@ abstract contract UsingCommitReveal is
             chunk.furtherActions,
             taken
         );
+        if (missedCycle != 0) {
+            _onRevealMissed(chunk.player, missedCycle);
+        }
     }
 
     /// @notice Settle a missed reveal WITHOUT its chunks: the whole remaining
@@ -560,12 +579,14 @@ abstract contract UsingCommitReveal is
     function _forfeitMissedReveal(address sender, uint256 id) internal {
         uint256 player = _playerOf(sender, id);
         (uint64 cycleNumber, ) = _cycleNumber();
+        uint64 missedCycle = CommitReveal.committedCycleOf(player);
         (bytes24 head, uint256 bond) = CommitReveal.voidCommitment(
             player,
             cycleNumber
         );
         uint256 forfeited = _forfeit(player, bond);
         emit CommitmentVoid(player, cycleNumber, head, bytes24(0), forfeited);
+        _onRevealMissed(player, missedCycle);
     }
 
     //-------------------------------------------------------------------------
@@ -644,6 +665,21 @@ abstract contract UsingCommitReveal is
     ) internal virtual returns (uint256 forfeited) {
         return CommitReveal.debit(player, amount);
     }
+
+    /// @notice A missed commitment has closed: what the game does about the
+    ///         cycle it missed. Empty by default.
+    /// @param cycleNumber The cycle the commitment was made in, which it no
+    ///        longer holds.
+    /// @dev ONCE PER COMMITMENT, after its last {_forfeit}, on both settlement
+    ///      routes: the last chunk shown ({_closeChunk}), or none
+    ///      ({_forfeitMissedReveal}). {_forfeit} runs once per missed chunk and
+    ///      is not told the cycle; a game whose penalty is game state dated by
+    ///      the missed cycle (a miss counted, a system left unattended) folds it
+    ///      here, once.
+    function _onRevealMissed(
+        uint256 player,
+        uint64 cycleNumber
+    ) internal virtual {}
 
     /// @notice WHERE THE CYCLE IS. The seam the cycle policy varies at.
     /// @dev A game with a fourth policy overrides this one function; a game
