@@ -22,7 +22,7 @@ import {existsSync, readFileSync} from 'node:fs';
  * That looks like dead code and it is not: it is what keeps the page identical
  * on both nodes. Delete the unused props as a tidy-up and the page has to
  * change on the branch too, which doubles the branch's shared-file budget and
- * puts a permanent conflict into a route both nodes keep editing. The tidy-up
+ * puts a permanent conflict into a page both nodes keep editing. The tidy-up
  * is also the kind of change that passes every other test in the tree, which is
  * why the rule is written as a test rather than as a comment.
  *
@@ -42,11 +42,19 @@ import {existsSync, readFileSync} from 'node:fs';
 
 const root = new URL('..', import.meta.url).pathname;
 /** The game's page, where `#app-specific/play` points (a path under the web root). */
-const PAGE = (
-	JSON.parse(readFileSync(`${root}package.json`, 'utf8')) as {
-		imports: Record<string, string>;
+const PAGE = (() => {
+	const target = (
+		JSON.parse(readFileSync(`${root}package.json`, 'utf8')) as {
+			imports?: Record<string, string>;
+		}
+	).imports?.['#app-specific/play'];
+	if (!target) {
+		throw new Error(
+			"web/package.json has no #app-specific/play import: point it at the game's page",
+		);
 	}
-).imports['#app-specific/play'].replace(/^\.\//, '');
+	return target.replace(/^\.\//, '');
+})();
 
 /**
  * The module the page imports `loadCanvasComponent` from, as a path under the

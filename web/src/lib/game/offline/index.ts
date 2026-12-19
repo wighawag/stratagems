@@ -1,6 +1,7 @@
 /**
  * AN OFFLINE WORLD OF A COMMIT-REVEAL GAME, as steps a game's offline world
- * (the module its `#app-specific/offline` names) composes (K2-5, jolly-roger's plan `template-tree-features.md`).
+ * (the module its `#app-specific/offline` names) composes (K2-5, jolly-roger's
+ * plan `template-tree-features.md`).
  *
  * jolly-roger's `#lib/offline-world.js` opens the world, keeps its boot and
  * connects its wallet: what every app's world does. This is what every

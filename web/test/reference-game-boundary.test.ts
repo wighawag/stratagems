@@ -25,9 +25,12 @@ import {execFileSync} from 'node:child_process';
 const root = new URL('..', import.meta.url).pathname;
 const GAME = 'src/lib/placement/';
 
-/** An import of the reference game: `#lib/placement/...`, or a relative path into it. */
+/**
+ * An import of the reference game: `#lib/placement/...` (or SvelteKit's
+ * `$lib/placement/...`), or a relative path into it.
+ */
 const IMPORTS_THE_GAME =
-	/(?:from\s*|import\s*\(\s*|import\s+)['"](?:#lib\/placement\/|(?:\.\.?\/)+(?:[\w-]+\/)*placement\/)/;
+	/(?:from\s*|import\s*\(\s*|import\s+)['"](?:[#$]lib\/placement\/|(?:\.\.?\/)+(?:[\w-]+\/)*placement\/)/;
 
 function sourceFiles(): string[] {
 	// Tracked files only, so a stray scratch file cannot fail the suite.

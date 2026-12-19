@@ -17,7 +17,9 @@
  *
  * - `#app-specific/offline`, the game's offline world (`./offline.ts` here). It
  *   exports `offlineWorld` (the world's status store), its type
- *   `OfflineWorldStatus`, `startOfflineWorld({table})` and
+ *   `OfflineWorldStatus` (an `OfflineBootStatus` of `#lib/offline-world.js`
+ *   whose `Ready` carries `{world, context: {context, start}}`, which the
+ *   `/offline/` route mounts), `startOfflineWorld({table})` and
  *   `CHAIN_ID_STORAGE_KEY`; and may export `startOfflineTable(choice)` with
  *   `TABLE_STORAGE_KEY` (its tables, offline), `LOCAL_HUMANS_AT_MOST` (hotseat),
  *   `AI_LEVELS` and `AI_DEFAULT_LEVEL` (how its world's seats may play), which
