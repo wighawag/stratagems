@@ -11,6 +11,7 @@
 		"#app-specific/e2e": "./e2e/routes.ts",
 		"#app-specific/offline": "./src/lib/placement/offline.js",
 		"#app-specific/play": "./src/lib/placement/ui/Play.svelte",
+		"#app-specific/test-world": "./test/lib/app-world.ts",
 		"#ui/*": "./src/lib/shadcn/ui/*"
 	},
 	"devDependencies": {
