@@ -19,9 +19,9 @@ import type {SubmissionState} from '#lib/game/core/submission.js';
  */
 
 /** Any game's action: the wiring never looks inside one. */
-type Placement = {cellID: bigint};
+type Action = {id: bigint};
 
-type State = SubmissionState<Placement>;
+type State = SubmissionState<Action>;
 
 /**
  * The framework's wiring with the classification of the failure a game hands it, which
@@ -29,7 +29,7 @@ type State = SubmissionState<Placement>;
  * constructs at its own boundary, not a fresh look at the node's wording.
  */
 function resumeWhenGasArrives(
-	params: Omit<Parameters<typeof resumeWhen<Placement>>[0], 'isOutOfGas'>,
+	params: Omit<Parameters<typeof resumeWhen<Action>>[0], 'isOutOfGas'>,
 ) {
 	return resumeWhen({
 		...params,
@@ -58,7 +58,7 @@ const outOfGas = (during: 'commit' | 'reveal'): State => ({
 	step: 'Error',
 	during,
 	cycleNumber: 3,
-	actions: [{cellID: 1n}],
+	actions: [{id: 1n}],
 	message: 'Not enough gas to send this move.',
 	error: new SignerOutOfFundsError(new Error('insufficient funds')),
 });
@@ -106,7 +106,7 @@ describe('resuming a submission when gas arrives', () => {
 			step: 'Error',
 			during: 'commit',
 			cycleNumber: 3,
-			actions: [{cellID: 1n}],
+			actions: [{id: 1n}],
 			message: 'The commitment was rejected by the contract',
 			error: new Error('The commitment was rejected by the contract'),
 		});
@@ -127,7 +127,7 @@ describe('resuming a submission when gas arrives', () => {
 		const submission = fakeSubmission({
 			step: 'Committed',
 			cycleNumber: 3,
-			actions: [{cellID: 1n}],
+			actions: [{id: 1n}],
 			hash: '0xabc',
 		} as unknown as State);
 		const balance = writable<{step: string; value?: bigint}>({
