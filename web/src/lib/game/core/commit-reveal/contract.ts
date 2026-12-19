@@ -7,15 +7,16 @@
  * `getReserve`, `withdrawFromReserve`, `getCommitment`, `makeCommitment`,
  * `reveal`, `acknowledgeMissedReveal` and `forfeitMissedReveal`, under those
  * names, with those signatures. ONE THING DIFFERS between games, and it is the
- * action: the game's typed routes take `Placement[]` in one game and `Move[]`
- * in another (Solidity has no generics, so the base hands each game the digest
- * and a game keeps its own typed `reveal`).
+ * chunk a reveal opens: the game's typed routes take `Placement[]` in one game,
+ * `Move[]` in another, and a struct of fleet actions and messages in a third
+ * (Solidity has no generics, so the base hands each game the digest and a game
+ * keeps its own typed `reveal`).
  *
  * So the module is generic over the identity and the action, the way the
  * skeleton beside it is, and a game tells it three things: which contract
  * (its address and ABI), how its identity is spelled as the contract's
- * `uint256 player`, and the ABI components of one action, which is what the
- * commitment hash is taken over.
+ * `uint256 player`, and the ABI components of one action (or the shape of its
+ * chunk), which is what the commitment hash is taken over.
  */
 import type {Abi, AbiParameter} from 'viem';
 import type {PlayerIdentity} from '../seams';
@@ -27,20 +28,52 @@ export type CommitRevealContract = {
 };
 
 /**
- * What a game's ACTION is, to the contract.
+ * What a game's ACTION is, to the contract, and what one CHUNK of a turn is.
  *
- * `components` is the action struct's ABI, exactly as the game's `reveal`
+ * Most games reveal a chunk as one list of their action, and give only
+ * `components`: the action struct's ABI, exactly as the game's `reveal`
  * declares it (`[{name: 'cellID', type: 'uint64'}]` for the reference game).
  * The action value itself is passed to viem as it is, so a game's action type
  * is the object viem encodes that struct from.
  *
- * It must match the game's Solidity digest exactly - same types, same order. A
- * mismatch is not a compile error and not a failed read: the commit succeeds,
- * and the reveal reverts with `CommitmentHashNotMatching` once the player's
- * stake is already bonded.
+ * A game whose chunk is NOT one list gives `chunk` instead (see
+ * {@link ChunkShape}): conquest's chunk is its fleet actions and, in a turn's
+ * last chunk, its messages.
+ *
+ * Either must match the game's Solidity digest exactly - same types, same
+ * order. A mismatch is not a compile error and not a failed read: the commit
+ * succeeds, and the reveal reverts with `CommitmentHashNotMatching` once the
+ * player's stake is already bonded.
  */
-export type ActionEncoding = {
+export type ActionEncoding<TAction = any> =
+	| {components: readonly AbiParameter[]; chunk?: undefined}
+	| {components?: undefined; chunk: ChunkShape<TAction>};
+
+/**
+ * A CHUNK THAT IS A STRUCT, assembled from the turn's actions.
+ *
+ * THE TURN STAYS ONE LIST of the game's actions everywhere in the framework (the
+ * submission, what is stored of it, the recovery check, the missed-reveal
+ * settlement, a scheduler); only here is it shaped into what the contract
+ * hashes and receives. The actions that `counts` are cut into chunks of
+ * `actionsPerReveal`, exactly as a one-list chunk is; the others are CARRIED,
+ * all of them in the turn's last chunk, and never change the cut. Each chunk is
+ * then `assemble(counted, carried)` (carried empty for all but the last), hashed
+ * as `abi.encode(secret, thatStruct, furtherActions)` and sent as the second
+ * argument of `reveal` and `acknowledgeMissedReveal`.
+ *
+ * `components` is the chunk struct's ABI, as the game's `reveal` declares that
+ * parameter, and `assemble` returns the object viem encodes it from.
+ */
+export type ChunkShape<TAction> = {
 	components: readonly AbiParameter[];
+	/** Whether this action counts toward `actionsPerReveal`. */
+	counts: (action: TAction) => boolean;
+	/** The struct one chunk is: its counted actions, and what it carries. */
+	assemble: (
+		counted: readonly TAction[],
+		carried: readonly TAction[],
+	) => unknown;
 };
 
 /**

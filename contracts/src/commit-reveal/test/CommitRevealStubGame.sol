@@ -31,6 +31,10 @@ contract CommitRevealStubGame is UsingCommitReveal, UsingDelegation {
     /// @notice the board: accumulated quantity per kind, so reveals commute
     mapping(uint8 kind => uint256 quantity) public totalOf;
 
+    /// @notice what {_onRevealMissed} was told: how often, and the last cycle
+    mapping(uint256 player => uint256 times) public timesMissed;
+    mapping(uint256 player => uint64 cycleNumber) public lastMissedCycle;
+
     constructor(
         CommitRevealConfig memory config,
         uint256 unitCost,
@@ -127,6 +131,18 @@ contract CommitRevealStubGame is UsingCommitReveal, UsingDelegation {
         uint256 player
     ) external view returns (Commitment memory) {
         return _commitmentOf(player);
+    }
+
+    function getCommittedCycle(uint256 player) external view returns (uint64) {
+        return _committedCycleOf(player);
+    }
+
+    function _onRevealMissed(
+        uint256 player,
+        uint64 cycleNumber
+    ) internal override {
+        timesMissed[player] += 1;
+        lastMissedCycle[player] = cycleNumber;
     }
 
     function getCycle() external view returns (Cycle memory) {
