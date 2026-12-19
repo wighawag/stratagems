@@ -35,8 +35,9 @@ import OfflineWorldBar from '#lib/ui/offline-world/OfflineWorldBar.svelte';
  *
  * The same reason `offline-lobby.ts` is a module: `+page.ts` should say WHICH
  * chrome and nothing else, and the reasoning above is about this world, not about
- * a route's data-loading. It sits beside `offline.ts` and `offline-lobby.ts`
- * because it is the third thing this app composes around the same world.
+ * a route's data-loading. It sits beside `offline-lobby.ts` and `offline-exits.ts`
+ * because it is one more thing this app composes around the game's world
+ * (`#app-specific/offline`).
  *
  * ## Why the declaration is not the trap a per-repo answer usually is
  *

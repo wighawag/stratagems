@@ -67,7 +67,7 @@
   },
   "scripts": {
     "prepare": "pnpm compile && tsc",
-    "_prepare": "`tsc` is part of prepare because `dist` is a BUILD INPUT for the web workspace, not just a publish artifact: web/src/lib/offline.ts imports this package's deploy scripts and rocketh config to run them in the browser (the offline world), and every one of those export paths resolves into dist. Without it a fresh clone or worktree fails `web check` with module-resolution errors that say nothing about this package. The template's contracts package does the same, for the same reason.",
+    "_prepare": "`tsc` is part of prepare because `dist` is a BUILD INPUT for the web workspace, not just a publish artifact: web/src/lib/stratagems/offline.ts imports this package's deploy scripts and rocketh config to run them in the browser (the offline world), and every one of those export paths resolves into dist. Without it a fresh clone or worktree fails `web check` with module-resolution errors that say nothing about this package. The template's contracts package does the same, for the same reason.",
     "docgen": "ldenv -m localhost pnpm rocketh-doc -e @@MODE --except-suffix _Implementation,_Proxy,_Router,_Route -t docs_templates/{{contracts}}.hbs @@",
     "node:local": "BLOCK_TIME=${BLOCK_TIME:-1} ldenv localup-ethereum node --port @@PORT_NODE -- hardhat --network node node --hostname 0.0.0.0",
     "node:purgatory": "ldenv purgatory --port @@PORT_RPC --rpc-url http://localhost:@@PORT_NODE --db @@{STATE_DIR:-.}/purgatory.db",

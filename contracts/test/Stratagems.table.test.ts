@@ -873,7 +873,7 @@ describe('a table ends, and has a winner', function () {
  * the deploy the tab makes, under the `offline` environment itself, so a table
  * runs the world's clock (the Manual cycle, both durations zero); its seats
  * staked by the tokens' beneficiary with exactly the table's stake, after one
- * ordinary allowance, as `web/src/lib/offline.ts` stakes them; started, played
+ * ordinary allowance, as `web/src/lib/stratagems/offline.ts` stakes them; started, played
  * to its end by its members with nobody waiting on a clock, a commit then
  * refused, settled by anyone, its scores recorded and a withdrawal allowed.
  */

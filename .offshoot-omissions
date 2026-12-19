@@ -114,14 +114,15 @@ contracts/src/game/internal/UsingVirtualTime.sol
 # file the template adds under it is covered in advance. FOR EVER: a game replaces
 # the template's game.
 #
-# NOT LISTED since step O (2026-10-26): the offline world. stratagems has its own
-# `#lib/offline.ts`, `#lib/offline-players.ts` and their tests
-# (`test/lib/offline-players.test.ts`, `test/lib/embedded/world.test.ts`) AT the
-# template's paths, as reveal-or-die does, so a cascade that touches the
-# template's arrives as a conflict on our file, resolved to ours; and it carries
-# the template's `offline-chrome.ts`, `offline-lobby.ts`, `ui/offline-world/`,
-# `routes/offline/` and `test/lib/offline-lobby.test.ts` at the stem's bytes,
-# since they import only `#lib/offline`'s names.
+# NOT LISTED since step O (2026-10-26): the offline world. stratagems has its own,
+# `web/src/lib/stratagems/offline.ts` and `offline-players.ts` (with their tests,
+# `test/lib/offline-players.test.ts` and `test/lib/embedded/world.test.ts`), and
+# the framework reaches it through `#app-specific/offline`, as it reaches the
+# online page through `#app-specific/play` (`stratagems/ui/Play.svelte`); the
+# template's `offline-chrome.ts`, `offline-lobby.ts`, `ui/offline-world/`,
+# `routes/offline/`, `routes/play/` and `test/lib/offline-lobby.test.ts` are
+# carried at the stem's bytes. (They sat at the template's paths until the
+# template moved its own world under `placement/`, 2026-12-19.)
 #
 # Since stratagems stems from `with/fuzd` (step 8 of the plan, 2026-10-30) the
 # reference game's fuzd composition and HUD line arrive under placement/ too and
@@ -214,3 +215,9 @@ web/static/icon.svg
 # CB1a and CB1b) and renamed it back.
 README.fuzd-pixi.md
 README.pixi-js.md
+
+# The template's test of its contracts package's sub-path export (`./js/*`),
+# read through two files of the template's own `contracts/js/`. stratagems'
+# contracts package has no `js/` and exports none: its TypeScript is the web
+# package's (`web/src/lib/stratagems`) and `common/`'s.
+web/test/lib/contracts-js-export.test.ts

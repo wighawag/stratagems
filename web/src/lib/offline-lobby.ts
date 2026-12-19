@@ -8,8 +8,8 @@ import type {AiLevel} from '#lib/game/core/strategy.js';
 import type {TableLobby} from '#lib/game/lobby/table.js';
 import {createWorldClaim, letGoOfWorld} from '#lib/embedded/claim.js';
 import * as app from '#app-specific';
-import * as offline from '#lib/offline.js';
-import {CHAIN_ID_STORAGE_KEY, startOfflineWorld} from '#lib/offline.js';
+import * as offline from '#app-specific/offline';
+import {CHAIN_ID_STORAGE_KEY, startOfflineWorld} from '#app-specific/offline';
 
 /**
  * THE OFFLINE WORLD'S LOBBY: the framework's lobby, wired to this world.
@@ -49,7 +49,7 @@ const HUMANS_STORAGE_KEY = 'offline-world:humans';
 
 /**
  * THE MOST PEOPLE AT THIS DEVICE THIS GAME'S WORLD CAN PLAY, which its own
- * `#lib/offline.js` says by exporting `LOCAL_HUMANS_AT_MOST` (its world is what
+ * `#app-specific/offline` says by exporting `LOCAL_HUMANS_AT_MOST` (its world is what
  * gives each of them an account, a stake and a turn). READ OFF THE MODULE
  * rather than imported by name, as `context/index.ts` reads a game's `lobby`:
  * a game whose world has no hotseat declares nothing, and this file stays one
@@ -71,7 +71,7 @@ const LOCAL_HUMANS_AT_MOST =
 const LEVELS_STORAGE_KEY = 'offline-world:levels';
 
 /**
- * THE LEVELS THIS GAME'S WORLD SEATS MAY PLAY AT, which its `#lib/offline.js`
+ * THE LEVELS THIS GAME'S WORLD SEATS MAY PLAY AT, which its `#app-specific/offline`
  * says by exporting `AI_LEVELS` (its world is what plays them, with the game's
  * own strategy). Read off the module for the reason `LOCAL_HUMANS_AT_MOST` is:
  * a game whose world offers none declares nothing, and this file stays one git
@@ -83,7 +83,7 @@ const AI_LEVELS: readonly AiLevel[] =
 		: [];
 
 /**
- * THE LEVEL A WORLD SEAT STARTS AT in a fresh choice, which its `#lib/offline.js`
+ * THE LEVEL A WORLD SEAT STARTS AT in a fresh choice, which its `#app-specific/offline`
  * says by exporting `AI_DEFAULT_LEVEL`; read off the module like `AI_LEVELS`,
  * and `random` when it declares none.
  */
@@ -111,7 +111,7 @@ const GAME_LOBBY: TableLobby | undefined =
 	'lobby' in app ? (app as unknown as {lobby?: TableLobby}).lobby : undefined;
 
 /**
- * HOW THIS GAME'S WORLD SETS A TABLE UP, which its `#lib/offline.js` says by
+ * HOW THIS GAME'S WORLD SETS A TABLE UP, which its `#app-specific/offline` says by
  * exporting `startOfflineTable` beside `startOfflineWorld` (how a seat is
  * staked at a table is the game's, as what a world stakes is). Read off the
  * module for the reason `LOCAL_HUMANS_AT_MOST` is.
@@ -137,7 +137,7 @@ const START_OFFLINE_TABLE:
 		: undefined;
 
 /**
- * Where the world remembers its table's address (`#lib/offline.js`'s, which
+ * Where the world remembers its table's address (`#app-specific/offline`'s, which
  * writes it), forgotten with the world. Read off the module: a game whose
  * world has no tables has no such record.
  */
@@ -189,7 +189,7 @@ const tables: LobbyTables | undefined =
 
 const lobby: LobbyStore = createLobby({
 	// Both halves of "is there a world here" are this file's to answer, because
-	// the chain id is what the world keys everything by. See `#lib/offline.js`,
+	// the chain id is what the world keys everything by. See `#app-specific/offline`,
 	// which is what writes it.
 	gameAlreadyHere: () =>
 		typeof localStorage !== 'undefined' &&

@@ -9,6 +9,9 @@
     "#lib": "./src/lib/index.js",
     "#lib/*": "./src/lib/*",
     "#app-specific": "./src/lib/stratagems/game.js",
+    "#app-specific/e2e": "./e2e/routes.ts",
+    "#app-specific/offline": "./src/lib/stratagems/offline.js",
+    "#app-specific/play": "./src/lib/stratagems/ui/Play.svelte",
     "#ui/*": "./src/lib/shadcn/ui/*"
   },
   "devDependencies": {

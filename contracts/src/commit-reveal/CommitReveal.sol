@@ -264,8 +264,8 @@ library CommitReveal {
     ///        since a game for a fixed set of members that never ends can
     ///        never name a winner.
     /// @param options What the GAME reads at this table (a stake, a board's
-    ///        size), stored here because a game's route cannot be called from
-    ///        the lobby's: see {UsingCommitReveal-_gameOptions}.
+    ///        size), stored here because a game's other routes are not there
+    ///        when a table is opened: see {UsingCommitReveal-_gameOptions}.
     /// @dev A ROSTER IS A WHOLE MODE, NOT A SETTING: who the cycle waits for
     ///      starts as nobody and becomes the members only when the creator
     ///      starts the game, so a game cannot switch to it once open entry has
@@ -419,7 +419,9 @@ library CommitReveal {
     ///      cycle waits for the commitments made, not for the members, so a
     ///      forfeit there would unblock nothing and is refused. It settles
     ///      nothing: a past commitment left open is settled as any missed
-    ///      reveal is, and the reserve stays its owner's to withdraw.
+    ///      reveal is, and the reserve stays its owner's to withdraw. What it
+    ///      means in the game's own state is the game's
+    ///      ({UsingCommitReveal-_onMemberForfeited}).
     function forfeitMember(
         uint256 player,
         uint64 cycleNumber,

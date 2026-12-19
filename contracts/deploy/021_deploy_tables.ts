@@ -30,7 +30,7 @@ import {getConfig} from './.config/index.js';
  *
  * Runs wherever the world's script runs, the offline world included (step OT2
  * of the plan): a table there is played by the people at the device and the
- * world's seats (`web/src/lib/offline.ts`'s `startOfflineTable`), offered the
+ * world's seats (`web/src/lib/stratagems/offline.ts`'s `startOfflineTable`), offered the
  * world's own clock (see {@link tableCycleOf}). The world is untouched: it has
  * no lobby route, so nothing can open a roster on it.
  */

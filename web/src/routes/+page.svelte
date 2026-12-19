@@ -54,7 +54,7 @@
 			>
 		{/if}
 		<!-- OFFLINE IS A WORLD, NOT A DEMO: a chain in this tab, which is a route of
-		     the game's own (`routes/offline/` and `#lib/offline.js`), not the stem's
+		     the game's own (`routes/offline/` and `#app-specific/offline`), not the stem's
 		     `/offline-demo`.
 
 		     WHAT THE ENTRY PROMISES IS THAT CHAIN, and nothing about what is at
@@ -63,7 +63,7 @@
 		     word here naming one answer would be false somewhere downstream.
 
 		     A GAME INHERITS THIS ENTRY AND NOT THE WORLD BEHIND IT. `#lib/embedded/index.js`
-		     is the mechanism and cascades unchanged; `#lib/offline.js` names the
+		     is the mechanism and cascades unchanged; `#app-specific/offline` names the
 		     game's contracts, deploy scripts and stake, so a game that replaces the
 		     game replaces that too, and `offline.e2e.ts` is what says it can still
 		     finish a cycle. -->

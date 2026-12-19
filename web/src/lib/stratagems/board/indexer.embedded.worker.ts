@@ -5,7 +5,7 @@
  * chain), no publication (nobody snapshots a world), so the processor is
  * imported as a module, and its database is the world's, named by this worker's
  * own name (`stratagems-world-<chainId>`), kept across reloads and deleted with
- * the world (`deleteWorldIndex` in `#lib/offline.js`).
+ * the world (`deleteWorldIndex` in `#lib/stratagems/offline.js`).
  */
 import {hostWorldIndexer} from '#lib/indexer/host.js';
 import {stratagemsProcessor} from 'stratagems-indexer';

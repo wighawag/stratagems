@@ -8,7 +8,7 @@ import {readFileSync} from 'node:fs';
  *
  * A game has online tables when its `#app-specific` module exports a `lobby`
  * (`#lib/context/index.js` reads it); it offers them offline when its
- * `#lib/offline.js` exports `startOfflineTable` beside `startOfflineWorld`, which
+ * `#app-specific/offline` exports `startOfflineTable` beside `startOfflineWorld`, which
  * is the one half of an offline table only the game can write: how a seat is
  * staked at a table. The lobby offers the table whenever both are there
  * (`#lib/offline-lobby.js`), so nothing else is asked of a game.
@@ -48,7 +48,7 @@ describe('a game with online tables offers them offline', () => {
 		{timeout: 30_000},
 		async () => {
 			const app = (await import('#app-specific')) as Record<string, unknown>;
-			const offline = (await import('#lib/offline.js')) as Record<
+			const offline = (await import('#app-specific/offline')) as Record<
 				string,
 				unknown
 			>;
@@ -66,7 +66,7 @@ describe('a game with online tables offers them offline', () => {
 			if (hasTables) {
 				expect(
 					offersThem,
-					`${repo} has online tables (its #app-specific module exports a lobby) and its #lib/offline.js exports no startOfflineTable({table, cycles, gameOptions})`,
+					`${repo} has online tables (its #app-specific module exports a lobby) and its #app-specific/offline exports no startOfflineTable({table, cycles, gameOptions})`,
 				).toBe(true);
 			}
 		},

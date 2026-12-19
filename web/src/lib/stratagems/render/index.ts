@@ -13,7 +13,7 @@ import type {Container} from 'pixi.js';
 /** What the mounted surface hands the renderer. */
 export type GameSurface = Container;
 
-/** Loaded dynamically, and only in the browser: see `routes/play/+page.svelte`. */
+/** Loaded dynamically, and only in the browser: see `ui/Play.svelte`. */
 export const loadCanvasComponent = () =>
 	import('#lib/game/render/pixi/PixiCanvas.svelte');
 

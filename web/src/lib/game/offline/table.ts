@@ -13,6 +13,7 @@ import type {Table} from '#lib/game/lobby/seats.js';
 import {
 	offlineTableCreator,
 	seatTheOfflineTable,
+	type OfflineTableStartCall,
 } from '#lib/game/lobby/offline-table.js';
 import {worldChain, worldReader} from './chain';
 import type {OfflineWallet} from './wallet';
@@ -55,7 +56,8 @@ export function theWorldsGame(world: EmbeddedWorld): WhereTheGameIs {
  * account through the world's own wallet, unless its record (or the factory)
  * has it; every seat staked at it, unless its reserve there is funded; started,
  * unless it has (`#lib/game/lobby/offline-table.js`'s `seatTheOfflineTable`,
- * around the game's own `stake`). Each step asks the chain, so a reload or an
+ * around the game's own `stake`, and its `startCall` when its start takes
+ * arguments). Each step asks the chain, so a reload or an
  * interrupted boot repeats nothing. Then the records and the connection the
  * world composes everything else on, at the table.
  *
@@ -73,6 +75,11 @@ export async function openTheWorldsTable(params: {
 	at: TableAt;
 	/** The game's half: every seat staked at the table, unless it is. */
 	stake: (opened: ResolvedTable) => Promise<void>;
+	/**
+	 * How the game's table starts, when its start takes arguments: the call the
+	 * creator sends once every seat is staked. The base's `start()` when omitted.
+	 */
+	startCall?: OfflineTableStartCall;
 	/** Where the world's chain id is remembered (the game's key, a wire). */
 	chainIdKey: string;
 	/** Where the table's address is remembered (the game's key, a wire). */
@@ -104,6 +111,7 @@ export async function openTheWorldsTable(params: {
 		clock:
 			params.at.clock ?? defaultTableClockOf(lobby.factory(records).linkedData),
 		stake: params.stake,
+		...(params.startCall ? {startCall: params.startCall} : {}),
 		...(params.onStep ? {onStep: params.onStep} : {}),
 	});
 	if (opened.kind === 'incoherent') {

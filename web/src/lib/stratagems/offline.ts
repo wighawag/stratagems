@@ -20,7 +20,7 @@ import type {Context} from '#lib/context/types.js';
 import {
 	createOfflinePlayers,
 	type OfflinePlayer,
-} from '#lib/offline-players.js';
+} from './offline-players.js';
 import {createPublicClient, custom} from 'viem';
 import type {TableChoice} from '#lib/game/lobby/lobby.js';
 import {offlineSeatLabels} from '#lib/game/lobby/offline-table.js';
@@ -93,7 +93,7 @@ import {INDEXER_PREFIX} from '#lib/stratagems/board/prefix.js';
  *    by the world after sign-in and given gas like every seat, since offline it
  *    also pushes the manual cycle.
  * 4. **Who else is in it**: the table the lobby laid out, played by
- *    `#lib/offline-players.js`, which tops a seat up from the distributor rather
+ *    `#lib/stratagems/offline-players.js`, which tops a seat up from the distributor rather
  *    than freezing the board when its gems run out (P5).
  * 5. **Hotseat** (step H2): several people at this device, as many as the
  *    lobby was told when the world was created (`LOCAL_HUMANS_AT_MOST` is the

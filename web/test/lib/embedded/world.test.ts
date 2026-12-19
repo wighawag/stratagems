@@ -10,7 +10,7 @@ import {
 	stakeForEveryoneInTheWorld,
 	stakeForOfflinePlayer,
 	tableBoardAt,
-} from '#lib/offline.js';
+} from '#lib/stratagems/offline.js';
 import {
 	MOST_SEATS,
 	SEATS_BY_DEFAULT,

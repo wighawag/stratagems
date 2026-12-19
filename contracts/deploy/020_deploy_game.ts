@@ -82,7 +82,7 @@ export default deployScript(
 		// moves when everyone has acted and someone pushes it)
 		let cyclePolicy = 0;
 
-		// THE OFFLINE WORLD (`web/src/lib/offline.ts`, a chain in the player's tab):
+		// THE OFFLINE WORLD (`web/src/lib/stratagems/offline.ts`, a chain in the player's tab):
 		// the Manual policy with both durations zero, one decision and not three,
 		// since the contract refuses durations that disagree with the policy. An
 		// automined chain in a tab has no clock between transactions, so a timed

@@ -18,7 +18,7 @@ import {
 	stakeForEveryoneAtTheTable,
 	stakeForOfflinePlayer,
 	tableBoardAt,
-} from '#lib/offline.js';
+} from '#lib/stratagems/offline.js';
 import {readable} from 'svelte/store';
 import type {DeploymentsStore} from '#lib/deployments-store.js';
 import {lobby as gameLobby} from '#lib/context/index.js';
@@ -33,7 +33,7 @@ import {
 	positionsToRead,
 	type DecisionMeasure,
 } from '#lib/stratagems/strategy.js';
-import {createOfflinePlayers, turnFor} from '#lib/offline-players.js';
+import {createOfflinePlayers, turnFor} from '#lib/stratagems/offline-players.js';
 import {
 	SEATS_BY_DEFAULT,
 	seatsPlayedByTheWorld,

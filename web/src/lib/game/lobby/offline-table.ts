@@ -6,7 +6,7 @@
  * game's factory, the tab creates ONE table from the first person's account
  * (who is therefore its creator, and starts it), seats every seat by staking
  * at it, and starts it once they are all seated, so the page opens on its first
- * cycle. How a seat is STAKED is the game's (`#lib/offline.js`'s
+ * cycle. How a seat is STAKED is the game's (`#app-specific/offline`'s
  * `startOfflineTable`, as its world's stake is), and so is everything about
  * the context; what is here is creating the table, finding it again, and
  * starting it, each guarded by what the chain holds so that a reload, or a boot
@@ -27,7 +27,7 @@
  * AND THE BOOT'S GAME-AGNOSTIC HALF (stratagems' plan, step OT3, OT3-2): who
  * creates the table (`offlineTableCreator`), the boot's three steps around the
  * game's own stake (`seatTheOfflineTable`), and how the table's panel names
- * its seats (`offlineSeatLabels`). Every game's `#lib/offline.js` held the same
+ * its seats (`offlineSeatLabels`). Every game's `#app-specific/offline` held the same
  * copy of these until then; what stays the game's is how a seat is staked and
  * how an account's identity is spelled.
  */
@@ -72,6 +72,18 @@ export type OfflineTableCreator = {
 		value?: bigint;
 	}): Promise<`0x${string}`>;
 };
+
+/**
+ * WHAT A GAME'S TABLE IS STARTED WITH, when its start takes arguments (a map, a
+ * board drawn from the table's members): the call its creator sends, built
+ * once every seat is staked, from the table (`seatTheOfflineTable`'s
+ * `startCall`). Without one the base's `start()` is sent.
+ */
+export type OfflineTableStartCall = (
+	table: ResolvedTable,
+) => Promise<
+	Omit<Parameters<OfflineTableCreator['writeContract']>[0], 'address'>
+>;
 
 export type OfflineTableOpening =
 	| {kind: 'table'; table: ResolvedTable; created: boolean}
@@ -186,19 +198,23 @@ export async function openOfflineTable(params: {
  * START THE TABLE, unless it has started: by its creator, once every seat is
  * taken (OT1-6), so the page opens on its first cycle and the table's own
  * lobby screen, with its Start button and its invite link, is never shown
- * offline. Answers whether it sent the start.
+ * offline. Answers whether it sent the start. The call is the base's `start()`,
+ * or the game's (`call`), built only when the table has not started.
  */
 export async function startOfflineTableOnce(params: {
 	reader: Reader;
 	creator: OfflineTableCreator;
 	table: `0x${string}`;
+	call?: () => ReturnType<OfflineTableStartCall>;
 }): Promise<boolean> {
 	const roster = await readRoster(params.reader, params.table);
 	if (roster.started) return false;
+	const call = params.call
+		? await params.call()
+		: {abi: LOBBY_ABI, functionName: 'start'};
 	const hash = await params.creator.writeContract({
+		...call,
 		address: params.table,
-		abi: LOBBY_ABI,
-		functionName: 'start',
 	});
 	const receipt = await params.reader.waitForTransactionReceipt({hash});
 	if (receipt.status !== 'success') {
@@ -246,7 +262,8 @@ export function offlineTableCreator(
 /**
  * SET THE WORLD'S TABLE: open it (`openOfflineTable`), have the game stake
  * every seat at it (its `stake`, which asks the chain seat by seat, as a
- * world's stake does), and start it once (`startOfflineTableOnce`). Each step
+ * world's stake does), and start it once (`startOfflineTableOnce`, with the
+ * game's `startCall` when its start takes arguments). Each step
  * asks the chain first, so a reload or a boot interrupted half way repeats
  * nothing. A record the chain does not hold is answered as `incoherent`, with
  * nothing staked or started.
@@ -265,10 +282,15 @@ export async function seatTheOfflineTable(params: {
 	clock: TableClock;
 	/** The game's half: every seat staked at the table, unless it is. */
 	stake: (table: ResolvedTable) => Promise<void>;
+	/**
+	 * The game's start, when it takes arguments ({@link OfflineTableStartCall});
+	 * the base's `start()` when omitted.
+	 */
+	startCall?: OfflineTableStartCall;
 	/** What the boot is doing, for the page that waits on it. */
 	onStep?: (what: string) => void;
 }): Promise<OfflineTableOpening> {
-	const {stake, onStep, ...opening} = params;
+	const {stake, startCall, onStep, ...opening} = params;
 	onStep?.('setting the table');
 	const opened = await openOfflineTable(opening);
 	if (opened.kind !== 'table') return opened;
@@ -279,6 +301,7 @@ export async function seatTheOfflineTable(params: {
 		reader: params.reader,
 		creator: params.creator,
 		table: opened.table.address,
+		...(startCall ? {call: () => startCall(opened.table)} : {}),
 	});
 	return opened;
 }
