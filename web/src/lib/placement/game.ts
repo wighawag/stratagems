@@ -22,8 +22,12 @@
  *   `/offline/` route mounts), `startOfflineWorld({table})` and
  *   `CHAIN_ID_STORAGE_KEY`; and may export `startOfflineTable(choice)` with
  *   `TABLE_STORAGE_KEY` (its tables, offline), `LOCAL_HUMANS_AT_MOST` (hotseat),
- *   `AI_LEVELS` and `AI_DEFAULT_LEVEL` (how its world's seats may play), which
- *   the offline lobby reads off the module (`#lib/offline-lobby.js`).
+ *   `AI_LEVELS` and `AI_DEFAULT_LEVEL` (how its world's seats may play) and
+ *   `OFFLINE_MODES` (the modes its offline lobby offers, `['table']` or
+ *   `['world']`, best written `satisfies readonly LobbyMode[]` of
+ *   `#lib/game/lobby/lobby.js` so a misspelt mode is a compile error rather
+ *   than every mode offered; every mode it can play when absent, as here),
+ *   which the offline lobby reads off the module (`#lib/offline-lobby.js`).
  * - `#app-specific/play`, the game's page (`./ui/Play.svelte` here): a component
  *   with no props, rendered at `/play/` (the world's game, a table's at
  *   `?game=<address>`) and inside the offline world.

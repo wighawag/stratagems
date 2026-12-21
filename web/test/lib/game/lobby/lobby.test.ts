@@ -1,6 +1,10 @@
 import {describe, it, expect, beforeEach, afterEach, vi} from 'vitest';
 import {get} from 'svelte/store';
-import {createLobby, type TableChoice} from '#lib/game/lobby/lobby.js';
+import {
+	createLobby,
+	type LobbyMode,
+	type TableChoice,
+} from '#lib/game/lobby/lobby.js';
 import {SEAT_CHOICES, type Table} from '#lib/game/lobby/seats.js';
 import {
 	DEFAULT_TABLE_CYCLES,
@@ -436,6 +440,7 @@ function tabledGame(
 		alreadyHere?: boolean;
 		tables?: boolean;
 		options?: boolean;
+		modes?: readonly LobbyMode[];
 	} = {},
 ) {
 	const started: Table[] = [];
@@ -451,6 +456,7 @@ function tabledGame(
 		modeStorageKey: MODE_KEY,
 		cyclesStorageKey: CYCLES_KEY,
 		gameOptionsStorageKey: OPTIONS_KEY,
+		...(params.modes ? {modes: params.modes} : {}),
 		...(params.tables === false
 			? {}
 			: {
@@ -507,6 +513,86 @@ describe('a table or the world', () => {
 		lobby.chooseMode('table');
 		expect(get(lobby).mode).toBe('world');
 		expect(get(lobby).seatChoices).toEqual(SEAT_CHOICES);
+	});
+
+	it('offers a table only, and asks nothing, to a game that declares tables only', () => {
+		// A GAME WITH TABLES AND NO WORLD YET: the question would change nothing.
+		const {lobby, started, tables} = tabledGame({modes: ['table']});
+		lobby.enter();
+		expect(get(lobby)).toMatchObject({
+			step: 'Choosing',
+			mode: 'table',
+			modeChoices: ['table'],
+		});
+		expect(get(lobby).seatChoices).toEqual([2, 3, 4, 5, 6, 7, 8]);
+		lobby.chooseMode('world');
+		expect(get(lobby).mode).toBe('table');
+		lobby.sitDown(3);
+		expect(started).toHaveLength(0);
+		expect(tables).toHaveLength(1);
+		expect(tables[0].table).toHaveLength(3);
+		expect(store.get(MODE_KEY)).toBe('table');
+	});
+
+	it('offers the world only, and asks nothing, to a game with tables that declares the world only', () => {
+		const {lobby, started, tables} = tabledGame({modes: ['world']});
+		lobby.enter();
+		expect(get(lobby)).toMatchObject({mode: 'world', modeChoices: ['world']});
+		lobby.chooseMode('table');
+		expect(get(lobby).mode).toBe('world');
+		lobby.sitDown(4);
+		expect(tables).toHaveLength(0);
+		expect(started).toHaveLength(1);
+	});
+
+	it('offers what the game can play when what it declares leaves nothing', () => {
+		// Tables only, and no tables here: a lobby with no mode could start
+		// nothing, so the declaration is not obeyed.
+		const {lobby} = tabledGame({tables: false, modes: ['table']});
+		lobby.enter();
+		expect(get(lobby)).toMatchObject({mode: 'world', modeChoices: ['world']});
+	});
+
+	it('keeps the lobby\u2019s order whatever order the game declares in', () => {
+		const {lobby} = tabledGame({modes: ['world', 'table']});
+		lobby.enter();
+		expect(get(lobby)).toMatchObject({
+			mode: 'table',
+			modeChoices: ['table', 'world'],
+		});
+	});
+
+	it('goes back into a world that is here in a game that now offers tables only', () => {
+		// WHAT IS OFFERED IS NOT WHAT IS RESTORED: the world exists, and reading
+		// it as a table would boot a different game at its records.
+		store.set(SEATS_KEY, '4');
+		store.set(HUMANS_KEY, '1');
+		store.set(MODE_KEY, 'world');
+		const {lobby, started, tables} = tabledGame({
+			alreadyHere: true,
+			modes: ['table'],
+		});
+		lobby.enter();
+		expect(tables).toHaveLength(0);
+		expect(started).toHaveLength(1);
+		expect(started[0]).toHaveLength(4);
+		expect(get(lobby)).toMatchObject({mode: 'world', modeChoices: ['table']});
+	});
+
+	it('goes back into a table that is here in a game that now offers the world only', () => {
+		store.set(SEATS_KEY, '2');
+		store.set(HUMANS_KEY, '1');
+		store.set(MODE_KEY, 'table');
+		store.set(CYCLES_KEY, '4');
+		const {lobby, started, tables} = tabledGame({
+			alreadyHere: true,
+			modes: ['world'],
+		});
+		lobby.enter();
+		expect(started).toHaveLength(0);
+		expect(tables).toEqual([expect.objectContaining({cycles: 4})]);
+		expect(tables[0].table).toHaveLength(2);
+		expect(get(lobby)).toMatchObject({mode: 'table', modeChoices: ['world']});
 	});
 
 	it('takes the online table\u2019s seats at a table, and the world\u2019s in the world', () => {
