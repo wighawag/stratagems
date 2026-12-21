@@ -164,23 +164,33 @@
 	     asks for `h-full` and means it, exactly as it does online. That is what
 	     ADR-0007 (jolly-roger) exists for, and the reason this route spells no
 	     height of its own. -->
-	<Context context={$offlineWorld.context}>
-		<!-- HOTSEAT: while the device changes hands the handover REPLACES the
+	<!-- THE WORLD IS UP, said by the route rather than by its chrome: a game
+	     may declare no chrome at all (`OFFLINE_CHROME`), and the suites still
+	     need to know the world booted and which one it is. `contents`, so the
+	     handle adds no box and the game below keeps the whole region. -->
+	<div
+		class="contents"
+		data-offline-world
+		data-chain-id={String($offlineWorld.world.chainId)}
+	>
+		<Context context={$offlineWorld.context}>
+			<!-- HOTSEAT: while the device changes hands the handover REPLACES the
 		     game rather than covering it, so nothing of the previous person's
 		     turn stays mounted. The context stays, because the world keeps
 		     running underneath (its seats, its advance, the revealer). A world
 		     with one person at it never sets a hotseat, and this is `Play`. -->
-		{#if $hotseat.step === 'Inactive' || $hotseat.step === 'Playing'}
-			<Play />
-		{:else}
-			<Handover current={$hotseat} onBegin={() => void hotseat.begin()} />
-		{/if}
-		<!-- The app's own overlays, bound to THIS world. Without them the flows this
+			{#if $hotseat.step === 'Inactive' || $hotseat.step === 'Playing'}
+				<Play />
+			{:else}
+				<Handover current={$hotseat} onBegin={() => void hotseat.begin()} />
+			{/if}
+			<!-- The app's own overlays, bound to THIS world. Without them the flows this
 		     game opens (authorising the browser's key, topping it up) drive stores
 		     nothing on screen is reading, and the button appears to do nothing. See
 		     the file for what is deliberately not in it. -->
-		<InWorld />
-	</Context>
+			<InWorld />
+		</Context>
+	</div>
 {:else if $offlineLobby.step === 'Saved'}
 	<!-- AN ARRIVAL AT A BROWSER THAT HOLDS A GAME: continue it, or start a new
 	     one. Continuing is the primary action; a new game throws the saved one
