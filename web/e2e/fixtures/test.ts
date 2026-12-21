@@ -598,6 +598,34 @@ export async function chooseTheWorld(page: Page): Promise<void> {
 }
 
 /**
+ * THE OFFLINE WORLD IS UP: the route's own handle (`data-offline-world` in
+ * `routes/offline/+page.svelte`), rendered once the chain, the deploy and the
+ * connection have all happened. Read off the route rather than the world's
+ * bar, because a game may declare no chrome on that surface (`OFFLINE_CHROME`
+ * of its `#app-specific/offline`), and the world is up all the same.
+ */
+export function theOfflineWorld(page: Page) {
+	return page.locator('[data-offline-world]');
+}
+
+/** Wait for the offline world to be up (see {@link theOfflineWorld}). */
+export async function expectTheOfflineWorldUp(
+	page: Page,
+	timeout = 120_000,
+): Promise<void> {
+	await expect(theOfflineWorld(page)).toHaveCount(1, {timeout});
+}
+
+/**
+ * THE CHAIN ID OF THE OFFLINE WORLD ON SCREEN, off the route's handle: the
+ * proof that two visits show the same world, or a new one.
+ */
+export async function offlineWorldChainId(page: Page): Promise<string> {
+	await expectTheOfflineWorldUp(page);
+	return (await theOfflineWorld(page).getAttribute('data-chain-id')) ?? '';
+}
+
+/**
  * A RELOAD OF THE OFFLINE ROUTE RESUMES ITS WORLD, because the route rewrote
  * its URL to `?continue` once the table was settled (`#lib/game/lobby/arrival.js`);
  * a visit without it, to a browser that holds a world, is asked whether to

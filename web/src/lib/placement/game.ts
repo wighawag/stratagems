@@ -27,10 +27,18 @@
  *   `['world']`, best written `satisfies readonly LobbyMode[]` of
  *   `#lib/game/lobby/lobby.js` so a misspelt mode is a compile error rather
  *   than every mode offered; every mode it can play when absent, as here),
- *   which the offline lobby reads off the module (`#lib/offline-lobby.js`).
+ *   which the offline lobby reads off the module (`#lib/offline-lobby.js`);
+ *   and `OFFLINE_CHROME`, the chrome of `/offline/` (a `SurfaceChrome` of
+ *   `#lib/ui/chrome.js`, `NO_CHROME` for a screen that is its own frame; the
+ *   world's when absent, as here), read in `#lib/offline-chrome.js`.
  * - `#app-specific/play`, the game's page (`./ui/Play.svelte` here): a component
  *   with no props, rendered at `/play/` (the world's game, a table's at
  *   `?game=<address>`) and inside the offline world.
+ *
+ * THIS MODULE MAY ALSO EXPORT `PLAY_CHROME`, the chrome of `/play/` (a
+ * `SurfaceChrome`, `NO_CHROME` for a game screen that is its own frame), read
+ * in `#lib/play-chrome.js`; the app's when absent, as here. A page with no
+ * app navbar carries the suites' connection handles itself (see there).
  *
  * The two contract choices are FUNCTIONS OF THE TYPED DEPLOYMENTS and not
  * names, so naming a contract the deployment does not have is a compile error
