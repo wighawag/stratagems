@@ -95,6 +95,11 @@ import {openingOf} from './arrival';
  * the cycles chosen: `./table`) or the WORLD (the persistent game, which never
  * ends). A game whose tables can be played offline offers both, a table first;
  * a game without, the world only, and the question is not asked.
+ *
+ * A GAME MAY OFFER FEWER, by declaring the modes it offers
+ * ({@link LobbyDeps.modes}): tables only, for a game that has tables and no
+ * world yet, or the world only. One mode left and the question is not asked
+ * either.
  */
 export type LobbyMode = 'table' | 'world';
 
@@ -260,6 +265,21 @@ export type LobbyDeps = {
 	 */
 	tables?: LobbyTables;
 	/**
+	 * THE MODES THE GAME OFFERS, when it offers fewer than it can play: `table`
+	 * alone for a game whose world is not written yet (the question would
+	 * change nothing), `world` alone for a game that keeps its tables online.
+	 * Absent: every mode it can play, which is today's lobby.
+	 *
+	 * WHAT IT CAN PLAY STILL BOUNDS IT: a table is offered only with `tables`,
+	 * and a declaration that leaves nothing playable is ignored rather than
+	 * obeyed, since a lobby with no mode could start nothing.
+	 *
+	 * IT IS WHAT IS OFFERED, NOT WHAT IS RESTORED. A game already in this
+	 * browser boots in the mode it was built in, offered or not: it exists, and
+	 * reading it as another mode would boot a different game at its records.
+	 */
+	modes?: readonly LobbyMode[];
+	/**
 	 * Where to remember which mode the game here was built in (`table` or
 	 * `world`). A WIRE like the seats key, and WRITTEN on every sit-down, the
 	 * world included: a game from before modes has none, is read as the world
@@ -361,9 +381,12 @@ export function createLobby(deps: LobbyDeps): LobbyStore {
 	const offers = deps.levels ?? [];
 	/** What a seat the player has not chosen for yet starts at. */
 	const choosing = deps.defaultLevel ?? RANDOM_LEVEL;
-	const modes: readonly LobbyMode[] = deps.tables
+	/** What the game can play here: a table only with its tables. */
+	const playable: readonly LobbyMode[] = deps.tables
 		? ['table', 'world']
 		: ['world'];
+	/** What it offers: what it can play, cut to what it declares. */
+	const modes = offeredOf(playable, deps.modes);
 	const optionFields = deps.tables?.options?.fields ?? [];
 	const freshOptions = (): Record<string, number | string> =>
 		deps.tables?.options ? defaultOptionValues(deps.tables.options) : {};
@@ -436,10 +459,12 @@ export function createLobby(deps: LobbyDeps): LobbyStore {
 		if (seats === null) return undefined;
 		const humans = read(deps.humansStorageKey);
 		const levels = read(deps.levelsStorageKey);
-		// A TABLE THIS BUILD CANNOT PLAY is read as the world: a game that
-		// stopped offering tables offline. Not a case any build here produces.
+		// A TABLE THIS BUILD CANNOT PLAY is read as the world: a game that can
+		// no longer play tables offline. Not a case any build here produces.
+		// Which modes the game declares it offers does not enter into it
+		// (`LobbyDeps.modes`): a game here is restored as it was built.
 		const mode: LobbyMode =
-			read(deps.modeStorageKey) === 'table' && modes.includes('table')
+			read(deps.modeStorageKey) === 'table' && playable.includes('table')
 				? 'table'
 				: 'world';
 		const bounds = boundsOf(mode);
@@ -654,6 +679,20 @@ export function createLobby(deps: LobbyDeps): LobbyStore {
 			if (typeof location !== 'undefined') location.reload();
 		},
 	};
+}
+
+/**
+ * The modes offered: those the game can play that it declares, in the lobby's
+ * order (a table first). Nothing declared, or nothing playable left: every
+ * mode it can play.
+ */
+function offeredOf(
+	playable: readonly LobbyMode[],
+	declared: readonly LobbyMode[] | undefined,
+): readonly LobbyMode[] {
+	if (!declared) return playable;
+	const offered = playable.filter((mode) => declared.includes(mode));
+	return offered.length > 0 ? offered : playable;
 }
 
 /** The seats a mode offers: a table's are the online table's. */
