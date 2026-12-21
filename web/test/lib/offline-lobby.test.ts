@@ -201,6 +201,25 @@ describe('the offline world\u2019s lobby', () => {
 		vi.doMock('#app-specific', () => ({}));
 	});
 
+	it('offers a table only, and starts one, to a game whose world declares tables only', async () => {
+		vi.doMock('#app-specific/offline', () =>
+			mockedWorld({...withTables, OFFLINE_MODES: ['table']}),
+		);
+		vi.doMock('#app-specific', () => ({lobby: aGameLobby}));
+		const offlineLobby = await lobby();
+		await offlineLobby.enter(ARRIVING);
+		expect(get(offlineLobby)).toMatchObject({
+			step: 'Choosing',
+			mode: 'table',
+			modeChoices: ['table'],
+		});
+		offlineLobby.sitDown(get(offlineLobby).seats);
+		expect(started).toHaveLength(0);
+		expect(tablesStarted).toHaveLength(1);
+		vi.doMock('#app-specific/offline', () => mockedWorld());
+		vi.doMock('#app-specific', () => ({}));
+	});
+
 	it('offers the world only to a world that can play a table of a game with none', async () => {
 		vi.doMock('#app-specific/offline', () => mockedWorld(withTables));
 		const offlineLobby = await lobby();
