@@ -19,13 +19,34 @@ import {
  *
  * WRITTEN AGAINST THE BYTE-IDENTICAL SURFACE ONLY (the lobby's presses, the
  * world's bar and navbar), so every game runs it unchanged. The proof that
- * Continue restores the SAME world is the chain id the navbar names.
+ * Continue restores the SAME world is the chain id the navbar names. In a
+ * game whose offline lobby offers tables only, the game saved is a table in
+ * its world, and only the saved game's sentence differs (`savedGameText`).
  *
  * IT CLAIMS NO WALLET ACCOUNT FROM THE SHARED POOL: every transaction is on a
  * chain inside the page.
  */
 
 const WORLD_UP = 'Everything below runs against a chain inside this tab';
+
+/**
+ * WHAT THE SAVED GAME'S CHOICE SAYS, by the mode the lobby booted it in. A
+ * game whose offline lobby offers tables only (`OFFLINE_MODES`, see
+ * `#lib/offline-lobby.js`) is never offered the world, so `chooseTheWorld`
+ * presses nothing and the game saved is a table; any other game's is the
+ * world. Read off the record the lobby writes on every sit-down (its
+ * `offline-world:mode`, a wire of the byte-identical `#lib/offline-lobby.js`)
+ * rather than guessed from the presses, so the suite tests continuing a saved
+ * game in every game, whichever modes it offers.
+ */
+async function savedGameText(page: Page): Promise<string | RegExp> {
+	const mode = await page.evaluate(() =>
+		localStorage.getItem('offline-world:mode'),
+	);
+	return mode === 'table'
+		? /^A table of 3 seats, playing \d+ cycles\.$/
+		: 'The world, with 3 seats.';
+}
 
 async function chainIdOf(page: Page): Promise<string> {
 	const id = page.getByTestId('offline-world-navbar').locator('code');
@@ -46,15 +67,14 @@ describe('Arriving at a saved offline world', () => {
 		const world = await chainIdOf(page);
 		expect(world).toMatch(/^\d+$/);
 		await expectTheReloadToResume(page);
+		const saved = await savedGameText(page);
 
-		// A FRESH VISIT: the choice, describing the world, and nothing booted.
+		// A FRESH VISIT: the choice, describing the saved game, and nothing booted.
 		await page.goto('/offline/');
 		await expect(page.getByTestId('continue-saved-game')).toBeVisible({
 			timeout: 60_000,
 		});
-		await expect(page.getByTestId('saved-game')).toHaveText(
-			'The world, with 3 seats.',
-		);
+		await expect(page.getByTestId('saved-game')).toHaveText(saved);
 		await expect(page.getByTestId('sit-down')).toHaveCount(0);
 		await expect(page.getByText(WORLD_UP)).toHaveCount(0);
 
