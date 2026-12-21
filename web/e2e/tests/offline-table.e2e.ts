@@ -4,6 +4,7 @@ import {
 	expect,
 	describe,
 	expectTheReloadToResume,
+	expectTheOfflineWorldUp,
 } from '../fixtures/test';
 
 /**
@@ -23,8 +24,6 @@ import {
  * whose world offers no table skips it; a game that offers tables offline
  * plays them its own way, and omits this file as it omits `offline-ai.e2e.ts`.
  */
-
-const WORLD_UP = 'Everything below runs against a chain inside this tab';
 
 const READ = `
 	const world = globalThis.offlineWorld;
@@ -121,7 +120,7 @@ describe('A table in the offline world', () => {
 		await page.getByTestId('level-0-greedy').click();
 		await page.getByTestId('level-1-random').click();
 		await page.getByTestId('sit-down').click();
-		await expect(page.getByText(WORLD_UP)).toBeVisible({timeout: 120_000});
+		await expectTheOfflineWorldUp(page);
 
 		// STARTED BY THE TAB: the panel, not the table's lobby, on cycle 1 of 2.
 		const panel = page.getByTestId('table-panel');
@@ -149,7 +148,7 @@ describe('A table in the offline world', () => {
 		// A RELOAD INSIDE THE TABLE: the same table, on the cycle it was in.
 		await expectTheReloadToResume(page);
 		await page.reload();
-		await expect(page.getByText(WORLD_UP)).toBeVisible({timeout: 120_000});
+		await expectTheOfflineWorldUp(page);
 		await expect(panel.getByTestId('table-progress')).toHaveText(
 			'Cycle 2 of 2',
 			{timeout: 60_000},
