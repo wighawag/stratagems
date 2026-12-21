@@ -1,4 +1,10 @@
-import {test, expect, describe, chooseTheWorld} from '../fixtures/test';
+import {
+	test,
+	expect,
+	describe,
+	chooseTheWorld,
+	expectTheOfflineWorldUp,
+} from '../fixtures/test';
 
 /**
  * A WHOLE ROUND AGAINST A CHAIN IN THIS TAB.
@@ -82,13 +88,11 @@ describe('Playing offline', () => {
 		await chooseTheWorld(page);
 		await page.getByTestId('sit-down').click();
 
-		// The world is up: this strip is rendered only once the chain, the deploy
-		// and the connection have all happened. It is now this surface's own CHROME
-		// rather than the route's first element, which changes where it comes from
-		// and not what it means.
-		await expect(
-			page.getByText('Everything below runs against a chain inside this tab'),
-		).toBeVisible({timeout: 120_000});
+		// The world is up: the route's handle is rendered only once the chain, the
+		// deploy and the connection have all happened. Read off the route, not off
+		// the world's bar, because a game may declare no chrome here
+		// (`OFFLINE_CHROME`, `#lib/offline-chrome.js`).
+		await expectTheOfflineWorldUp(page);
 
 		// THE APP'S CHROME IS NOT HERE, AND THAT IS THE POINT OF THE SURFACE.
 		//
@@ -119,8 +123,18 @@ describe('Playing offline', () => {
 		// is in that slot, so zero of them leaves a blank strip where the chrome
 		// should be, and two would put the app's account back on screen beside the
 		// world's. `layout-shell.e2e.ts` measures this attribute for the same reason.
-		await expect(page.locator('[data-app-navbar]')).toHaveCount(1);
-		await expect(page.getByTestId('offline-world-navbar')).toBeVisible();
+		//
+		// UNLESS THE GAME DECLARED NO NAVBAR HERE (`NO_CHROME` as its
+		// `OFFLINE_CHROME`): a game screen that is its own frame, whose slot holds
+		// the declared absence (`data-app-no-navbar`) and nothing else. The app's
+		// account is still absent, asserted above; the world's own navbar, which
+		// says the chain is in this tab, is the reference game's declaration.
+		const noChrome = (await page.locator('[data-app-no-navbar]').count()) > 0;
+		if (noChrome) {
+			await expect(page.locator('[data-app-navbar]')).toHaveCount(0);
+		} else {
+			await expect(page.locator('[data-app-navbar]')).toHaveCount(1);
+		}
 
 		// AND THE BOARD IS NOT GATED ON ANYTHING. There is nothing left to ask
 		// for: the world gave every seat a stake and gas during provisioning, and
@@ -161,15 +175,22 @@ describe('Playing offline', () => {
 		// and meeting it for the first time there, unexplained, in front of a board
 		// they have already decided to play, is the experience this sentence exists
 		// to prevent.
-		await expect(
-			page.getByText('one transaction you sign and pay for'),
-		).toBeVisible();
-
+		//
 		// The membership this world was provisioned with, on screen, because it
 		// cannot be changed without starting a new one. In this world's own navbar
 		// now, next to the way out, which is the press that changes it.
-		await expect(page.getByText('3 seats at this table')).toBeVisible();
-		await expect(page.getByTestId('leave-the-table')).toBeVisible();
+		//
+		// BOTH ARE THE WORLD'S CHROME, so a game that declared another here
+		// (`OFFLINE_CHROME`, `NO_CHROME` or its own) says them in its own screen,
+		// in its own words, and this suite cannot know where: they are asserted
+		// wherever the world's chrome is drawn.
+		if ((await page.getByTestId('offline-world-navbar').count()) > 0) {
+			await expect(
+				page.getByText('one transaction you sign and pay for'),
+			).toBeVisible();
+			await expect(page.getByText('3 seats at this table')).toBeVisible();
+			await expect(page.getByTestId('leave-the-table')).toBeVisible();
+		}
 
 		// A manual cycle starts at 2 and moves for no reason except a transaction.
 		await expect(page.getByText('cycle 2')).toBeVisible({timeout: 30_000});

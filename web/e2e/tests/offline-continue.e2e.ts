@@ -6,6 +6,9 @@ import {
 	chooseTheWorld,
 	continueTheSavedGame,
 	expectTheReloadToResume,
+	expectTheOfflineWorldUp,
+	offlineWorldChainId,
+	theOfflineWorld,
 } from '../fixtures/test';
 
 /**
@@ -18,16 +21,15 @@ import {
  * `#lib/game/lobby/arrival.js`'s, and its cases are unit tests; this is the screen.
  *
  * WRITTEN AGAINST THE BYTE-IDENTICAL SURFACE ONLY (the lobby's presses, the
- * world's bar and navbar), so every game runs it unchanged. The proof that
- * Continue restores the SAME world is the chain id the navbar names. In a
+ * route's handle on the world it shows, `data-offline-world`, read whatever
+ * chrome the game declares there), so every game runs it unchanged. The proof
+ * that Continue restores the SAME world is the chain id that handle names. In a
  * game whose offline lobby offers tables only, the game saved is a table in
  * its world, and only the saved game's sentence differs (`savedGameText`).
  *
  * IT CLAIMS NO WALLET ACCOUNT FROM THE SHARED POOL: every transaction is on a
  * chain inside the page.
  */
-
-const WORLD_UP = 'Everything below runs against a chain inside this tab';
 
 /**
  * WHAT THE SAVED GAME'S CHOICE SAYS, by the mode the lobby booted it in. A
@@ -48,12 +50,6 @@ async function savedGameText(page: Page): Promise<string | RegExp> {
 		: 'The world, with 3 seats.';
 }
 
-async function chainIdOf(page: Page): Promise<string> {
-	const id = page.getByTestId('offline-world-navbar').locator('code');
-	await expect(id).toBeVisible();
-	return (await id.textContent())?.trim() ?? '';
-}
-
 describe('Arriving at a saved offline world', () => {
 	test('offers continuing it or a new one; Continue restores it, New game asks then shows the setup', async ({
 		page,
@@ -63,8 +59,8 @@ describe('Arriving at a saved offline world', () => {
 		await expect(page.getByTestId('sit-down')).toBeVisible({timeout: 60_000});
 		await chooseTheWorld(page);
 		await page.getByTestId('sit-down').click();
-		await expect(page.getByText(WORLD_UP)).toBeVisible({timeout: 120_000});
-		const world = await chainIdOf(page);
+		await expectTheOfflineWorldUp(page);
+		const world = await offlineWorldChainId(page);
 		expect(world).toMatch(/^\d+$/);
 		await expectTheReloadToResume(page);
 		const saved = await savedGameText(page);
@@ -76,12 +72,12 @@ describe('Arriving at a saved offline world', () => {
 		});
 		await expect(page.getByTestId('saved-game')).toHaveText(saved);
 		await expect(page.getByTestId('sit-down')).toHaveCount(0);
-		await expect(page.getByText(WORLD_UP)).toHaveCount(0);
+		await expect(theOfflineWorld(page)).toHaveCount(0);
 
 		// CONTINUE: the same world, and a URL whose reload resumes it.
 		await continueTheSavedGame(page);
-		await expect(page.getByText(WORLD_UP)).toBeVisible({timeout: 120_000});
-		expect(await chainIdOf(page)).toBe(world);
+		await expectTheOfflineWorldUp(page);
+		expect(await offlineWorldChainId(page)).toBe(world);
 		await expectTheReloadToResume(page);
 
 		// A NEW GAME, after a fresh visit: asked first, and keeping it changes
@@ -100,8 +96,8 @@ describe('Arriving at a saved offline world', () => {
 		// AND THE NEW WORLD IS A NEW ONE: a different chain id.
 		await chooseTheWorld(page);
 		await page.getByTestId('sit-down').click();
-		await expect(page.getByText(WORLD_UP)).toBeVisible({timeout: 120_000});
-		expect(await chainIdOf(page)).not.toBe(world);
+		await expectTheOfflineWorldUp(page);
+		expect(await offlineWorldChainId(page)).not.toBe(world);
 		await expectTheReloadToResume(page);
 	});
 });

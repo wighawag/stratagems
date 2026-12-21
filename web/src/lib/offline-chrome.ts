@@ -2,6 +2,7 @@ import {chromeBar} from '#lib/core/ui/chrome.js';
 import type {SurfaceChrome} from '#lib/ui/chrome.js';
 import OfflineWorldNavbar from '#lib/ui/offline-world/OfflineWorldNavbar.svelte';
 import OfflineWorldBar from '#lib/ui/offline-world/OfflineWorldBar.svelte';
+import * as offline from '#app-specific/offline';
 
 /**
  * THE OFFLINE WORLD'S CHROME: what goes above a page this world OWNS.
@@ -78,3 +79,22 @@ export const OFFLINE_WORLD_CHROME: SurfaceChrome = {
 	// player nothing at all, so reporting it here is an alarm about a condition
 	// this page is immune to.
 };
+
+/**
+ * THE CHROME THIS SURFACE GETS: the world's above, unless the game's own
+ * world declares another by exporting `OFFLINE_CHROME` from its
+ * `#app-specific/offline` (a `SurfaceChrome`, for instance `NO_CHROME` of
+ * `#lib/ui/chrome.js` for a game whose screen is its own frame). Read off the
+ * module as `#lib/offline-lobby.js` reads `OFFLINE_MODES`: a game that
+ * declares nothing keeps the world's chrome, and this file stays one git
+ * object in every game.
+ *
+ * A GAME THAT DROPS THE WORLD'S CHROME TAKES ON ITS CLAIMS: that the chain is
+ * in this tab, and the way back home. The suites stop reading them off the
+ * chrome for this reason, and read the route's own handle
+ * (`data-offline-world`, with the world's chain id) instead.
+ */
+export const OFFLINE_SURFACE_CHROME: SurfaceChrome =
+	('OFFLINE_CHROME' in offline
+		? (offline as unknown as {OFFLINE_CHROME?: SurfaceChrome}).OFFLINE_CHROME
+		: undefined) ?? OFFLINE_WORLD_CHROME;
