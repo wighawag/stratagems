@@ -90,6 +90,13 @@ beforeEach(async () => {
 		removeItem: (key: string) => void store.delete(key),
 	});
 	vi.stubGlobal('location', {reload: () => void reloads++});
+	// THE LAST TEST'S `vi.doMock` RESETS LAND BEFORE THIS ONE QUEUES ITS OWN.
+	// vitest registers queued mocks at the next import, all at once, so a reset
+	// and a new mock of the same module with no import between them race, and
+	// the reset sometimes won: a test that mocked tables read a game with none.
+	vi.resetModules();
+	await import('#app-specific');
+	await import('#app-specific/offline');
 	vi.resetModules();
 });
 
