@@ -104,7 +104,10 @@ async function commitNow(page: Page): Promise<void> {
 			message: 'the commitment should reach the chain',
 			timeout: 90_000,
 		})
-		.toBe('Committed');
+		// OR PAST IT: the last member to commit closes the phase, and its page may
+		// have revealed before the next look. The plan was `Planning` when this was
+		// called (`planOnCanvas`), so any of these is this commitment's.
+		.toMatch(/^(Committed|Revealing|Revealed)$/);
 }
 
 /**
