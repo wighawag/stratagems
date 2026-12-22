@@ -51,7 +51,9 @@ import {
 	type TwoPhase,
 } from './cycle';
 import {
+	advanceRank,
 	createCycleAdvance,
+	type AdvanceOrder,
 	type Attendance,
 	type AutoAdvance,
 	type CycleAdvanceStore,
@@ -421,6 +423,39 @@ export function currentIdentityStorage<
 	};
 }
 
+/**
+ * THIS PAGE'S PLACE IN THE ADVANCE OF A CYCLE, among the pages of its table (see
+ * `AdvanceOrder` in `./advance.ts`): a member's page gives way to those before
+ * it, and a page holding no key, or whose player has no seat, sends nothing.
+ *
+ * ONLY AT A TABLE OF THE APP'S OWN WORLD is there anybody to give way to and a
+ * list to order by. A world beside the app's (the chain in the tab, a hotseat)
+ * has one page, which plays every seat of its table: it never waits. The
+ * persistent world has no list of members a page could read.
+ */
+export function advanceOrderAt(params: {
+	/** Whether this browser holds a key to send with. */
+	canSend: boolean;
+	/** `CoreServices.ownWorld`. */
+	ownWorld: boolean;
+	/** The table this game is at, or undefined when it is at none. */
+	table: TableState | undefined;
+	/** This browser's identity as the contract keys it. */
+	you: bigint | undefined;
+	cycleNumber: number;
+	blockTimeMs: number;
+}): AdvanceOrder {
+	const {canSend, ownWorld, table, you, cycleNumber, blockTimeMs} = params;
+	if (!canSend) return {place: 'bystander'};
+	if (!ownWorld || table === undefined) return {place: 'unordered'};
+	// Not read yet, so not known to be a member: the next poll asks again.
+	if (table.step !== 'Loaded') return {place: 'bystander'};
+	const rank = advanceRank({members: table.roster.members, you, cycleNumber});
+	return rank === undefined
+		? {place: 'bystander'}
+		: {place: 'member', rank, blockTimeMs};
+}
+
 // ---------------------------------------------------------------------------
 // The skeleton.
 // ---------------------------------------------------------------------------
@@ -757,6 +792,17 @@ export function createCommitRevealGame<T extends GameTypes>(
 		currentCycleNumber,
 	};
 
+	// This browser's identity as the contract keys it: a table's member.
+	const you = derived(parts.identity, ($identity) =>
+		$identity === undefined ? undefined : BigInt($identity),
+	);
+	// How long a block takes here: measured, or what the chain declares until it
+	// has been.
+	const blockTimeMs = () => {
+		const seconds = get(chainTime).lastSync?.averageBlockTime;
+		return seconds === undefined ? core.appConfig.blockTimeMs : seconds * 1000;
+	};
+
 	// Built for every policy and INERT under the timed one; under `manual` it is
 	// what makes a round completable at all.
 	const cycleAdvance = createCycleAdvance({
@@ -766,6 +812,15 @@ export function createCommitRevealGame<T extends GameTypes>(
 		refreshCycle,
 		contractIsTheJudge: parts.cycle.contractIsTheJudge,
 		auto: parts.cycle.auto,
+		order: (cycleNumber) =>
+			advanceOrderAt({
+				canSend: get(core.signerExecutor).status === 'ready',
+				ownWorld: core.ownWorld,
+				table: get(tableState),
+				you: get(you),
+				cycleNumber,
+				blockTimeMs: blockTimeMs(),
+			}),
 	});
 
 	const {camera, cameraControl} = createCamera(parts.camera);
@@ -959,9 +1014,7 @@ export function createCommitRevealGame<T extends GameTypes>(
 		? createTableStore({
 				deps: core,
 				table: core.table,
-				you: derived(parts.identity, ($identity) =>
-					$identity === undefined ? undefined : BigInt($identity),
-				),
+				you,
 				onChanged: () => void cycleAdvance.check(),
 				...(core.tableSeatLabels ? {labels: core.tableSeatLabels} : {}),
 			})
