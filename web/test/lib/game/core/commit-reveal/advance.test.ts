@@ -14,15 +14,22 @@ function fakeDeps(options?: {
 	reverts?: boolean;
 	signerBalance?: bigint;
 }) {
-	const sends: {functionName: string; args?: readonly unknown[]}[] = [];
+	const sends: {
+		functionName: string;
+		args?: readonly unknown[];
+		metadata?: unknown;
+	}[] = [];
 	const reads: string[] = [];
+	const asked: string[] = [];
 	const deployments = {
 		get: () => ({contracts: {Game: {address: '0xgame', abi: []}}}),
 	};
 	// Any game's contract: the base's calls are the same in all of them.
 	const contract = {address: '0xgame', abi: []} as never;
 	const deps = {
-		connection: {ensureConnected: async () => {}} as never,
+		connection: {
+			ensureConnected: async () => void asked.push('connect'),
+		} as never,
 		signerExecutor: writable(
 			options?.noSigner
 				? {status: 'not-ready'}
@@ -65,7 +72,7 @@ function fakeDeps(options?: {
 			}),
 		} as never,
 	};
-	return {deps, sends, reads, contract};
+	return {deps, sends, reads, asked, contract};
 }
 
 describe('the attendance reader', () => {
@@ -112,11 +119,19 @@ describe('the cycle advancer', () => {
 	});
 
 	it('refuses to claim an advance it could not send', async () => {
-		const {deps, sends, contract} = fakeDeps({noSigner: true});
+		const {deps, sends, asked, contract} = fakeDeps({noSigner: true});
 		await expect(createCycleAdvancer({deps, contract})()).rejects.toThrow(
 			/signing key/,
 		);
 		expect(sends).toHaveLength(0);
+		// and nobody is asked to connect for a transaction nobody pressed
+		expect(asked).toEqual([]);
+	});
+
+	it('declares its failure benign, so losing the race raises no error toast', async () => {
+		const {deps, sends, contract} = fakeDeps();
+		await createCycleAdvancer({deps, contract})();
+		expect(sends[0].metadata).toEqual({failureIsBenign: true});
 	});
 
 	it('goes through the same funnel as a move, so an empty signer stops it', async () => {

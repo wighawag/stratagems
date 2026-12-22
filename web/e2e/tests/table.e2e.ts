@@ -107,6 +107,40 @@ async function commitNow(page: Page): Promise<void> {
 		.toBe('Committed');
 }
 
+/**
+ * The advances this page sent and has not seen the end of. What a failed one
+ * would say, it says once this is none.
+ */
+async function advancesPending(page: Page): Promise<number> {
+	return page.evaluate(() => {
+		const context = (globalThis as unknown as {context: any}).context;
+		const operations: any[] = Object.values(
+			context.accountData.read()?.operations ?? {},
+		);
+		return operations.filter(
+			({metadata, state}) =>
+				metadata.functionName === 'advanceCycle' &&
+				(state === undefined || state.inclusion === 'InMemPool'),
+		).length;
+	});
+}
+
+/**
+ * NO PAGE IS TOLD IT FAILED because another closed the phase: the error toast
+ * would stay until it is closed, over whatever is under it.
+ */
+async function noErrorToast(page: Page): Promise<void> {
+	await expect
+		.poll(() => advancesPending(page), {
+			message: 'every advance this page sent should be settled',
+			timeout: 60_000,
+		})
+		.toBe(0);
+	await expect(
+		page.locator('[data-sonner-toast][data-type="error"]'),
+	).toHaveCount(0);
+}
+
 describe('A table for a fixed set of players', () => {
 	// The creator's account, a claim `test/e2e-account-claims.test.ts` checks:
 	// nine, because `with/fuzd` claims seven and eight for its own two suites
@@ -243,6 +277,7 @@ describe('A table for a fixed set of players', () => {
 				firstReveal.phaseStart,
 				'the reveal phase should have opened before the clock would have opened it',
 			).toBeLessThan(first.phaseEnd);
+			for (const page of [host, guest]) await noErrorToast(page);
 			for (const page of [host, guest]) {
 				await expect
 					.poll(async () => (await submissionStep(page)).step, {
@@ -263,6 +298,7 @@ describe('A table for a fixed set of players', () => {
 				second.phaseStart,
 				'the next cycle should have started before the reveal phase ran out',
 			).toBeLessThan(firstReveal.phaseEnd);
+			for (const page of [host, guest]) await noErrorToast(page);
 		} finally {
 			// THE GUEST VANISHES: closes the tab and is never seen again.
 			await guestContext.close();
