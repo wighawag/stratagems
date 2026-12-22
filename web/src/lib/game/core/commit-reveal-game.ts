@@ -443,7 +443,8 @@ export function advanceOrderAt(params: {
 	/** This browser's identity as the contract keys it. */
 	you: bigint | undefined;
 	cycleNumber: number;
-	blockTimeMs: number;
+	/** How long a block takes, asked only for a member's page. */
+	blockTimeMs: () => number;
 }): AdvanceOrder {
 	const {canSend, ownWorld, table, you, cycleNumber, blockTimeMs} = params;
 	if (!canSend) return {place: 'bystander'};
@@ -453,7 +454,7 @@ export function advanceOrderAt(params: {
 	const rank = advanceRank({members: table.roster.members, you, cycleNumber});
 	return rank === undefined
 		? {place: 'bystander'}
-		: {place: 'member', rank, blockTimeMs};
+		: {place: 'member', rank, blockTimeMs: blockTimeMs()};
 }
 
 // ---------------------------------------------------------------------------
@@ -819,7 +820,7 @@ export function createCommitRevealGame<T extends GameTypes>(
 				table: get(tableState),
 				you: get(you),
 				cycleNumber,
-				blockTimeMs: blockTimeMs(),
+				blockTimeMs,
 			}),
 	});
 
@@ -1038,6 +1039,10 @@ export function createCommitRevealGame<T extends GameTypes>(
 		const stopSubmission = submission.start();
 		const stopCycleAdvance = cycleAdvance.start();
 		const stopTable = table?.startPolling();
+		// The advance's order waits by the block time, which `chainTime` measures
+		// only while something listens: a Manual cycle does not.
+		const stopChainTime =
+			table && core.ownWorld ? chainTime.subscribe(() => {}) : undefined;
 
 		// A click is only a click to the canvas; what it MEANS is the game's, and
 		// it means nothing until the player could commit it.
@@ -1115,6 +1120,7 @@ export function createCommitRevealGame<T extends GameTypes>(
 			stopSubmission();
 			stopCycleAdvance();
 			stopTable?.();
+			stopChainTime?.();
 			eventEmitter.off('clicked', onClicked);
 			eventEmitter.off('hovered', onHovered);
 			unsubscribeReadyHover?.();
