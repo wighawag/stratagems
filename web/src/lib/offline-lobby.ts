@@ -1,5 +1,6 @@
 import {
 	createLobby,
+	type LobbyMode,
 	type LobbyStore,
 	type LobbyTables,
 	type TableChoice,
@@ -137,6 +138,21 @@ const START_OFFLINE_TABLE:
 		: undefined;
 
 /**
+ * THE MODES THIS GAME'S OFFLINE LOBBY OFFERS, which its `#app-specific/offline`
+ * says by exporting `OFFLINE_MODES` (`['table']` for a game whose tables play
+ * offline and whose world is not written yet, `['world']` for one that keeps
+ * its tables online). Read off the module for the reason `LOCAL_HUMANS_AT_MOST`
+ * is: a game that declares none is offered every mode it can play, and this
+ * file stays one git object in every game. See `LobbyDeps.modes` for what
+ * still bounds it.
+ */
+const OFFLINE_MODES: readonly LobbyMode[] | undefined =
+	'OFFLINE_MODES' in offline
+		? (offline as unknown as {OFFLINE_MODES?: readonly LobbyMode[]})
+				.OFFLINE_MODES
+		: undefined;
+
+/**
  * Where the world remembers its table's address (`#app-specific/offline`'s, which
  * writes it), forgotten with the world. Read off the module: a game whose
  * world has no tables has no such record.
@@ -217,6 +233,7 @@ const lobby: LobbyStore = createLobby({
 	levels: AI_LEVELS,
 	defaultLevel: AI_DEFAULT_LEVEL,
 	...(tables ? {tables} : {}),
+	...(OFFLINE_MODES ? {modes: OFFLINE_MODES} : {}),
 	modeStorageKey: MODE_STORAGE_KEY,
 	cyclesStorageKey: CYCLES_STORAGE_KEY,
 	gameOptionsStorageKey: GAME_OPTIONS_STORAGE_KEY,

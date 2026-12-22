@@ -1,4 +1,4 @@
-import {OFFLINE_WORLD_CHROME} from '#lib/offline-chrome.js';
+import {OFFLINE_SURFACE_CHROME} from '#lib/offline-chrome.js';
 
 /**
  * THIS SURFACE DECLARES ITS OWN CHROME, and that is the whole of this file.
@@ -20,6 +20,9 @@ import {OFFLINE_WORLD_CHROME} from '#lib/offline-chrome.js';
  * with it, whereas a route-id table somewhere central would keep an entry naming a
  * page that no longer exists.
  *
+ * WHICH CHROME is the world's, unless the game's world declares its own
+ * (`OFFLINE_CHROME`, read in `#lib/offline-chrome.js`).
+ *
  * No `prerender`/`ssr` overrides: this route takes the layout's, like every other.
  */
-export const load = () => ({surfaceChrome: OFFLINE_WORLD_CHROME});
+export const load = () => ({surfaceChrome: OFFLINE_SURFACE_CHROME});
