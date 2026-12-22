@@ -76,7 +76,10 @@ export function createAttendanceReader(deps: {
  * connection flow over the game. A button that calls it connects first.
  *
  * AND ITS FAILURE IS DECLARED BENIGN, so it raises no error toast: anyone may
- * send an advance and one is enough, so one that failed means another landed.
+ * send an advance and one is enough, so one that failed most often means that
+ * another landed. Where it does not (a reveal not mined yet, a dropped
+ * transaction), nothing is lost and the poll sends again if it is still wanted:
+ * either way there is nothing for the player to do. `CycleAdvanceState` says it.
  */
 export function createCycleAdvancer(params: {
 	deps: AdvanceDeps;

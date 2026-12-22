@@ -139,7 +139,7 @@ describe("this page's place in the advance", () => {
 		table: loaded,
 		you: 20n,
 		cycleNumber: 2,
-		blockTimeMs: 12_000,
+		blockTimeMs: () => 12_000,
 	};
 
 	it('is among the members of its table', () => {
@@ -165,6 +165,15 @@ describe("this page's place in the advance", () => {
 		expect(
 			advanceOrderAt({...online, canSend: false, table: undefined}),
 		).toEqual(bystander);
+	});
+
+	it('asks for the block time only where somebody waits by it', () => {
+		const blockTimeMs = vi.fn(() => 12_000);
+		advanceOrderAt({...online, blockTimeMs, you: 30n});
+		advanceOrderAt({...online, blockTimeMs, ownWorld: false});
+		expect(blockTimeMs).not.toHaveBeenCalled();
+		advanceOrderAt({...online, blockTimeMs});
+		expect(blockTimeMs).toHaveBeenCalledOnce();
 	});
 
 	it('gives way to nobody in a world of one page, nor where there is no table', () => {
