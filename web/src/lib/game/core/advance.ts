@@ -340,6 +340,10 @@ export type CycleAdvanceDeps = {
 	 * mistake costs a reverted transaction; where it does not, it costs their
 	 * stake. A game that supplies no `refreshCycle` is saying its cycle reading
 	 * cannot go stale.
+	 *
+	 * AND BEFORE EVERY SEND OF A PAGE WITH A PLACE ({@link AdvanceOrder}'s
+	 * `member`), to see whether another page did it. There a re-read that rejects
+	 * sends nothing, and the next poll asks again.
 	 */
 	refreshCycle?: () => Promise<void>;
 	auto?: AutoAdvance;
