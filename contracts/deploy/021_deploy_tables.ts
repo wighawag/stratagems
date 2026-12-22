@@ -93,9 +93,10 @@ export function tableCycleOf(envName: string): {
 /** The table's rules without the clock fields every route has zeroed. */
 function withoutClock<T extends Record<string, unknown>>(config: T) {
 	const clockFields = ['startTime', 'commitPhaseDuration', 'revealPhaseDuration', 'cyclePolicy'];
-	return Object.fromEntries(
-		Object.entries(config).filter(([key]) => !clockFields.includes(key)),
-	) as Omit<T, 'startTime' | 'commitPhaseDuration' | 'revealPhaseDuration' | 'cyclePolicy'>;
+	return Object.fromEntries(Object.entries(config).filter(([key]) => !clockFields.includes(key))) as Omit<
+		T,
+		'startTime' | 'commitPhaseDuration' | 'revealPhaseDuration' | 'cyclePolicy'
+	>;
 }
 
 export default deployScript(

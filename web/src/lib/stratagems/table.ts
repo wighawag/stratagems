@@ -210,8 +210,7 @@ export const stratagemsLobby: TableLobby = {
 					startBlock: table.openedAtBlock,
 					linkedData: {
 						...tableLinkedData(factory.linkedData, table),
-						startTime: (factory.linkedData as {startTime?: unknown})
-							.startTime,
+						startTime: (factory.linkedData as {startTime?: unknown}).startTime,
 					},
 				},
 				StratagemsSimulation: contractNamed(

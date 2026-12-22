@@ -86,7 +86,9 @@ async function withATableOfThree() {
 		await env.TestTokens.write.transfer([player, parseEther('100')], {account: env.tokensBeneficiary});
 	}
 
-	const creation = await Factory.write.createGame([3, MANY_CYCLES, tableOptions(32, 0), defaultClock(deployments)], {account: creator});
+	const creation = await Factory.write.createGame([3, MANY_CYCLES, tableOptions(32, 0), defaultClock(deployments)], {
+		account: creator,
+	});
 	const creationReceipt = await publicClient.waitForTransactionReceipt({hash: creation});
 	const [created] = parseEventLogs({abi: Factory.abi, logs: creationReceipt.logs, eventName: 'GameCreated'});
 	const Table = (await fetchContract({address: created.args.game, abi: implementation.abi as any})) as any;
@@ -446,9 +448,9 @@ describe('a clock per table', function () {
 		expect(slowConfig.revealPhaseDuration).to.equal(120n);
 		expect(slowConfig.startTime).to.equal(1_735_689_600n);
 		// the record a client counts from says the same date as the contract
-		expect(
-			BigInt((env.deployments['StratagemsTableFactory'].linkedData as {startTime: number}).startTime),
-		).to.equal(slowConfig.startTime);
+		expect(BigInt((env.deployments['StratagemsTableFactory'].linkedData as {startTime: number}).startTime)).to.equal(
+			slowConfig.startTime,
+		);
 		const slowCycle = await slow.read.getCycle();
 		expect(slowCycle.phaseEnd - slowCycle.phaseStart).to.equal(600n);
 		const quickCycle = await quick.read.getCycle();
@@ -490,9 +492,9 @@ describe('a clock per table', function () {
 			{cyclePolicy: 2, commitPhaseDuration: 2, revealPhaseDuration: 1},
 			{cyclePolicy: 0, commitPhaseDuration: 40, revealPhaseDuration: 19},
 		]) {
-			await expect(
-				Factory.write.createGame([2, 3, tableOptions(5, 0), clock], {account: creator}),
-			).rejects.toThrow(/TableClockTooFast/);
+			await expect(Factory.write.createGame([2, 3, tableOptions(5, 0), clock], {account: creator})).rejects.toThrow(
+				/TableClockTooFast/,
+			);
 		}
 		// a minute is enough, and Manual has no cycle length
 		for (const clock of [
@@ -514,7 +516,9 @@ describe('a table ends, and has a winner', function () {
 		const [creator, alice] = env.otherAccounts as `0x${string}`[];
 		const {publicClient} = await getConnection();
 		const receipt = await publicClient.waitForTransactionReceipt({
-			hash: await Factory.write.createGame([2, 3, tableOptions(5, 0), defaultClock(env.deployments)], {account: creator}),
+			hash: await Factory.write.createGame([2, 3, tableOptions(5, 0), defaultClock(env.deployments)], {
+				account: creator,
+			}),
 		});
 		const [created] = parseEventLogs({abi: Factory.abi, logs: receipt.logs, eventName: 'GameCreated'});
 		const Table = (await fetchContract({
@@ -552,9 +556,12 @@ describe('a table ends, and has a winner', function () {
 		await expect(Table.write.withdrawFromReserve([maxUint256], {account: alice})).rejects.toThrow(/TableNotSettled/);
 		// options it cannot read seat nobody
 		const bad = await publicClient.waitForTransactionReceipt({
-			hash: await Factory.write.createGame([2, 3, `0x${'00'.repeat(25)}01${'00'.repeat(6)}`, defaultClock(env.deployments)], {
-				account: creator,
-			}),
+			hash: await Factory.write.createGame(
+				[2, 3, `0x${'00'.repeat(25)}01${'00'.repeat(6)}`, defaultClock(env.deployments)],
+				{
+					account: creator,
+				},
+			),
 		});
 		const [badCreated] = parseEventLogs({abi: Factory.abi, logs: bad.logs, eventName: 'GameCreated'});
 		const BadTable = (await fetchContract({address: badCreated.args.game, abi: Table.abi})) as any;
@@ -896,7 +903,9 @@ describe('a table in the offline world', function () {
 		const [creator] = players;
 		const outsider = others[3];
 		const receipt = await publicClient.waitForTransactionReceipt({
-			hash: await Factory.write.createGame([3, 2, tableOptions(10, 50), defaultClock(env.deployments)], {account: creator}),
+			hash: await Factory.write.createGame([3, 2, tableOptions(10, 50), defaultClock(env.deployments)], {
+				account: creator,
+			}),
 		});
 		const [created] = parseEventLogs({abi: Factory.abi, logs: receipt.logs, eventName: 'GameCreated'});
 		const Table = (await fetchContract({
