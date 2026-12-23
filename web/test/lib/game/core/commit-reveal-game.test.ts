@@ -1,6 +1,7 @@
 import {describe, it, expect, expectTypeOf, vi} from 'vitest';
 import {get, readable, writable, type Readable} from 'svelte/store';
 import {
+	advanceOrderAt,
 	canTakeTurnNow,
 	createCommitRevealGame,
 	onEachCycleEnd,
@@ -9,6 +10,8 @@ import {
 	signWithLocalSigner,
 } from '#lib/game/core/commit-reveal-game.js';
 import type {CoreServices} from '#lib/context/core.js';
+import type {TableState} from '#lib/game/lobby/table.js';
+import type {Attendance} from '#lib/game/core/advance.js';
 import type {DelegationValue} from '#lib/onchain/delegation.js';
 import type {OnchainStateStore} from '#lib/game/core/seams.js';
 import type {AccountDataLifecycle} from '#lib/account/lifecycle.js';
@@ -122,6 +125,62 @@ describe('whether a turn can be taken now', () => {
 				canTakeTurnNow({setup: undefined, phase, onlyInPlayPhase: true}),
 			).toBe(false);
 		}
+	});
+});
+
+describe("this page's place in the advance", () => {
+	const loaded = {
+		step: 'Loaded',
+		roster: {members: [10n, 20n]},
+	} as unknown as TableState;
+	const online = {
+		canSend: true,
+		ownWorld: true,
+		table: loaded,
+		you: 20n,
+		cycleNumber: 2,
+		blockTimeMs: () => 12_000,
+	};
+
+	it('is among the members of its table', () => {
+		expect(advanceOrderAt(online)).toEqual({
+			place: 'member',
+			rank: 1,
+			blockTimeMs: 12_000,
+		});
+		expect(advanceOrderAt({...online, cycleNumber: 3})).toMatchObject({
+			rank: 0,
+		});
+	});
+
+	it("is a bystander's without a seat, a key, or a roster read", () => {
+		const bystander = {place: 'bystander'};
+		expect(advanceOrderAt({...online, you: 30n})).toEqual(bystander);
+		expect(advanceOrderAt({...online, you: undefined})).toEqual(bystander);
+		expect(advanceOrderAt({...online, canSend: false})).toEqual(bystander);
+		expect(advanceOrderAt({...online, table: {step: 'Loading'}})).toEqual(
+			bystander,
+		);
+		// a key is needed anywhere
+		expect(
+			advanceOrderAt({...online, canSend: false, table: undefined}),
+		).toEqual(bystander);
+	});
+
+	it('asks for the block time only where somebody waits by it', () => {
+		const blockTimeMs = vi.fn(() => 12_000);
+		advanceOrderAt({...online, blockTimeMs, you: 30n});
+		advanceOrderAt({...online, blockTimeMs, ownWorld: false});
+		expect(blockTimeMs).not.toHaveBeenCalled();
+		advanceOrderAt({...online, blockTimeMs});
+		expect(blockTimeMs).toHaveBeenCalledOnce();
+	});
+
+	it('gives way to nobody in a world of one page, nor where there is no table', () => {
+		const unordered = {place: 'unordered'};
+		// the chain in the tab: this page plays every seat of the table
+		expect(advanceOrderAt({...online, ownWorld: false})).toEqual(unordered);
+		expect(advanceOrderAt({...online, table: undefined})).toEqual(unordered);
 	});
 });
 
@@ -307,6 +366,10 @@ function compose(
 		/** The board's wake, when it has one. */
 		boardWake?: () => void;
 		onCycleEnd?: (ended: {cycleNumber: number}) => void;
+		/** What the framework hands the game, over the fakes below. */
+		core?: Record<string, unknown>;
+		readAttendance?: () => Promise<Attendance>;
+		advance?: () => Promise<unknown>;
 	} = {},
 ) {
 	const lifecycle = writable<AccountDataLifecycle>(
@@ -323,6 +386,9 @@ function compose(
 		signerExecutor: readable({status: 'not-ready'}),
 		signerBalance: writable({step: 'Unloaded'}),
 		accountData: {watchField: () => readable({}), lifecycle$: lifecycle},
+		appConfig: {blockTimeMs: 12_000},
+		ownWorld: true,
+		...overrides.core,
 	} as unknown as CoreServices;
 
 	const board = writable({step: 'Loaded', cycleNumber: 0, cells: 0});
@@ -368,8 +434,10 @@ function compose(
 					phaseEnd: 0,
 				};
 			},
-			readAttendance: async () => ({waitedFor: 0, committed: 0, revealed: 0}),
-			advance: async () => {},
+			readAttendance:
+				overrides.readAttendance ??
+				(async () => ({waitedFor: 0, committed: 0, revealed: 0})),
+			advance: overrides.advance ?? (async () => {}),
 			contractIsTheJudge: true,
 		},
 		camera: {
@@ -424,6 +492,59 @@ function compose(
 	});
 	return {crg, identity, check, toggle, startGame, stopGame, lifecycle};
 }
+
+describe('the advance, wired', () => {
+	const signer = readable({status: 'ready', address: ACCOUNT});
+	const OTHER = '0x3333333333333333333333333333333333333333';
+	/** A Manual cycle everybody has committed in. */
+	const committed = (core: Record<string, unknown>) => {
+		const advance = vi.fn(async () => {});
+		const {crg} = compose({
+			manual: {readCycle: async () => 2},
+			readAttendance: async () => ({waitedFor: 2, committed: 2, revealed: 0}),
+			advance,
+			core,
+		});
+		return {crg, advance};
+	};
+	/** At a table with these members. */
+	const at = (members: string[]) => ({
+		signerExecutor: signer,
+		table: '0x4444444444444444444444444444444444444444',
+		publicClient: {
+			readContract: async ({functionName}: {functionName: string}) =>
+				functionName === 'getRoster'
+					? [{creator: ACCOUNT, seats: 2, started: true}, members.map(BigInt)]
+					: functionName === 'getEnd'
+						? [2n, 9n, false]
+						: '0x',
+		},
+	});
+
+	it('is not sent by a page with no key, and is by one that has it', async () => {
+		const watching = committed({});
+		await watching.crg.game.cycleAdvance.check();
+		expect(watching.advance).not.toHaveBeenCalled();
+
+		const playing = committed({signerExecutor: signer});
+		await playing.crg.game.cycleAdvance.check();
+		expect(playing.advance).toHaveBeenCalledOnce();
+	});
+
+	it('at a table is sent at once by the member whose cycle it is, and by no other', async () => {
+		const check = async (members: string[], core = {}) => {
+			const {crg, advance} = committed({...at(members), ...core});
+			await crg.game.table!.update();
+			await crg.game.cycleAdvance.check();
+			return advance.mock.calls.length;
+		};
+		expect(await check([ACCOUNT, OTHER]), 'first in cycle two').toBe(1);
+		expect(await check([OTHER, ACCOUNT]), 'second: it waits').toBe(0);
+		expect(await check([OTHER]), 'a watcher').toBe(0);
+		// the chain in the tab: one page plays every seat, so it never waits
+		expect(await check([OTHER, ACCOUNT], {ownWorld: false})).toBe(1);
+	});
+});
 
 describe('the skeleton, wired', () => {
 	it("asks about a missed reveal on start and on every identity change, and starts and stops the game's own IO", () => {

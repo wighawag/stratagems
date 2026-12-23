@@ -2,7 +2,10 @@ import {describe, expect, it} from 'vitest';
 import {writable} from 'svelte/store';
 import {
 	advancePermitted,
+	advanceRank,
+	advanceWaitMs,
 	createCycleAdvance,
+	type AdvanceOrder,
 	type Attendance,
 	type AutoAdvance,
 } from '#lib/game/core/advance.js';
@@ -815,5 +818,276 @@ describe('one decision at a time', () => {
 			await c.store.check();
 			expect(c.sent).toHaveLength(1);
 		});
+	});
+});
+
+describe('one page goes first', () => {
+	/**
+	 * A TABLE SEEN FROM SEVERAL PAGES: one chain, and a page per entry of
+	 * `orders`, each with its own reading of the phase, which moves only when it
+	 * refreshes (as a page's does between polls). An advance is mined at the next
+	 * block and judged there, as `UsingCommitReveal._advanceCycle` judges it.
+	 */
+	function table(params: {
+		orders: ((cycleNumber: number) => AdvanceOrder)[];
+		blockTimeMs: number;
+		attendance?: Attendance;
+		/** Starts in the reveal phase instead. */
+		revealing?: boolean;
+		/** Pages that never poll: closed, or asleep. */
+		absent?: number[];
+	}) {
+		let clock = 0;
+		const onChain = {
+			cycleNumber: 2,
+			isCommitPhase: !params.revealing,
+			attendance: params.attendance ?? {
+				waitedFor: 2,
+				committed: 2,
+				revealed: 0,
+			},
+		};
+		type Sent = {page: number; at: number};
+		const sent: Sent[] = [];
+		const reverted: Sent[] = [];
+		let mempool: {entry: Sent; settle: (error?: Error) => void}[] = [];
+
+		const pages = params.orders.map((order, page) => {
+			const cycles = fakeCycles({
+				policy: 'hybrid',
+				isCommitPhase: onChain.isCommitPhase,
+			});
+			let refreshFails = false;
+			const store = createCycleAdvance({
+				cycleInfo: cycles.cycleInfo,
+				readAttendance: async () => onChain.attendance,
+				advance: () =>
+					new Promise<void>((resolve, reject) => {
+						const entry = {page, at: clock};
+						sent.push(entry);
+						mempool.push({
+							entry,
+							settle: (error) => (error ? reject(error) : resolve()),
+						});
+					}),
+				refreshCycle: async () => {
+					if (refreshFails) throw new Error('the node did not answer');
+					cycles.move({
+						cycleNumber: onChain.cycleNumber,
+						isCommitPhase: onChain.isCommitPhase,
+					});
+				},
+				contractIsTheJudge: true,
+				auto: 'eagerly',
+				order,
+				now: () => clock,
+			});
+			return {store, failRefresh: (fails: boolean) => (refreshFails = fails)};
+		});
+
+		function mine() {
+			for (const {entry, settle} of mempool) {
+				const verdict = advancePermitted({
+					policy: 'hybrid',
+					isCommitPhase: onChain.isCommitPhase,
+					attendance: onChain.attendance,
+				});
+				if (!verdict.permitted) {
+					reverted.push(entry);
+					settle(new Error(verdict.because));
+					continue;
+				}
+				if (onChain.isCommitPhase) {
+					onChain.isCommitPhase = false;
+				} else {
+					onChain.cycleNumber += 1;
+					onChain.isCommitPhase = true;
+					onChain.attendance = {
+						...onChain.attendance,
+						committed: 0,
+						revealed: 0,
+					};
+				}
+				settle();
+			}
+			mempool = [];
+		}
+
+		const settle = () => new Promise((resolve) => setTimeout(resolve, 0));
+
+		/** Every page looks once a second, for this long. */
+		async function run(ms: number) {
+			const end = clock + ms;
+			while (clock < end) {
+				pages.forEach(({store}, page) => {
+					if (!params.absent?.includes(page)) void store.check();
+				});
+				await settle();
+				clock += 1000;
+				if (clock % params.blockTimeMs === 0) mine();
+				await settle();
+			}
+		}
+		return {onChain, sent, reverted, pages, run};
+	}
+
+	const member = (rank: number, blockTimeMs: number) => (): AdvanceOrder => ({
+		place: 'member',
+		rank,
+		blockTimeMs,
+	});
+
+	for (const blockTimeMs of [1000, 12000]) {
+		describe(`with a block every ${blockTimeMs / 1000} s`, () => {
+			it('sends the first at once, and the second sees it moved and sends nothing', async () => {
+				const t = table({
+					orders: [member(1, blockTimeMs), member(0, blockTimeMs)],
+					blockTimeMs,
+				});
+				await t.run(60_000);
+				expect(t.sent).toEqual([{page: 1, at: 0}]);
+				expect(t.reverted).toEqual([]);
+				expect(t.onChain.isCommitPhase).toBe(false);
+				for (const {store} of t.pages) {
+					expect(store.value).toEqual({step: 'Idle'});
+				}
+			});
+
+			it('closes the reveal phase once too', async () => {
+				const t = table({
+					orders: [member(0, blockTimeMs), member(1, blockTimeMs)],
+					blockTimeMs,
+					revealing: true,
+					attendance: {waitedFor: 2, committed: 2, revealed: 2},
+				});
+				await t.run(60_000);
+				expect(t.sent).toEqual([{page: 0, at: 0}]);
+				expect(t.reverted).toEqual([]);
+				expect(t.onChain).toMatchObject({cycleNumber: 3, isCommitPhase: true});
+			});
+
+			it('is only delayed by a first member who is gone', async () => {
+				const t = table({
+					orders: [
+						member(0, blockTimeMs),
+						member(1, blockTimeMs),
+						member(2, blockTimeMs),
+					],
+					blockTimeMs,
+					attendance: {waitedFor: 3, committed: 3, revealed: 0},
+					absent: [0],
+				});
+				await t.run(60_000);
+				expect(t.sent).toEqual([{page: 1, at: blockTimeMs + 2000}]);
+				expect(t.reverted).toEqual([]);
+				expect(t.onChain.isCommitPhase).toBe(false);
+			});
+		});
+	}
+
+	it('is sent by the first who comes back late only if nobody did it', async () => {
+		const absent = [0];
+		const t = table({
+			orders: [member(0, 1000), member(1, 1000)],
+			blockTimeMs: 1000,
+			absent,
+		});
+		await t.run(10_000);
+		expect(t.sent.map(({page}) => page)).toEqual([1]);
+		// its own reading still says the commit phase is open
+		absent.length = 0;
+		await t.run(10_000);
+		expect(t.sent.map(({page}) => page)).toEqual([1]);
+	});
+
+	it('sends nothing from a page that is no member, however long nobody does', async () => {
+		const t = table({
+			orders: [() => ({place: 'bystander'})],
+			blockTimeMs: 1000,
+		});
+		await t.run(60_000);
+		expect(t.sent).toEqual([]);
+		expect(t.pages[0].store.value).toEqual({step: 'Idle'});
+	});
+
+	it('still sends a hand press from one, and at once from a member who would wait', async () => {
+		const t = table({
+			orders: [() => ({place: 'bystander'}), member(2, 1000)],
+			blockTimeMs: 1000,
+		});
+		void t.pages[0].store.advance();
+		void t.pages[1].store.advance();
+		expect(t.sent.map(({page, at}) => [page, at])).toEqual([
+			[0, 0],
+			[1, 0],
+		]);
+	});
+
+	it('gives a single client no delay and no extra read', async () => {
+		const h = harness({
+			policy: 'manual',
+			attendance: {waitedFor: 1, committed: 1, revealed: 0},
+		});
+		await h.store.check();
+		expect(h.sent).toHaveLength(1);
+		// the one after the attempt, and none before it
+		expect(h.refreshed).toHaveLength(1);
+	});
+
+	it('sends nothing while it cannot read whether the cycle moved', async () => {
+		const t = table({orders: [member(0, 1000)], blockTimeMs: 1000});
+		t.pages[0].failRefresh(true);
+		await t.run(5_000);
+		expect(t.sent).toEqual([]);
+		t.pages[0].failRefresh(false);
+		await t.run(2_000);
+		expect(t.sent).toHaveLength(1);
+	});
+
+	it('counts the wait from when the phase could close, not from before', async () => {
+		const t = table({
+			orders: [member(1, 1000)],
+			blockTimeMs: 1000,
+			attendance: {waitedFor: 2, committed: 1, revealed: 0},
+		});
+		await t.run(30_000);
+		t.onChain.attendance = {waitedFor: 2, committed: 2, revealed: 0};
+		await t.run(10_000);
+		expect(t.sent).toEqual([{page: 0, at: 33_000}]);
+	});
+});
+
+describe('the place of a member', () => {
+	const members = [10n, 20n, 30n];
+	const ranks = (cycleNumber: number) =>
+		members.map((you) => advanceRank({members, you, cycleNumber}));
+
+	it('is one each, and a different first every cycle', () => {
+		expect(ranks(3)).toEqual([0, 1, 2]);
+		expect(ranks(4)).toEqual([2, 0, 1]);
+		expect(ranks(5)).toEqual([1, 2, 0]);
+	});
+
+	it('is none for somebody who is not one', () => {
+		expect(advanceRank({members, you: 40n, cycleNumber: 3})).toBeUndefined();
+		expect(
+			advanceRank({members, you: undefined, cycleNumber: 3}),
+		).toBeUndefined();
+		expect(
+			advanceRank({members: [], you: 10n, cycleNumber: 3}),
+		).toBeUndefined();
+	});
+
+	it('waits a little more than a block a place, and never long', () => {
+		const wait = (rank: number, blockTimeMs: number) =>
+			advanceWaitMs({rank, blockTimeMs, pollInterval: 1000});
+		expect([0, 1, 2].map((rank) => wait(rank, 1000))).toEqual([0, 3000, 6000]);
+		expect([0, 1, 2].map((rank) => wait(rank, 12000))).toEqual([
+			0, 14_000, 28_000,
+		]);
+		// a big table: the eighth waits no longer than the third
+		expect(wait(7, 1000)).toBe(6000);
+		// a chain that mines on demand can measure a "block" of an hour
+		expect(wait(1, 3_600_000)).toBe(30_000);
 	});
 });

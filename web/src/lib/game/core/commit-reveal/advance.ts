@@ -16,6 +16,7 @@
  * of.
  */
 import {get} from 'svelte/store';
+import type {OperationDeclaration} from '#lib/account/AccountData.js';
 import type {CoreServices} from '#lib/context/core.js';
 import type {Attendance} from '../advance';
 import type {CommitRevealContract} from './contract';
@@ -69,6 +70,16 @@ export function createAttendanceReader(deps: {
  * `work/notes/findings/an-automined-chain-has-no-clock-between-transactions.md`
  * for the timed case, where it is a real problem and this file's reasoning
  * would not hold.)
+ *
+ * IT NEVER ASKS ANYBODY TO CONNECT. It is sent by a poll, with nobody pressing
+ * anything, so a page with no key (a watcher's) is refused rather than shown the
+ * connection flow over the game. A button that calls it connects first.
+ *
+ * AND ITS FAILURE IS DECLARED BENIGN, so it raises no error toast: anyone may
+ * send an advance and one is enough, so one that failed most often means that
+ * another landed. Where it does not (a reveal not mined yet, a dropped
+ * transaction), nothing is lost and the poll sends again if it is still wanted:
+ * either way there is nothing for the player to do. `CycleAdvanceState` says it.
  */
 export function createCycleAdvancer(params: {
 	deps: AdvanceDeps;
@@ -76,7 +87,6 @@ export function createCycleAdvancer(params: {
 }): () => Promise<`0x${string}`> {
 	const {deps, contract} = params;
 	return async () => {
-		await deps.connection.ensureConnected();
 		const executor = get(deps.signerExecutor);
 		if (executor.status !== 'ready') {
 			// Thrown rather than returned quietly: the framework backs off on a
@@ -99,6 +109,7 @@ export function createCycleAdvancer(params: {
 				args: [],
 				account: executor.account,
 				chain: null,
+				metadata: {failureIsBenign: true} satisfies OperationDeclaration,
 			},
 			'The cycle advance',
 		);

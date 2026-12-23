@@ -52,6 +52,15 @@
  * WHAT IT DOES NOT DO IS MAKE AN UNGUARDED CONTRACT SAFE. Nothing a client does
  * can, because anyone may call an advance and most callers are not this file.
  * `false` buys care in this browser; the fix is in the contract.
+ *
+ * ONE PAGE IS ENOUGH, SO ONE GOES FIRST ({@link AdvanceOrder}). Every page of a
+ * table sees the same tally complete within the same second, and all but one of
+ * the advances they would send are reverted, paid for by whoever sent them. So
+ * each member's page has a place: the first sends at once, the others wait a
+ * little more than a block each, read the cycle again, and send only if nobody
+ * has moved it. A SUGGESTION AND NOT A DECISION: nothing on chain knows of it, a
+ * first page that is gone only makes the next one later, and two pages that
+ * send all the same cost what they always did, one reverted transaction.
  */
 import {writable, type Readable} from 'svelte/store';
 import type {CycleInfoStore, CyclePolicy} from './cycle';
@@ -151,6 +160,72 @@ export function advancePermitted(params: {
  * simply waits for somebody to press a button.
  */
 export type AutoAdvance = 'when-nothing-else-will' | 'eagerly' | 'never';
+
+/**
+ * WHICH PAGE GOES FIRST, asked of the game's composition at each pass (the
+ * roster and the key both change while a page is open).
+ */
+export type AdvanceOrder =
+	/**
+	 * Nobody to give way to, or no list of members to order by: send as soon as
+	 * the rules permit. A world with one client (the chain in the tab).
+	 */
+	| {place: 'unordered'}
+	/**
+	 * This page sends nothing by itself: it holds no key, or its player is none
+	 * of those waited for. A hand press ({@link CycleAdvanceStore.advance}) is
+	 * still sent.
+	 */
+	| {place: 'bystander'}
+	/** A member's page: 0 goes first. See {@link advanceRank}. */
+	| {
+			place: 'member';
+			rank: number;
+			/** How long a block of this chain takes, in milliseconds. */
+			blockTimeMs: number;
+	  };
+
+/**
+ * A member's place in the advance of one cycle, 0 first, or `undefined` for
+ * somebody who is not a member.
+ *
+ * The contract's own order of its members, which every page reads the same,
+ * rotated by the cycle so that the gas is shared.
+ */
+export function advanceRank(params: {
+	members: readonly bigint[];
+	you: bigint | undefined;
+	cycleNumber: number;
+}): number | undefined {
+	const {members, you, cycleNumber} = params;
+	const index = you === undefined ? -1 : members.indexOf(you);
+	if (index === -1) return undefined;
+	const first = cycleNumber % members.length;
+	return (index - first + members.length) % members.length;
+}
+
+/** Past this many places everybody waits the same, so a big table never waits long. */
+const LAST_ORDERED_RANK = 2;
+/** And never longer than this, whatever the chain's blocks take. */
+const LONGEST_WAIT_MS = 30_000;
+
+/**
+ * How long a member's page lets those before it go first.
+ *
+ * One block for the advance ahead to be mined, and two looks: the page ahead may
+ * have noticed one look later than this one, and this one has to be able to see
+ * the result. About 3 seconds a place on a chain with one-second blocks, 14 on
+ * one with twelve.
+ */
+export function advanceWaitMs(params: {
+	rank: number;
+	blockTimeMs: number;
+	pollInterval: number;
+}): number {
+	const {rank, blockTimeMs, pollInterval} = params;
+	const place = blockTimeMs + 2 * pollInterval;
+	return Math.min(LONGEST_WAIT_MS, Math.min(rank, LAST_ORDERED_RANK) * place);
+}
 
 export type CycleAdvanceState =
 	/** Nothing to push, or nothing has been read yet. */
@@ -265,12 +340,22 @@ export type CycleAdvanceDeps = {
 	 * mistake costs a reverted transaction; where it does not, it costs their
 	 * stake. A game that supplies no `refreshCycle` is saying its cycle reading
 	 * cannot go stale.
+	 *
+	 * AND BEFORE EVERY SEND OF A PAGE WITH A PLACE ({@link AdvanceOrder}'s
+	 * `member`), to see whether another page did it. There a re-read that rejects
+	 * sends nothing, and the next poll asks again.
 	 */
 	refreshCycle?: () => Promise<void>;
 	auto?: AutoAdvance;
+	/**
+	 * This page's place among those that could send the advance of this cycle
+	 * ({@link AdvanceOrder}). `unordered` when omitted: it sends as soon as the
+	 * rules permit, which is right wherever it is the only client.
+	 */
+	order?: (cycleNumber: number) => AdvanceOrder;
 	/** How often to look. Defaults to one second. */
 	pollInterval?: number;
-	/** Injectable clock, for the tests of the backoff below. */
+	/** Injectable clock, for the tests of the backoff and the order below. */
 	now?: () => number;
 };
 
@@ -360,6 +445,8 @@ export function createCycleAdvance(
 	let situation: string | undefined;
 	let failures = 0;
 	let retryAfter = 0;
+	/** When this page first saw the current situation permit an advance. */
+	let permittedSince: number | undefined;
 
 	function situationOf(
 		cycleNumber: number,
@@ -439,6 +526,11 @@ export function createCycleAdvance(
 	async function checkOnce(): Promise<void> {
 		const info = cycleInfo.now();
 		if (!pushes(info.config.policy)) return;
+		// Before the first read: a page that would send nothing asks nothing.
+		const order = params.order?.(info.currentCycleNumber) ?? {
+			place: 'unordered',
+		};
+		if (order.place === 'bystander') return;
 
 		let attendance: Attendance;
 		try {
@@ -458,6 +550,7 @@ export function createCycleAdvance(
 			situation = next;
 			failures = 0;
 			retryAfter = 0;
+			permittedSince = undefined;
 		}
 		if (now() < retryAfter) return;
 
@@ -468,7 +561,29 @@ export function createCycleAdvance(
 		});
 		if (!verdict.permitted) return;
 
-		if (!contractIsTheJudge) {
+		if (order.place === 'member') {
+			permittedSince ??= now();
+			const wait = advanceWaitMs({...order, pollInterval});
+			// Not a timer: the poll asks again, tally and place included, so a page
+			// that is asleep or has lost its seat meanwhile sends nothing late.
+			if (now() < permittedSince + wait) return;
+			// HAS SOMEBODY DONE IT? This page's reading of the phase is up to one
+			// poll old, and a page before it had all that time to send. The first
+			// asks too: its tab may be the one that was asleep. No answer sends
+			// nothing, and the next poll asks again.
+			try {
+				await params.refreshCycle?.();
+			} catch {
+				return;
+			}
+			const fresh = cycleInfo.now();
+			if (
+				fresh.currentCycleNumber !== info.currentCycleNumber ||
+				fresh.isCommitPhase !== info.isCommitPhase
+			) {
+				return;
+			}
+		} else if (!contractIsTheJudge) {
 			// THE ONE GUARD, so the phase it just judged has to be current. Read
 			// again, and judge again on what came back: between the attendance read
 			// and this one the cycle may have moved, and pushing on the old picture
