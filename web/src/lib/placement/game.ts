@@ -40,9 +40,11 @@
  * in `#lib/play-chrome.js`; the app's when absent, as here. A page with no
  * app navbar carries the suites' connection handles itself (see there).
  *
- * AND `TOASTS`, where the toasts go (jolly-roger's seam, a `Toasts` of
- * `#lib/context/toasts.js`): `{position: 'top-center'}` for a game whose main
- * button is at the bottom right, where they go when absent, as here.
+ * AND `TOASTS`, where the toasts go and which operations raise one
+ * (jolly-roger's seam, a `Toasts` of `#lib/context/toasts.js`): `{position:
+ * 'top-center'}` for a game whose main button is at the bottom right,
+ * `{operations: 'failures'}` for one whose page says itself what becomes of a
+ * commit and a reveal; the bottom right and every operation when absent, as here.
  *
  * The two contract choices are FUNCTIONS OF THE TYPED DEPLOYMENTS and not
  * names, so naming a contract the deployment does not have is a compile error
