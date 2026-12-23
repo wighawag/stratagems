@@ -14,12 +14,12 @@ import {
  * page opened, and the table never started.
  *
  * THE HOST IS STOPPED (`../build-host.ts` says why, rather than `setOffline`).
- * A game whose world offers no table skips it, as it does `offline-table.e2e.ts`.
+ *
+ * ANY GAME'S, as `offline-continue.e2e.ts` is: the lobby as it opens, whatever
+ * it offers, and the world up. It plays no turn, which is each game's own.
  */
 describe('The offline world with the host gone', () => {
-	test('one visit to the home page is enough to start a table and play', async ({
-		page,
-	}) => {
+	test('one visit to the home page is enough to start it', async ({page}) => {
 		test.setTimeout(3 * 60_000);
 		const host = await serveBuild();
 		try {
@@ -38,30 +38,9 @@ describe('The offline world with the host gone', () => {
 			await host.stop();
 
 			await page.goto(`${host.url}offline/`);
-			await expect(page.getByText('How many at the table?')).toBeVisible({
-				timeout: 60_000,
-			});
-			test.skip(
-				(await page.getByTestId('mode-table').count()) === 0,
-				"this game's offline world offers no table",
-			);
-			await page.getByTestId('mode-table').click();
-			await page.getByTestId('seats-3').click();
+			await expect(page.getByTestId('sit-down')).toBeVisible({timeout: 60_000});
 			await page.getByTestId('sit-down').click();
 			await expectTheOfflineWorldUp(page);
-
-			// and it plays: a cell planned, committed, and revealed by the world
-			const canvas = page.locator('canvas');
-			await expect(canvas).toBeVisible({timeout: 30_000});
-			const box = (await canvas.boundingBox())!;
-			await page.mouse.click(
-				box.x + box.width / 2 + 40,
-				box.y + box.height / 2 + 30,
-			);
-			await page.getByRole('button', {name: /commit now/i}).click();
-			await expect(
-				page.getByText('Revealed. Your placements are on the board.'),
-			).toBeVisible({timeout: 60_000});
 		} finally {
 			await host.stop();
 		}
