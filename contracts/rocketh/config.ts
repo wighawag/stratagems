@@ -7,8 +7,6 @@ import type {
 	UserConfig,
 } from 'rocketh/types';
 
-// a private key as an account (`privateKey:0x...`)
-import {privateKey} from '@rocketh/signer';
 import {parseEther} from 'viem';
 import {CLIENT_GAS} from '../deploy/.config/gas.js';
 
@@ -121,9 +119,6 @@ export const config = {
 		},
 	},
 	data: {},
-	signerProtocols: {
-		privateKey,
-	},
 } as const satisfies UserConfig;
 
 // ----------------------------------------------------------------------------
