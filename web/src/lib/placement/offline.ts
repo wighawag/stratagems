@@ -775,8 +775,8 @@ export async function stakeForOfflinePlayer(params: {
 	await env.execute(env.get('StakeSale'), {
 		// THE RESOLVED ADDRESS, not the private key the spec was written with.
 		// rocketh resolves a named account to an address and keeps the signing
-		// material against it (`privateKey:` protocol, which this config already
-		// registers); handing it the key instead asks it to sign for an address
+		// material against it (`privateKey:0x...`, which rocketh signs with
+		// itself); handing it the key instead asks it to sign for an address
 		// that does not exist, and the failure names the key as though it were
 		// one. It cannot fall back to a node-held account either: an
 		// execution-only chain answers `eth_accounts` with a real `-32601`.
