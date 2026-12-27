@@ -86,7 +86,7 @@ export default deployScript(
 		// the Manual policy with both durations zero, one decision and not three,
 		// since the contract refuses durations that disagree with the policy. An
 		// automined chain in a tab has no clock between transactions, so a timed
-		// cycle there could not even estimate a reveal once its commit phase closed,
+		// cycle there would still read its commit phase once that phase had closed,
 		// and an offline game is the human's to pace. Its own environment rather than
 		// `localhost`, so that what an offline game is cannot change what a
 		// developer's local chain is.

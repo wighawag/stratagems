@@ -27,7 +27,8 @@ export default deployScript(
 				// not start" after a reload, found in step L3 of
 				// work/plans/join-template-commit-reveal.md once a guarded setup call no
 				// longer mined a block before it). Measured 50,415 gas at most (the first
-				// update after the deploy), 33,315 after.
+				// update after the deploy), 33,315 after. The limit stays: a transaction
+				// sent later than its estimate can still need more.
 				gas: 100_000n,
 			});
 		}
