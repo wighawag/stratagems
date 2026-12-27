@@ -19,11 +19,11 @@ export default deployScript(
 				functionName: 'update',
 				account: deployer,
 				// A GAS LIMIT OF ITS OWN, not the node's estimate: what `update` costs
-				// depends on the time since the last update, and the offline world's
-				// in-tab node estimates at the LAST MINED block's timestamp
-				// (web/src/lib/embedded/node.ts), which is the last update's when that
-				// block touched the generator, so the estimate takes the cheap path and
-				// the transaction, mined later, runs out of gas ("The offline world did
+				// depends on the time since the last update, and before webevm 0.17 the
+				// offline world's in-tab node estimated at the LAST MINED block's
+				// timestamp, which is the last update's when that block touched the
+				// generator, so the estimate took the cheap path and the transaction,
+				// mined later, ran out of gas ("The offline world did
 				// not start" after a reload, found in step L3 of
 				// work/plans/join-template-commit-reveal.md once a guarded setup call no
 				// longer mined a block before it). Measured 50,415 gas at most (the first
