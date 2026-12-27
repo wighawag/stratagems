@@ -77,9 +77,9 @@ import {PUBLIC_INDEXER_ENABLED} from '#lib/kit/env.js';
  *    chain in a tab, for two independent reasons. A world exists for
  *    single-player and hotseat, where the human decides when a turn ends; and
  *    an automined chain has no clock BETWEEN transactions - a block exists only
- *    where a transaction happened, and every `eth_call` and `eth_estimateGas`
- *    runs at the last mined block's timestamp - so a timed game in the tab
- *    cannot even estimate a reveal after its commit phase closes. See
+ *    where a transaction happened, and every `eth_call` runs at the last mined
+ *    block's timestamp - so a timed game in the tab still reads its commit phase
+ *    after that phase has closed. See
  *    `work/notes/findings/an-automined-chain-has-no-clock-between-transactions.md`
  *    on the `work` branch.
  *
