@@ -77,6 +77,7 @@
     "execute": "ldenv -n HARDHAT_NETWORK -m localhost tsx @@",
     "fork:execute": "ldenv -m localhost HARDHAT_FORK=@@MODE tsx @@",
     "deploy": "pnpm compile && ldenv hardhat --network @@MODE deploy @@",
+    "deploy:debug": "pnpm compile && ldenv hardhat --network @@MODE deploy --no-compile @@",
     "fork:deploy": "pnpm compile && ldenv HARDHAT_FORK=@@MODE hardhat --network @@MODE deploy @@",
     "deploy:dev": "ldenv hardhat --network @@MODE deploy --skip-prompts @@",
     "deploy:watch": "as-soon -w generated -w deploy grun deploy:dev",

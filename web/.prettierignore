@@ -44,3 +44,5 @@ src/lib/shadcn/
 # template-commit-reveal's own, and red in its own format:check too (2026-10-24: a table
 # wider than prettier 3.9 aligns). Delete this line once the template reformats it.
 src/lib/game/render/README.md
+# @etherplay/connect's page a sign-in comes back to, byte for byte the wallet host's
+static/_etherplay_accounts.html
