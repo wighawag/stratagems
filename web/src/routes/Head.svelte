@@ -48,41 +48,6 @@
 
 	{#if !dev}
 		<script>
-			(function () {
-				let params = new URLSearchParams(window.location.search);
-				const eruda_options = params.get('_d_eruda');
-				if (eruda_options !== '' && !eruda_options && localStorage.getItem('active-eruda') != 'true') return;
-				const _ = '';
-				let add_plugins = '';
-				let load_plugins = '';
-				if (eruda_options.length > 0) {
-					for (const plugin of eruda_options.split(',')) {
-						let [pkg, v] = plugin.split(':');
-						v =
-							v ||
-							pkg
-								.split('-')
-								.map((split, i) => (i > 0 ? split[0].toUpperCase() + split.slice(1) : split))
-								.join('');
-						load_plugins += `document.write(\`<scr\${_}ipt src="//cdn.jsdelivr.net/npm/${pkg}"></scr\${_}ipt>\`);`;
-						add_plugins += `eruda.add(${v});`;
-					}
-				}
-
-				document.write(`
-					<scr${_}ipt>
-						const _ = '';
-						if (typeof eruda === "undefined") {
-							document.write(\`<scr\${_}ipt src="//cdn.jsdelivr.net/npm/eruda"></scr\${_}ipt>\`);
-						};
-						${load_plugins}
-						document.write(\`<scr\${_}ipt>eruda.init();${add_plugins}</scr\${_}ipt>\`);
-					</scr${_}ipt>
-				`);
-			})();
-		</script>
-
-		<script>
 			const version = document.querySelector('meta[name="version"]').content;
 			window.SENTRY_RELEASE = {
 				id: version,
