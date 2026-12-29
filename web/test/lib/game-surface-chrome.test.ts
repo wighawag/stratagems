@@ -12,6 +12,10 @@ import {NO_CHROME} from '#lib/ui/chrome.js';
 vi.mock('#app-specific', () => ({}));
 vi.mock('#app-specific/offline', () => ({}));
 
+// Each case imports the chrome afresh, the offline world's bars and all they import
+// with it: a second alone, and more than vitest's five on a machine running other suites.
+vi.setConfig({testTimeout: 30_000});
+
 beforeEach(() => {
 	vi.resetModules();
 });
