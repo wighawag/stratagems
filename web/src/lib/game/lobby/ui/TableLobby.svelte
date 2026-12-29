@@ -10,16 +10,21 @@
 <script lang="ts">
 	import type {Snippet} from 'svelte';
 	import Button from '#lib/shadcn/ui/button/button.svelte';
+	import {NO_WEBSITE, pageAddress} from '#lib/core/connection/page-address.js';
 	import {
 		describeDuration,
 		memberLabel,
 		type TableSettings,
 		type TableStore,
 	} from '#lib/game/lobby/table.js';
+	import {canonicalURL} from '../../../../web-config.json';
 
 	interface Props {
 		table: TableStore;
-		/** The link that opens this table: what the creator sends to the others. */
+		/**
+		 * The page that opens this table: what the creator sends to the others.
+		 * In a packaged app they are given the website's, whatever a game passes.
+		 */
 		inviteLink: string;
 		settings: TableSettings;
 		/**
@@ -36,10 +41,15 @@
 	let {table, inviteLink, settings, takeSeat, details = []}: Props = $props();
 	const screen = $derived(table.screen);
 	const action = $derived(table.action);
+	// none before the browser has a page
+	const invite = $derived(
+		inviteLink ? pageAddress(canonicalURL, inviteLink) : undefined,
+	);
 
 	let copied = $state(false);
 	async function copyInvite() {
-		await navigator.clipboard?.writeText(inviteLink);
+		if (!invite?.href) return;
+		await navigator.clipboard?.writeText(invite.href);
 		copied = true;
 		setTimeout(() => (copied = false), 2000);
 	}
@@ -114,13 +124,22 @@
 			{/if}
 
 			<div class="mt-4 flex flex-wrap gap-2">
-				<Button
-					size="sm"
-					variant="outline"
-					data-testid="table-invite"
-					onclick={() => void copyInvite()}
-					>{copied ? 'Link copied' : 'Copy the invite link'}</Button
-				>
+				{#if invite?.missing}
+					<p
+						class="basis-full text-xs text-muted-foreground"
+						data-testid="table-invite-missing"
+					>
+						{NO_WEBSITE}
+					</p>
+				{:else}
+					<Button
+						size="sm"
+						variant="outline"
+						data-testid="table-invite"
+						onclick={() => void copyInvite()}
+						>{copied ? 'Link copied' : 'Copy the invite link'}</Button
+					>
+				{/if}
 				{#if $screen.isCreator}
 					<Button
 						size="sm"
