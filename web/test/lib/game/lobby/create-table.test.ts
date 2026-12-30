@@ -90,7 +90,7 @@ function setup(
 			address: CREATOR,
 		}),
 		connection: {ensureConnected: vi.fn(async () => undefined)},
-		deployments: {get: () => ({})},
+		deployments: {get: () => ({chain: {}})},
 		balanceCheck: {ensureCanAfford: vi.fn(ensureCanAfford)},
 		accountBalance: readable({step: 'Loaded', value: 0n}),
 	};
@@ -235,7 +235,7 @@ function hosted(
 		accountExecutor: readable({status: 'cannot-send'}),
 		signerExecutor: signer,
 		connection: {ensureConnected: vi.fn(async () => undefined)},
-		deployments: {get: () => ({})},
+		deployments: {get: () => ({chain: {}})},
 		gasFee: readable(
 			options.fee === undefined
 				? {step: 'Idle'}
@@ -298,7 +298,10 @@ describe('creating a table from an account that cannot send', () => {
 		expect(keyWrite).toHaveBeenCalledTimes(2);
 		expect(
 			(deps.balanceCheck.ensureCanAfford.mock.calls[0] as unknown[])[1],
-		).toMatchObject({sender: KEY, fundedAt: expect.any(Number)});
+		).toMatchObject({
+			sender: KEY,
+			justFunded: expect.objectContaining({within: 36_000}),
+		});
 	});
 
 	it('creates nothing when the account changed while the node had not seen the funds', async () => {

@@ -41,11 +41,13 @@ import {derived, get, readable, writable, type Readable} from 'svelte/store';
 import {logs} from 'named-logs';
 import {parseAbi, type Abi} from 'viem';
 import type {Context} from '#lib/context/types.js';
-import {operationsAsShown} from '#lib/account/not-found-yet.js';
+import {notFoundYetMs, operationsAsShown} from '#lib/account/not-found-yet.js';
 import {isRegistered} from '#lib/onchain/delegation.js';
 import {
 	askOnceFunded,
 	NoLongerWantedError,
+	justFundedOn,
+	type JustFunded,
 	InsufficientFundsError,
 	isUserRejectionError,
 	txErrorSummary,
@@ -578,7 +580,10 @@ export function createAcquisition(params: {
 	 * in flight, and offering it again would charge twice.
 	 */
 	const pending = derived(
-		operationsAsShown(deps.accountData.watchField('operations')),
+		operationsAsShown(
+			deps.accountData.watchField('operations'),
+			notFoundYetMs(deps.deployments.get().chain),
+		),
 		($ops) =>
 			findPendingAcquisition({
 				operations: $ops,
@@ -1076,7 +1081,7 @@ export function createAcquisition(params: {
 			}
 			awaitingFunds = undefined;
 			await purchase(payer, authorised, {
-				fundedAt: Date.now(),
+				justFunded: justFundedOn(deps.deployments.get().chain),
 				wanted: () => stillFor(mine),
 			});
 		} catch (error) {
@@ -1088,15 +1093,18 @@ export function createAcquisition(params: {
 	/**
 	 * Send the acquiring call from the payer, then let the signer register.
 	 *
-	 * `fundedAt`: when the faucet paid the payer, this browser's key, if it just
-	 * did, which not every node has seen (`core/transaction/just-funded`). The
+	 * `justFunded`: the faucet just paid the payer, this browser's key, which not
+	 * every node has seen (`core/transaction/just-funded`). The
 	 * waits that takes are long enough for another account to be there after them,
 	 * and what was gathered is not for that one: `wanted`.
 	 */
 	async function purchase(
 		payer: Awaited<ReturnType<typeof payerFor>>,
 		authorised: Awaited<ReturnType<typeof credentialIfNeeded>>,
-		{fundedAt, wanted}: {fundedAt?: number; wanted?: () => boolean} = {},
+		{
+			justFunded,
+			wanted,
+		}: {justFunded?: JustFunded; wanted?: () => boolean} = {},
 	) {
 		const $owner = get(owner);
 		if (!$owner) return;
@@ -1104,7 +1112,11 @@ export function createAcquisition(params: {
 			writeContract: (request: unknown) => Promise<`0x${string}`>;
 		};
 		const write = (request: unknown) =>
-			askOnceFunded(fundedAt, () => payerClient.writeContract(request), wanted);
+			askOnceFunded(
+				justFunded,
+				() => payerClient.writeContract(request),
+				wanted,
+			);
 
 		try {
 			// Only fund a signer that is going to be registered, and never the payer
@@ -1160,7 +1172,7 @@ export function createAcquisition(params: {
 			// writer.
 			const checked = await deps.balanceCheck.ensureCanAfford(
 				{contract: request as never},
-				{balance: payer.balance, sender: payer.address, fundedAt},
+				{balance: payer.balance, sender: payer.address, justFunded},
 			);
 			const hash = await write(checked);
 
@@ -1206,7 +1218,10 @@ export function createAcquisition(params: {
 							credential: authorised.credential,
 						}),
 						// the stipend it pays with came in the block just mined
-						fundedAt: stipend > 0n ? Date.now() : fundedAt,
+						justFunded:
+							stipend > 0n
+								? justFundedOn(deps.deployments.get().chain)
+								: justFunded,
 						wanted: isTheDelegate,
 					});
 					await deps.delegation.update();
