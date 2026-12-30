@@ -44,6 +44,8 @@ import type {Context} from '#lib/context/types.js';
 import {operationsAsShown} from '#lib/account/not-found-yet.js';
 import {isRegistered} from '#lib/onchain/delegation.js';
 import {
+	askOnceFunded,
+	NoLongerWantedError,
 	InsufficientFundsError,
 	isUserRejectionError,
 	txErrorSummary,
@@ -1068,20 +1070,36 @@ export function createAcquisition(params: {
 				return;
 			}
 			awaitingFunds = undefined;
-			await purchase(payer, authorised);
+			await purchase(payer, authorised, {
+				fundedAt: Date.now(),
+				wanted: () => stillFor(mine),
+			});
 		} catch (error) {
 			if (awaitingFunds !== mine) return;
 			fail(error);
 		}
 	}
 
-	/** Send the acquiring call from the payer, then let the signer register. */
+	/**
+	 * Send the acquiring call from the payer, then let the signer register.
+	 *
+	 * `fundedAt`: when the faucet paid the payer, this browser's key, if it just
+	 * did, which not every node has seen (`core/transaction/just-funded`). The
+	 * waits that takes are long enough for another account to be there after them,
+	 * and what was gathered is not for that one: `wanted`.
+	 */
 	async function purchase(
 		payer: Awaited<ReturnType<typeof payerFor>>,
 		authorised: Awaited<ReturnType<typeof credentialIfNeeded>>,
+		{fundedAt, wanted}: {fundedAt?: number; wanted?: () => boolean} = {},
 	) {
 		const $owner = get(owner);
 		if (!$owner) return;
+		const payerClient = payer.client as unknown as {
+			writeContract: (request: unknown) => Promise<`0x${string}`>;
+		};
+		const write = (request: unknown) =>
+			askOnceFunded(fundedAt, () => payerClient.writeContract(request), wanted);
 
 		try {
 			// Only fund a signer that is going to be registered, and never the payer
@@ -1103,7 +1121,7 @@ export function createAcquisition(params: {
 				state.set({step: 'Approving'});
 				await approveIfShort({
 					publicClient: deps.publicClient as never,
-					writer: payer.client as never,
+					writer: {writeContract: write},
 					account: payer.account,
 					payer: payer.address,
 					spender: acquisition.address,
@@ -1137,13 +1155,9 @@ export function createAcquisition(params: {
 			// writer.
 			const checked = await deps.balanceCheck.ensureCanAfford(
 				{contract: request as never},
-				{balance: payer.balance, sender: payer.address},
+				{balance: payer.balance, sender: payer.address, fundedAt},
 			);
-			const hash = await (
-				payer.client as unknown as {
-					writeContract: (r: unknown) => Promise<`0x${string}`>;
-				}
-			).writeContract(checked);
+			const hash = await write(checked);
 
 			// Waiting matters here. `writeContract` resolves on BROADCAST, and the
 			// next two things that happen both depend on this having landed: the
@@ -1177,6 +1191,8 @@ export function createAcquisition(params: {
 							value: 0n,
 							credential: authorised.credential,
 						}),
+						// the stipend it pays with came in the block just mined
+						fundedAt: stipend > 0n ? Date.now() : fundedAt,
 					});
 					await deps.delegation.update();
 				}
@@ -1203,7 +1219,7 @@ export function createAcquisition(params: {
 		// about; reporting it back to them as an error, in viem's words, is the
 		// app telling them off for using it correctly. Back to Idle, so the button
 		// simply reads as ready again.
-		if (isUserRejectionError(error)) {
+		if (isUserRejectionError(error) || error instanceof NoLongerWantedError) {
 			state.set({step: 'Idle'});
 			return;
 		}
