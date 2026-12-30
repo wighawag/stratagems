@@ -296,15 +296,19 @@ export function createIndexedState<Part extends string, Data, State>(
 		}
 		const error = next.error;
 		if (error !== lastError) {
+			const wasRefusedByTheChain = lastError?.kind === 'chain';
 			lastError = error;
 			if (error) {
 				const seamError = {message: error.message, cause: error.cause};
 				if (error.kind === 'query') {
 					status.update((s) => ({...s, error: seamError}));
 				} else {
-					// a refusal or a stop: the state is not current, and will not be
+					// a refusal or a stop: the state is not current, and will not be; or
+					// the node refuses the indexer, which is still trying
 					status.set({loading: false, error: seamError});
 				}
+			} else if (wasRefusedByTheChain) {
+				status.update(({error: _, ...s}) => ({...s, loading: true}));
 			}
 		}
 		// a new read or progress is published (which clears a failed query's

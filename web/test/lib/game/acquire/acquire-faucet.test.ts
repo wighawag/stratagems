@@ -197,6 +197,31 @@ describe('paying through the faucet, for an account that cannot send', () => {
 		expect(get(acquisition).step).toBe('Idle');
 	});
 
+	it('buys although the node asked has not seen the funds yet, once', async () => {
+		const {acquisition, sent, client} = hostedAccount();
+		await acquisition.buy();
+		await acquisition.choose('faucet');
+		await acquisition.confirmConsent();
+		client.writeContract.mockRejectedValueOnce(
+			new Error('insufficient funds for gas * price + value: balance 0'),
+		);
+		vi.useFakeTimers();
+		try {
+			const claiming = acquisition.claim();
+			await vi.runAllTimersAsync();
+			await claiming;
+		} finally {
+			vi.useRealTimers();
+		}
+		expect(client.writeContract).toHaveBeenCalledTimes(2);
+		expect(sent).toHaveLength(1);
+		expect(get(acquisition).step).toBe('Idle');
+		// and its registration, sent from the same funds, waits for them too
+		expect(vi.mocked(submitRegistration).mock.calls[0][0]).toMatchObject({
+			justFunded: true,
+		});
+	});
+
 	it('claims nothing when the key already holds enough', async () => {
 		const {acquisition, sent, fundSigner} = hostedAccount({
 			keyBalance: 10n ** 16n,

@@ -281,6 +281,26 @@ describe('creating a table from an account that cannot send', () => {
 		expect(get(store.creating).step).toBe('Created');
 	});
 
+	it('creates it although the node asked has not seen the funds yet, and says nothing of being short', async () => {
+		const {store, deps, keyWrite} = hosted();
+		await store.create(2);
+		keyWrite.mockRejectedValueOnce(
+			new Error('insufficient funds for gas * price + value: balance 0'),
+		);
+		vi.useFakeTimers();
+		try {
+			const claiming = store.claim();
+			await vi.runAllTimersAsync();
+			expect((await claiming)?.toLowerCase()).toBe(TABLE);
+		} finally {
+			vi.useRealTimers();
+		}
+		expect(keyWrite).toHaveBeenCalledTimes(2);
+		expect(
+			(deps.balanceCheck.ensureCanAfford.mock.calls[0] as unknown[])[1],
+		).toMatchObject({sender: KEY, justFunded: true});
+	});
+
 	it('creates it straight away when the key already holds enough', async () => {
 		const {store, keyWrite, fundSigner} = hosted({keyBalance: 10n ** 16n});
 		expect((await store.create(2))?.toLowerCase()).toBe(TABLE);

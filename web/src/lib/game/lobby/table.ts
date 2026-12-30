@@ -44,6 +44,7 @@ import type {CoreServices} from '#lib/context/core.js';
 import type {TypedDeployments} from '#lib/deployments-store.js';
 import {sendMove} from '#lib/game/core/commit-reveal/send.js';
 import {
+	askOnceFunded,
 	InsufficientFundsError,
 	isUserRejectionError,
 } from '#lib/core/transaction/index.js';
@@ -993,7 +994,9 @@ export function createTablesLobby(params: {
 			}
 			awaitingFunds = undefined;
 			creating.set({step: 'Creating', seats, cycles});
-			return await send(key, keyBalance(key.address), asked);
+			return await send(key, keyBalance(key.address), asked, {
+				justFunded: true,
+			});
 		} catch (error) {
 			return failed(error);
 		}
@@ -1001,7 +1004,8 @@ export function createTablesLobby(params: {
 
 	/**
 	 * Send `createGame` from `executor`, through the balance check, and learn
-	 * the table's address from its receipt or from the list.
+	 * the table's address from its receipt or from the list. `justFunded`: the
+	 * faucet paid `executor` a moment ago, which not every node has seen.
 	 */
 	async function send(
 		executor: {
@@ -1016,6 +1020,7 @@ export function createTablesLobby(params: {
 			gameOptions: `0x${string}`;
 			clock: TableClock;
 		},
+		{justFunded = false} = {},
 	) {
 		const {seats, cycles, gameOptions, clock} = table;
 		// THROUGH THE BALANCE CHECK, as every transaction the account pays for:
@@ -1034,7 +1039,7 @@ export function createTablesLobby(params: {
 					account: executor.account as never,
 				},
 			},
-			{balance, sender: executor.address},
+			{balance, sender: executor.address, justFunded},
 		);
 		const inList = new Promise<`0x${string}`>((resolve) => {
 			listHasIt = resolve;
@@ -1046,10 +1051,12 @@ export function createTablesLobby(params: {
 				cycles,
 				gameOptions,
 			});
-			const hash = await executor.client.writeContract({
-				...(request as object),
-				chain: null,
-			} as never);
+			const hash = await askOnceFunded(justFunded, () =>
+				executor.client.writeContract({
+					...(request as object),
+					chain: null,
+				} as never),
+			);
 			// Whichever says so first: a node that lags may give the receipt late,
 			// or never.
 			const game = await Promise.race([createdBy(hash), inList]);

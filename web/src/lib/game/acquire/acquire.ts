@@ -44,6 +44,7 @@ import type {Context} from '#lib/context/types.js';
 import {operationsAsShown} from '#lib/account/not-found-yet.js';
 import {isRegistered} from '#lib/onchain/delegation.js';
 import {
+	askOnceFunded,
 	InsufficientFundsError,
 	isUserRejectionError,
 	txErrorSummary,
@@ -1068,20 +1069,31 @@ export function createAcquisition(params: {
 				return;
 			}
 			awaitingFunds = undefined;
-			await purchase(payer, authorised);
+			await purchase(payer, authorised, {justFunded: true});
 		} catch (error) {
 			if (awaitingFunds !== mine) return;
 			fail(error);
 		}
 	}
 
-	/** Send the acquiring call from the payer, then let the signer register. */
+	/**
+	 * Send the acquiring call from the payer, then let the signer register.
+	 *
+	 * `justFunded`: the payer is this browser's key and the faucet paid it a
+	 * moment ago, which not every node has seen (`core/transaction/just-funded`).
+	 */
 	async function purchase(
 		payer: Awaited<ReturnType<typeof payerFor>>,
 		authorised: Awaited<ReturnType<typeof credentialIfNeeded>>,
+		{justFunded = false} = {},
 	) {
 		const $owner = get(owner);
 		if (!$owner) return;
+		const payerClient = payer.client as unknown as {
+			writeContract: (request: unknown) => Promise<`0x${string}`>;
+		};
+		const write = (request: unknown) =>
+			askOnceFunded(justFunded, () => payerClient.writeContract(request));
 
 		try {
 			// Only fund a signer that is going to be registered, and never the payer
@@ -1103,7 +1115,7 @@ export function createAcquisition(params: {
 				state.set({step: 'Approving'});
 				await approveIfShort({
 					publicClient: deps.publicClient as never,
-					writer: payer.client as never,
+					writer: {writeContract: write},
 					account: payer.account,
 					payer: payer.address,
 					spender: acquisition.address,
@@ -1137,13 +1149,9 @@ export function createAcquisition(params: {
 			// writer.
 			const checked = await deps.balanceCheck.ensureCanAfford(
 				{contract: request as never},
-				{balance: payer.balance, sender: payer.address},
+				{balance: payer.balance, sender: payer.address, justFunded},
 			);
-			const hash = await (
-				payer.client as unknown as {
-					writeContract: (r: unknown) => Promise<`0x${string}`>;
-				}
-			).writeContract(checked);
+			const hash = await write(checked);
 
 			// Waiting matters here. `writeContract` resolves on BROADCAST, and the
 			// next two things that happen both depend on this having landed: the
@@ -1177,6 +1185,8 @@ export function createAcquisition(params: {
 							value: 0n,
 							credential: authorised.credential,
 						}),
+						// the stipend it pays with came in the block just mined
+						justFunded: justFunded || stipend > 0n,
 					});
 					await deps.delegation.update();
 				}

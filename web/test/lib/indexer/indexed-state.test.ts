@@ -5,6 +5,7 @@ import type {CycleConfig} from '#lib/game/core/cycle.js';
 import type {OnchainStateStatus} from '#lib/game/core/seams.js';
 import {createIndexedState} from '#lib/indexer/indexed-state.js';
 import type {StateFollowerSpec, StateRead} from '#lib/indexer/follower.js';
+import {CHAIN_REFUSES_AFTER_MS} from '#lib/indexer/indexed.js';
 import {createHeads, type WakeSource} from '#lib/indexer/heads.js';
 import type {WakeMode} from '#lib/indexer/wake.js';
 
@@ -26,6 +27,8 @@ import type {WakeMode} from '#lib/indexer/wake.js';
 
 type Fakes = {
 	connects: {
+		/** The provider a worker reads through, when one was handed over. */
+		provider?: {request(args: unknown): Promise<unknown>};
 		onConnect?: (outcome: {accepted: boolean; error?: unknown}) => void;
 	}[];
 	ports: {stopped: number; closed: number}[];
@@ -47,11 +50,9 @@ const fakes = vi.hoisted((): Fakes => ({
 vi.mock('@etherfold/browser', () => ({
 	connectToIndexerHost: (
 		_host: unknown,
-		options: {
-			onConnect?: (outcome: {accepted: boolean; error?: unknown}) => void;
-		},
+		options: Fakes['connects'][number],
 	) => {
-		fakes.connects.push({onConnect: options.onConnect});
+		fakes.connects.push(options);
 		const port = {stopped: 0, closed: 0};
 		const index = fakes.ports.push(port) - 1;
 		fakes.wakes[index] = 0;
@@ -79,9 +80,7 @@ vi.mock('@etherfold/browser', () => ({
 			},
 		};
 	},
-	dedicatedWorkerHost: () => {
-		throw new Error('no worker in this test');
-	},
+	dedicatedWorkerHost: () => ({}),
 }));
 
 vi.mock('@etherfold/graphql/worker', () => ({
@@ -400,6 +399,49 @@ describe("a game's indexed state", () => {
 		expect(timedStatuses).toHaveLength(timedBefore);
 		expect(values).toEqual([{step: 'Unloaded'}]);
 		stopTimedStatus();
+	});
+
+	it('says what the node refuses once the indexer gets no further, and no more once it does', async () => {
+		vi.useFakeTimers();
+		// a worker is started in a browser only
+		vi.stubGlobal('window', {});
+		try {
+			const game = heldGame();
+			const state = createIndexedState<'board', Data, State>({
+				provider: {
+					request: async () => {
+						throw new Error('Archive requests require a personal token.');
+					},
+				} as never,
+				publicClient: {getBlock: async () => ({timestamp: 0n})},
+				cycle: MANUAL,
+				worker: {kind: 'live', name: 'indexed-state-test'},
+				startWorker: () => ({}) as Worker,
+				source: {chainId: '11155111'},
+				finality: 12,
+				follower: game.spec,
+				cycleOf: () => ({cycleNumber: 1}),
+				present: (data, cycleNumber) => ({cells: data.cells, cycleNumber}),
+			});
+			const stop = state.subscribe(() => undefined);
+			await expect(
+				fakes.connects[0].provider!.request({method: 'eth_getLogs'}),
+			).rejects.toThrow(/personal token/);
+			await vi.advanceTimersByTimeAsync(CHAIN_REFUSES_AFTER_MS - 1);
+			expect(lastStatus(state)).toEqual({loading: true});
+			await vi.advanceTimersByTimeAsync(1);
+			expect(lastStatus(state)).toMatchObject({
+				loading: false,
+				error: {message: expect.stringMatching(/personal token/)},
+			});
+
+			fakes.progress[0].store.set({phase: 'catching-up', lastToBlock: 7});
+			expect(lastStatus(state)).toEqual({loading: true});
+			stop();
+		} finally {
+			vi.unstubAllGlobals();
+			vi.useRealTimers();
+		}
 	});
 
 	it('starts nothing while its gate is closed, starts once it opens, and stops when it closes', async () => {
