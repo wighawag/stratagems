@@ -43,11 +43,20 @@ import {parseAbi, parseEventLogs, isAddress} from 'viem';
 import type {CoreServices} from '#lib/context/core.js';
 import type {TypedDeployments} from '#lib/deployments-store.js';
 import {sendMove} from '#lib/game/core/commit-reveal/send.js';
-import {InsufficientFundsError} from '#lib/core/transaction/index.js';
+import {
+	InsufficientFundsError,
+	isUserRejectionError,
+} from '#lib/core/transaction/index.js';
 import {createBalanceStore} from '#lib/core/connection/balance.js';
 import {effectiveGasPrice} from '#lib/core/connection/gasFee.js';
 import type {FundPayerResult} from '#lib/ui/credits/get-credits.js';
 import type {CycleConfig} from '#lib/game/core/cycle.js';
+import {
+	createCreatedTable,
+	tabStorage,
+	type CreationAsked,
+	type CreationStorage,
+} from './created-table';
 import {tableAtRoster, type TableSeat} from './seats';
 
 /** The lobby's routes, as `ICommitRevealLobby` declares them. */
@@ -677,12 +686,22 @@ export type CreateTableState =
 			/** What the faucet said when it refused. */
 			error?: string;
 	  }
+	/**
+	 * The table is there, and a page opens it when it sees this, whatever said
+	 * so first: the receipt, or the list {@link TablesLobby.refresh} reads, which
+	 * also finds the one this tab was creating before it was reloaded
+	 * (`./created-table.ts`).
+	 */
 	| {step: 'Created'; table: `0x${string}`}
 	| {step: 'Failed'; message: string};
 
 export type TablesLobby = {
 	tables: Readable<TablesState>;
 	creating: Readable<CreateTableState>;
+	/**
+	 * Read the tables again. A page calls it every few seconds while it is
+	 * shown, which is also what finds a table being created.
+	 */
 	refresh(): Promise<void>;
 	/**
 	 * The speeds the lobby offers a creator, and which is chosen first (the
@@ -695,7 +714,8 @@ export type TablesLobby = {
 	 * options (none when omitted), the connected ACCOUNT its creator (or this
 	 * browser's key, for an account that cannot send: see
 	 * {@link createTablesLobby}); resolves to its address, or undefined when it
-	 * stopped (at the `Funding` step among others).
+	 * stopped (at the `Funding` step among others). A page opens the table on
+	 * `creating`'s `Created`, not on this, which a reload loses.
 	 */
 	create(
 		seats: number,
@@ -750,23 +770,67 @@ export function createTablesLobby(params: {
 	 * see above. The acquisition's of the same name (`game/acquire`).
 	 */
 	fundSigner?: (address: `0x${string}`) => Promise<FundPayerResult>;
+	/** Where the table being created is noted: the tab's storage when omitted. */
+	storage?: CreationStorage;
 }): TablesLobby {
 	const {deps, lobby} = params;
 	const tables = writable<TablesState>({step: 'Idle'});
-	const creating = writable<CreateTableState>({step: 'Idle'});
+	/** Whether anybody is there to open the table: a page left for another is not. */
+	let watched = false;
+	const creating = writable<CreateTableState>({step: 'Idle'}, () => {
+		watched = true;
+		return () => {
+			watched = false;
+		};
+	});
 	const factory = () => lobby.factory(deps.deployments.get()).address;
 	const defaultClock = () =>
 		defaultTableClockOf(lobby.factory(deps.deployments.get()).linkedData);
 
+	const storage = params.storage ?? tabStorage();
+	const created = createCreatedTable({
+		storage,
+		// The factory's address alone could be another chain's too, or the same
+		// chain's before it was started again.
+		key: () => {
+			const {id, genesisHash} = deps.deployments.get().chain;
+			return `__table_being_created__${id}_${genesisHash}_${factory()}`;
+		},
+	});
+	/** Tells the creation being sent that the list has its table already. */
+	let listHasIt: ((table: `0x${string}`) => void) | undefined;
+
 	async function refresh() {
 		if (get(tables).step !== 'Loaded') tables.set({step: 'Loading'});
 		try {
-			tables.set({
-				step: 'Loaded',
-				tables: await readTables(deps.publicClient, factory()),
-			});
+			const read = await readTables(deps.publicClient, factory());
+			tables.set({step: 'Loaded', tables: read});
+			const table = created.found(read);
+			if (table) (listHasIt ?? opens)(table);
 		} catch (error) {
 			tables.set({step: 'Failed', message: messageOf(error)});
+		}
+	}
+
+	/** The table being created is there: noted still, for a page left meanwhile. */
+	function opens(table: `0x${string}`) {
+		if (watched) created.forget();
+		awaitingFunds = undefined;
+		creating.set({step: 'Created', table});
+	}
+
+	/** Note the table about to be created, for the list to find it. */
+	async function noteCreation(asked: CreationAsked) {
+		if (!storage) return;
+		const now = get(tables);
+		try {
+			const before =
+				now.step === 'Loaded'
+					? now.tables
+					: await readTables(deps.publicClient, factory());
+			created.begin(asked, before);
+		} catch {
+			// Which tables were there is not known, so none could be told to be new.
 		}
 	}
 
@@ -812,6 +876,7 @@ export function createTablesLobby(params: {
 		const cycles = clampTableCycles(options?.cycles ?? DEFAULT_TABLE_CYCLES);
 		const gameOptions = options?.gameOptions ?? NO_GAME_OPTIONS;
 		awaitingFunds = undefined;
+		created.forget();
 		creating.set({step: 'Creating', seats, cycles});
 		try {
 			const clock = options?.clock ?? defaultClock();
@@ -935,8 +1000,8 @@ export function createTablesLobby(params: {
 	}
 
 	/**
-	 * Send `createGame` from `executor`, through the balance check, and read
-	 * the table's address off its receipt.
+	 * Send `createGame` from `executor`, through the balance check, and learn
+	 * the table's address from its receipt or from the list.
 	 */
 	async function send(
 		executor: {
@@ -971,27 +1036,50 @@ export function createTablesLobby(params: {
 			},
 			{balance, sender: executor.address},
 		);
-		const hash = await executor.client.writeContract({
-			...(request as object),
-			chain: null,
-		} as never);
-		const receipt = await deps.publicClient.waitForTransactionReceipt({
-			hash,
+		const inList = new Promise<`0x${string}`>((resolve) => {
+			listHasIt = resolve;
 		});
-		const [created] = parseEventLogs({
+		try {
+			await noteCreation({
+				creator: executor.address,
+				seats,
+				cycles,
+				gameOptions,
+			});
+			const hash = await executor.client.writeContract({
+				...(request as object),
+				chain: null,
+			} as never);
+			// Whichever says so first: a node that lags may give the receipt late,
+			// or never.
+			const game = await Promise.race([createdBy(hash), inList]);
+			opens(game);
+			void refresh();
+			return game;
+		} finally {
+			listHasIt = undefined;
+		}
+	}
+
+	/** The table a transaction created, from its receipt. */
+	async function createdBy(hash: `0x${string}`): Promise<`0x${string}`> {
+		const receipt = await deps.publicClient.waitForTransactionReceipt({hash});
+		const [log] = parseEventLogs({
 			abi: FACTORY_ABI,
 			logs: receipt.logs,
 			eventName: 'GameCreated',
 		});
-		if (!created) {
+		if (!log) {
+			created.forget();
 			throw new Error('The table was not created.');
 		}
-		creating.set({step: 'Created', table: created.args.game});
-		void refresh();
-		return created.args.game;
+		return log.args.game;
 	}
 
 	function failed(error: unknown): undefined {
+		// Refused before it was sent. Any other failure may come after that, on a
+		// node that lags, so the table is still looked for.
+		if (isUserRejectionError(error)) created.forget();
 		// The modal has already said why and offered the remedy; the creator
 		// chose to stop, which is not a failure to paint again.
 		if (error instanceof InsufficientFundsError) {
