@@ -8,6 +8,8 @@
  * the lobby reads anyway say when it is there: one of this creator's, as they
  * asked for it, that was not among them before. As they asked for it, because
  * another of theirs may be on its way (sent before a reload, or in another tab).
+ * Two that differ in their clock alone are not told apart: the list does not
+ * carry it, and the one that is not opened is there to be opened from it.
  *
  * NOTED FOR THE TAB (`sessionStorage`), so that no other tab opens it too, and
  * for as long as a creation may take. Losing the note only leaves the table to

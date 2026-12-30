@@ -775,7 +775,14 @@ export function createTablesLobby(params: {
 }): TablesLobby {
 	const {deps, lobby} = params;
 	const tables = writable<TablesState>({step: 'Idle'});
-	const creating = writable<CreateTableState>({step: 'Idle'});
+	/** Whether anybody is there to open the table: a page left for another is not. */
+	let watched = false;
+	const creating = writable<CreateTableState>({step: 'Idle'}, () => {
+		watched = true;
+		return () => {
+			watched = false;
+		};
+	});
 	const factory = () => lobby.factory(deps.deployments.get()).address;
 	const defaultClock = () =>
 		defaultTableClockOf(lobby.factory(deps.deployments.get()).linkedData);
@@ -805,9 +812,9 @@ export function createTablesLobby(params: {
 		}
 	}
 
-	/** The table being created is there. */
+	/** The table being created is there: noted still, for a page left meanwhile. */
 	function opens(table: `0x${string}`) {
-		created.forget();
+		if (watched) created.forget();
 		awaitingFunds = undefined;
 		creating.set({step: 'Created', table});
 	}

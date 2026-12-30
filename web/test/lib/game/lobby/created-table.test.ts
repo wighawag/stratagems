@@ -150,10 +150,10 @@ function aTab() {
 			storage,
 		});
 		const opened: string[] = [];
-		lobby.creating.subscribe((state) => {
+		const leave = lobby.creating.subscribe((state) => {
 			if (state.step === 'Created') opened.push(state.table);
 		});
-		return {...lobby, opened};
+		return {...lobby, opened, leave};
 	};
 	const receiptOf = (game: `0x${string}`) => ({
 		logs: [
@@ -256,6 +256,21 @@ describe('the lobby and the table being created', () => {
 		early.mined(at(3));
 		await page.refresh();
 		expect(page.opened).toEqual([at(3)]);
+	});
+
+	it('opens it when the creator comes back to a lobby they had left', async () => {
+		const tab = aTab();
+		const left = tab.page();
+		const creating = left.create(2);
+		await tab.sent();
+		left.leave();
+		tab.mined(at(3));
+		tab.receipt(at(3));
+		await creating;
+		expect(left.opened).toEqual([]);
+		const back = tab.page();
+		await back.refresh();
+		expect(back.opened).toEqual([at(3)]);
 	});
 
 	it('opens the one last asked for, not another of theirs on its way', async () => {
