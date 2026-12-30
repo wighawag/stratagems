@@ -123,7 +123,8 @@ function hostedAccount(
 		faucetCanFund: true,
 		fundSigner: options.fundSigner === false ? undefined : fundSigner,
 	});
-	return {acquisition, sent, fundSigner, client, signer};
+	const {balanceCheck} = deps;
+	return {acquisition, sent, fundSigner, client, signer, balanceCheck};
 }
 
 describe('paying through the faucet, for an account that cannot send', () => {
@@ -194,6 +195,56 @@ describe('paying through the faucet, for an account that cannot send', () => {
 		expect(sent[0].args).toEqual([OWNER, undefined, 0n]);
 		expect(sent[0].value).toBe(PRICE);
 		expect(submitRegistration).toHaveBeenCalledTimes(1);
+		expect(get(acquisition).step).toBe('Idle');
+	});
+
+	it('buys although the node asked has not seen the funds yet, once', async () => {
+		const {acquisition, sent, client, balanceCheck} = hostedAccount();
+		await acquisition.buy();
+		await acquisition.choose('faucet');
+		await acquisition.confirmConsent();
+		client.writeContract.mockRejectedValueOnce(
+			new Error('insufficient funds for gas * price + value: balance 0'),
+		);
+		vi.useFakeTimers();
+		try {
+			const claiming = acquisition.claim();
+			await vi.runAllTimersAsync();
+			await claiming;
+		} finally {
+			vi.useRealTimers();
+		}
+		expect(client.writeContract).toHaveBeenCalledTimes(2);
+		expect(sent).toHaveLength(1);
+		expect(get(acquisition).step).toBe('Idle');
+		// and its registration, sent from the same funds, waits for them too
+		expect(vi.mocked(submitRegistration).mock.calls[0][0]).toMatchObject({
+			fundedAt: expect.any(Number),
+		});
+		expect(
+			(balanceCheck.ensureCanAfford.mock.calls[0] as unknown[])[1],
+		).toMatchObject({sender: KEY, fundedAt: expect.any(Number)});
+	});
+
+	it('buys nothing when the account changed while the node had not seen the funds', async () => {
+		const {acquisition, client, signer} = hostedAccount();
+		await acquisition.buy();
+		await acquisition.choose('faucet');
+		await acquisition.confirmConsent();
+		client.writeContract.mockRejectedValue(
+			new Error('insufficient funds for gas'),
+		);
+		vi.useFakeTimers();
+		try {
+			const claiming = acquisition.claim();
+			await vi.advanceTimersByTimeAsync(0);
+			signer.set({status: 'not-connected'});
+			await vi.runAllTimersAsync();
+			await claiming;
+		} finally {
+			vi.useRealTimers();
+		}
+		expect(client.writeContract).toHaveBeenCalledTimes(1);
 		expect(get(acquisition).step).toBe('Idle');
 	});
 

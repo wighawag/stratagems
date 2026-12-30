@@ -5,7 +5,10 @@ import type {
 	UnderlyingEthereumProvider,
 } from '@etherplay/connect';
 import type {Account} from 'viem';
-import {isUserRejectionError} from '#lib/core/transaction/index.js';
+import {
+	askOnceFunded,
+	isUserRejectionError,
+} from '#lib/core/transaction/index.js';
 import {walletAutoApproves} from '#lib/core/connection/connection-flow.js';
 import {
 	causeChain,
@@ -283,16 +286,24 @@ export async function submitRegistration(params: {
 	/** What to pass as `account`: a local account, or an address for a wallet. */
 	account: Account | `0x${string}`;
 	request: RegistrationRequest;
+	/**
+	 * When that account was funded (ms), if it is this browser's key and just was:
+	 * a node that has not seen the funds yet is asked again
+	 * (`core/transaction/just-funded.ts`).
+	 */
+	fundedAt?: number;
 }): Promise<RegisterResult> {
-	const {registry, client, publicClient, account, request} = params;
+	const {registry, client, publicClient, account, request, fundedAt} = params;
 
 	try {
-		const hash = await client.writeContract({
-			...request,
-			address: registry.address,
-			abi: registry.abi,
-			account,
-		});
+		const hash = await askOnceFunded(fundedAt, () =>
+			client.writeContract({
+				...request,
+				address: registry.address,
+				abi: registry.abi,
+				account,
+			}),
+		);
 
 		const receipt = await publicClient.waitForTransactionReceipt({hash});
 		// A reverted registration is a failure with a receipt, so it never throws.
