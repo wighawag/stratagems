@@ -387,6 +387,22 @@ describe("a game's indexed state", () => {
 			stop();
 		});
 
+		it("does not wait longer when the device's clock is put back", async () => {
+			const {state, stop, at, latest} = await quietChain({
+				latest: {number: 4, at: DEVICE + 10},
+				now: DEVICE + 650,
+			});
+			expect(get(state)).toMatchObject({cycleNumber: 8});
+			latest.number = 5;
+			latest.at = DEVICE + 50;
+			fakes.progress[0].store.set({phase: 'at-tip', lastToBlock: 5});
+			await settle();
+			expect(get(state)).toMatchObject({cycleNumber: 2});
+			await at(DEVICE + 101);
+			expect(get(state)).toMatchObject({cycleNumber: 3});
+			stop();
+		});
+
 		it('asks again when the last block could not be read', async () => {
 			let away = true;
 			const {state, stop, at} = await quietChain({

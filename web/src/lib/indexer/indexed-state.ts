@@ -266,9 +266,9 @@ export function createIndexedState<Part extends string, Data, State>(
 		const settling = 2 * clock.blockTimeMs;
 		const now = clock.now();
 		if ((now - made) * 1000 < settling) return made;
-		if ((read.block ?? 0) < block && Date.now() - foldedAt < settling) {
-			return made;
-		}
+		// either way: a device's clock put back must not make the wait longer
+		const sinceFolded = Math.abs(Date.now() - foldedAt);
+		if ((read.block ?? 0) < block && sinceFolded < settling) return made;
 		// the clock is that of a whole client, which reads the last block too
 		const client = options.publicClient as unknown as {
 			getBlock(args: {blockTag: 'latest'}): Promise<{number: bigint}>;
