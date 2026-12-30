@@ -220,6 +220,7 @@ describe('the guard that stops a second charge', () => {
 	function store(operations: Record<string, OnchainOperation>) {
 		const deps = {
 			accountData: {watchField: () => writable(operations)},
+			deployments: {get: () => ({chain: {}})},
 		} as unknown as AcquisitionDeps;
 		return createAcquisition({
 			deps,

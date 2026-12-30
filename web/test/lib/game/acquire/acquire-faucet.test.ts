@@ -91,7 +91,7 @@ function hostedAccount(
 		balanceCheck: {
 			ensureCanAfford: vi.fn(async (request: any) => request.contract),
 		},
-		deployments: readable({}),
+		deployments: {get: () => ({chain: {}})},
 		publicClient: {
 			getBalance: vi.fn(async () => keyBalance),
 			waitForTransactionReceipt: vi.fn(async () => ({status: 'success'})),
@@ -219,11 +219,14 @@ describe('paying through the faucet, for an account that cannot send', () => {
 		expect(get(acquisition).step).toBe('Idle');
 		// and its registration, sent from the same funds, waits for them too
 		expect(vi.mocked(submitRegistration).mock.calls[0][0]).toMatchObject({
-			fundedAt: expect.any(Number),
+			justFunded: expect.objectContaining({within: 36_000}),
 		});
 		expect(
 			(balanceCheck.ensureCanAfford.mock.calls[0] as unknown[])[1],
-		).toMatchObject({sender: KEY, fundedAt: expect.any(Number)});
+		).toMatchObject({
+			sender: KEY,
+			justFunded: expect.objectContaining({within: 36_000}),
+		});
 	});
 
 	it('buys nothing when the account changed while the node had not seen the funds', async () => {
