@@ -241,6 +241,17 @@ describe('the guard that stops a second charge', () => {
 		expect(acquire.value.step).toBe('Pending');
 	});
 
+	it('refuses as well while the node has not heard of the payment yet', () => {
+		const paid = (broadcastTimestampMs: number) => {
+			const op = operation({state: {inclusion: 'NotFound'}});
+			op.attempts[0].broadcastTimestampMs = broadcastTimestampMs;
+			return store({'100': op}).value.step;
+		};
+		expect(paid(Date.now() - 9_000)).toBe('Pending');
+		// and offers it again once it is lost
+		expect(paid(Date.now() - 3_600_000)).toBe('Idle');
+	});
+
 	it('tells anything watching, not just its own guard', () => {
 		// The HUD subscribes: it is what turns this into "finishing a purchase you
 		// already paid for" on screen and disables the button. A store whose guard
