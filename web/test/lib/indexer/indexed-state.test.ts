@@ -435,8 +435,18 @@ describe("a game's indexed state", () => {
 				error: {message: expect.stringMatching(/personal token/)},
 			});
 
+			// what was indexed before is still shown, and the refusal still said
+			game.pending[0].answer({cells: 4}, 3);
+			await vi.advanceTimersByTimeAsync(0);
+			expect(get(state)).toMatchObject({step: 'Loaded', cells: 4});
+			expect(lastStatus(state)).toMatchObject({
+				loading: false,
+				error: {message: expect.stringMatching(/personal token/)},
+			});
+
 			fakes.progress[0].store.set({phase: 'catching-up', lastToBlock: 7});
-			expect(lastStatus(state)).toEqual({loading: true});
+			expect(lastStatus(state).loading).toBe(true);
+			expect(lastStatus(state).error).toBeUndefined();
 			stop();
 		} finally {
 			vi.unstubAllGlobals();

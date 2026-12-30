@@ -298,7 +298,25 @@ describe('creating a table from an account that cannot send', () => {
 		expect(keyWrite).toHaveBeenCalledTimes(2);
 		expect(
 			(deps.balanceCheck.ensureCanAfford.mock.calls[0] as unknown[])[1],
-		).toMatchObject({sender: KEY, justFunded: true});
+		).toMatchObject({sender: KEY, fundedAt: expect.any(Number)});
+	});
+
+	it('creates nothing when the account changed while the node had not seen the funds', async () => {
+		const {store, keyWrite, signer} = hosted();
+		await store.create(2);
+		keyWrite.mockRejectedValue(new Error('insufficient funds for gas'));
+		vi.useFakeTimers();
+		try {
+			const claiming = store.claim();
+			await vi.advanceTimersByTimeAsync(0);
+			signer.set({status: 'not-connected'});
+			await vi.runAllTimersAsync();
+			expect(await claiming).toBeUndefined();
+		} finally {
+			vi.useRealTimers();
+		}
+		expect(keyWrite).toHaveBeenCalledTimes(1);
+		expect(get(store.creating)).toEqual({step: 'Idle'});
 	});
 
 	it('creates it straight away when the key already holds enough', async () => {

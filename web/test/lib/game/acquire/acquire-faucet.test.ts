@@ -123,7 +123,8 @@ function hostedAccount(
 		faucetCanFund: true,
 		fundSigner: options.fundSigner === false ? undefined : fundSigner,
 	});
-	return {acquisition, sent, fundSigner, client, signer};
+	const {balanceCheck} = deps;
+	return {acquisition, sent, fundSigner, client, signer, balanceCheck};
 }
 
 describe('paying through the faucet, for an account that cannot send', () => {
@@ -198,7 +199,7 @@ describe('paying through the faucet, for an account that cannot send', () => {
 	});
 
 	it('buys although the node asked has not seen the funds yet, once', async () => {
-		const {acquisition, sent, client} = hostedAccount();
+		const {acquisition, sent, client, balanceCheck} = hostedAccount();
 		await acquisition.buy();
 		await acquisition.choose('faucet');
 		await acquisition.confirmConsent();
@@ -218,8 +219,33 @@ describe('paying through the faucet, for an account that cannot send', () => {
 		expect(get(acquisition).step).toBe('Idle');
 		// and its registration, sent from the same funds, waits for them too
 		expect(vi.mocked(submitRegistration).mock.calls[0][0]).toMatchObject({
-			justFunded: true,
+			fundedAt: expect.any(Number),
 		});
+		expect(
+			(balanceCheck.ensureCanAfford.mock.calls[0] as unknown[])[1],
+		).toMatchObject({sender: KEY, fundedAt: expect.any(Number)});
+	});
+
+	it('buys nothing when the account changed while the node had not seen the funds', async () => {
+		const {acquisition, client, signer} = hostedAccount();
+		await acquisition.buy();
+		await acquisition.choose('faucet');
+		await acquisition.confirmConsent();
+		client.writeContract.mockRejectedValue(
+			new Error('insufficient funds for gas'),
+		);
+		vi.useFakeTimers();
+		try {
+			const claiming = acquisition.claim();
+			await vi.advanceTimersByTimeAsync(0);
+			signer.set({status: 'not-connected'});
+			await vi.runAllTimersAsync();
+			await claiming;
+		} finally {
+			vi.useRealTimers();
+		}
+		expect(client.writeContract).toHaveBeenCalledTimes(1);
+		expect(get(acquisition).step).toBe('Idle');
 	});
 
 	it('claims nothing when the key already holds enough', async () => {

@@ -271,6 +271,8 @@ export function createIndexedState<Part extends string, Data, State>(
 				step: 'Loaded',
 				...options.present(shown.data, cycleNumber),
 			});
+			// what the node refuses still stands: this read is what was indexed before
+			if (lastError?.kind === 'chain') return;
 			status.set({loading: !atTip, lastSuccessfulFetch: Date.now()});
 		} catch (error) {
 			if (publishing !== run) return;
@@ -313,7 +315,8 @@ export function createIndexedState<Part extends string, Data, State>(
 		}
 		// a new read or progress is published (which clears a failed query's
 		// error, as a read landing does), unless the indexer refused or stopped
-		if ((readMoved || progressMoved) && !(error && error.kind !== 'query')) {
+		const over = error?.kind === 'refused' || error?.kind === 'stopped';
+		if ((readMoved || progressMoved) && !over) {
 			void publish();
 		}
 	}
