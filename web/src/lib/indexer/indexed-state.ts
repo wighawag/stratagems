@@ -216,6 +216,8 @@ export function createIndexedState<Part extends string, Data, State>(
 	let lastError: IndexedError | undefined;
 	let stampedBlock = -1;
 	let stampedCycle: number | undefined;
+	/** When the worker last told of a block it had not folded before. */
+	let foldedAt = 0;
 	// bumped when the last subscriber leaves: a stamp still in flight then is dropped
 	let run = 0;
 	// bumped each time the overlay moves: a stamp of an older overlay is dropped
@@ -248,15 +250,25 @@ export function createIndexedState<Part extends string, Data, State>(
 	 * When the state folded up to `block` is as of: the block's own time, or now
 	 * where no block has been made since (on a chain that makes them on demand).
 	 *
-	 * Not before the block is two block times old: what it changed may not have
-	 * been read yet, and a new cycle must not open on a board that lacks the last
-	 * reveals of the one before. The clock below asks again.
+	 * Not right after a block was made, nor right after the worker folded it when
+	 * the read is of an earlier one: what it changed may not have been read yet, and
+	 * a new cycle must not open on a board that lacks the last reveals of the one
+	 * before. A block that changed nothing is never read, so this ends by the time
+	 * that takes. The clock below asks again.
 	 */
-	async function asOf(block: number, atTip: boolean): Promise<number> {
+	async function asOf(
+		block: number,
+		read: StateRead<Data>,
+		atTip: boolean,
+	): Promise<number> {
 		const made = await timestampOf(block);
 		if (!clock || !atTip) return made;
+		const settling = 2 * clock.blockTimeMs;
 		const now = clock.now();
-		if (now - made < (2 * clock.blockTimeMs) / 1000) return made;
+		if ((now - made) * 1000 < settling) return made;
+		if ((read.block ?? 0) < block && Date.now() - foldedAt < settling) {
+			return made;
+		}
 		// the clock is that of a whole client, which reads the last block too
 		const client = options.publicClient as unknown as {
 			getBlock(args: {blockTag: 'latest'}): Promise<{number: bigint}>;
@@ -293,7 +305,7 @@ export function createIndexedState<Part extends string, Data, State>(
 		if (block === 0) return;
 		try {
 			const timestamp = stampNeedsTimestamp(options.cycle)
-				? await asOf(block, atTip)
+				? await asOf(block, read, atTip)
 				: undefined;
 			// stopped meanwhile, or a later publish overtook this one while the block was read
 			if (
@@ -337,6 +349,9 @@ export function createIndexedState<Part extends string, Data, State>(
 			overlay.rebase(next.read, execute);
 		}
 		if (progressMoved) {
+			if (next.progress?.lastToBlock !== lastProgress?.lastToBlock) {
+				foldedAt = Date.now();
+			}
 			lastProgress = next.progress;
 			progressStore.set(next.progress);
 		}

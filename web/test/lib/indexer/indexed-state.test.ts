@@ -302,6 +302,7 @@ describe("a game's indexed state", () => {
 				stop,
 				asked,
 				latest,
+				game,
 				async at(seconds: number) {
 					vi.setSystemTime((seconds - 1) * 1000);
 					vi.advanceTimersByTime(1000);
@@ -336,7 +337,7 @@ describe("a game's indexed state", () => {
 		});
 
 		it('stays in its cycle while a block it has not folded is there', async () => {
-			const {state, stop, at, latest} = await quietChain({
+			const {state, stop, at, latest, game} = await quietChain({
 				latest: {number: 4, at: DEVICE + 10},
 				now: DEVICE + 50,
 			});
@@ -344,8 +345,32 @@ describe("a game's indexed state", () => {
 			latest.at = DEVICE + 99;
 			await at(DEVICE + 103);
 			expect(get(state)).toMatchObject({cycleNumber: 2});
+			// folded, and what it changed is still being read
 			fakes.progress[0].store.set({phase: 'at-tip', lastToBlock: 5});
 			await settle();
+			expect(get(state)).toMatchObject({cells: 1, cycleNumber: 2});
+			await at(DEVICE + 104);
+			expect(get(state)).toMatchObject({cells: 1, cycleNumber: 2});
+			void state.update();
+			await settle();
+			game.pending[game.pending.length - 1].answer({cells: 9}, 5);
+			await settle();
+			expect(get(state)).toMatchObject({cells: 9, cycleNumber: 3});
+			stop();
+		});
+
+		it('moves on past a block that changed nothing, which is never read', async () => {
+			const {state, stop, at, latest} = await quietChain({
+				latest: {number: 4, at: DEVICE + 10},
+				now: DEVICE + 50,
+			});
+			latest.number = 5;
+			latest.at = DEVICE + 60;
+			vi.setSystemTime((DEVICE + 101) * 1000);
+			fakes.progress[0].store.set({phase: 'at-tip', lastToBlock: 5});
+			await settle();
+			expect(get(state)).toMatchObject({cycleNumber: 2});
+			await at(DEVICE + 104);
 			expect(get(state)).toMatchObject({cycleNumber: 3});
 			stop();
 		});
