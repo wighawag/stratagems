@@ -22,6 +22,11 @@
  * clock for ever. The race this admits (a block folded whose re-read has not
  * landed) cannot hide a reveal at a cycle boundary: reveals land in their own
  * cycle's reveal phase, so their re-reads were asked for by earlier blocks.
+ * ON A CHAIN THAT MAKES BLOCKS ONLY ON DEMAND even the tip may be minutes old,
+ * and would leave the board behind until somebody sends something, which nobody
+ * can on a board that is behind. There, a state folded up to the chain's last
+ * block is as of now, by the chain's clock (`core/connection/chain-clock.ts`).
+ *
  * How the cycle is known is `./cycle-stamp.ts`: the block's timestamp under the
  * timed policy, the game's own folded `CycleAdvanced` (`cycleOf`) under Manual,
  * and both under the hybrid policy.
@@ -56,6 +61,7 @@ import type {HostProgress} from '@etherfold/browser';
 import {readable, writable, type Readable} from 'svelte/store';
 import type {EIP1193Provider} from 'viem';
 import {logs} from 'named-logs';
+import {chainClockOf} from '#lib/core/connection/chain-clock.js';
 import type {CycleConfig} from '#lib/game/core/cycle.js';
 import type {
 	OnchainStateStatus,
@@ -209,11 +215,16 @@ export function createIndexedState<Part extends string, Data, State>(
 	let lastProgress: HostProgress | undefined;
 	let lastError: IndexedError | undefined;
 	let stampedBlock = -1;
+	let stampedCycle: number | undefined;
 	// bumped when the last subscriber leaves: a stamp still in flight then is dropped
 	let run = 0;
 	// bumped each time the overlay moves: a stamp of an older overlay is dropped
 	let overlaid = 0;
 	const timestamps = new Map<number, Promise<number>>();
+	// only a chain that makes blocks on demand has one
+	const clock = stampNeedsTimestamp(options.cycle)
+		? chainClockOf(options.publicClient)
+		: undefined;
 
 	function timestampOf(block: number): Promise<number> {
 		const folded = overlay?.timestampOf(block);
@@ -233,6 +244,38 @@ export function createIndexedState<Part extends string, Data, State>(
 		return known;
 	}
 
+	/**
+	 * When the state folded up to `block` is as of: the block's own time, or now
+	 * where no block has been made since (on a chain that makes them on demand).
+	 *
+	 * Not before the block is two block times old: what it changed may not have
+	 * been read yet, and a new cycle must not open on a board that lacks the last
+	 * reveals of the one before. The clock below asks again.
+	 */
+	async function asOf(block: number, atTip: boolean): Promise<number> {
+		const made = await timestampOf(block);
+		if (!clock || !atTip) return made;
+		const now = clock.now();
+		if (now - made < (2 * clock.blockTimeMs) / 1000) return made;
+		// the clock is that of a whole client, which reads the last block too
+		const client = options.publicClient as unknown as {
+			getBlock(args: {blockTag: 'latest'}): Promise<{number: bigint}>;
+		};
+		const latest = await client
+			.getBlock({blockTag: 'latest'})
+			.catch(() => undefined);
+		return Number(latest?.number) === block ? Math.floor(now) : made;
+	}
+
+	/** Whether the last read has yet to be stamped with the cycle it is by the clock. */
+	function isBehindTheClock(): boolean {
+		if (!clock || !lastRead || lastProgress?.phase !== 'at-tip') return false;
+		if (stampedCycle === undefined) return true;
+		const now = Math.floor(clock.now());
+		const anchor = options.cycleOf(lastRead.data);
+		return stampedCycleNumber(options.cycle, anchor, now) > stampedCycle;
+	}
+
 	/** Publish the last read, stamped with the cycle of the block it is as of. */
 	async function publish() {
 		const read = lastRead;
@@ -250,7 +293,7 @@ export function createIndexedState<Part extends string, Data, State>(
 		if (block === 0) return;
 		try {
 			const timestamp = stampNeedsTimestamp(options.cycle)
-				? await timestampOf(block)
+				? await asOf(block, atTip)
 				: undefined;
 			// stopped meanwhile, or a later publish overtook this one while the block was read
 			if (
@@ -267,6 +310,7 @@ export function createIndexedState<Part extends string, Data, State>(
 				options.cycleOf(shown.data),
 				timestamp,
 			);
+			stampedCycle = cycleNumber;
 			value.set({
 				step: 'Loaded',
 				...options.present(shown.data, cycleNumber),
@@ -333,8 +377,15 @@ export function createIndexedState<Part extends string, Data, State>(
 			});
 			const stopHeads = overlay ? overlayHeads?.(overlay.head) : undefined;
 			const stopIndexed = indexed.subscribe(follow);
+			// no block, so nothing the indexer would tell of: the clock alone moves
+			const ticking = clock
+				? setInterval(() => {
+						if (isBehindTheClock()) void publish();
+					}, clock.blockTimeMs)
+				: undefined;
 			return () => {
 				run++;
+				clearInterval(ticking);
 				stopIndexed();
 				stopHeads?.();
 				stopOverlay?.();
