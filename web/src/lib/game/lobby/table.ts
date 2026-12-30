@@ -44,6 +44,8 @@ import type {CoreServices} from '#lib/context/core.js';
 import type {TypedDeployments} from '#lib/deployments-store.js';
 import {sendMove} from '#lib/game/core/commit-reveal/send.js';
 import {
+	askOnceFunded,
+	NoLongerWantedError,
 	InsufficientFundsError,
 	isUserRejectionError,
 } from '#lib/core/transaction/index.js';
@@ -993,7 +995,11 @@ export function createTablesLobby(params: {
 			}
 			awaitingFunds = undefined;
 			creating.set({step: 'Creating', seats, cycles});
-			return await send(key, keyBalance(key.address), asked);
+			return await send(key, keyBalance(key.address), asked, {
+				fundedAt: Date.now(),
+				wanted: () =>
+					keyThatCanCreate()?.address.toLowerCase() === asked.key.toLowerCase(),
+			});
 		} catch (error) {
 			return failed(error);
 		}
@@ -1001,7 +1007,9 @@ export function createTablesLobby(params: {
 
 	/**
 	 * Send `createGame` from `executor`, through the balance check, and learn
-	 * the table's address from its receipt or from the list.
+	 * the table's address from its receipt or from the list. `fundedAt`: when
+	 * the faucet paid `executor`, if it just did, which not every node has seen;
+	 * `wanted`: whether it is still the key to create with after waiting for that.
 	 */
 	async function send(
 		executor: {
@@ -1016,6 +1024,7 @@ export function createTablesLobby(params: {
 			gameOptions: `0x${string}`;
 			clock: TableClock;
 		},
+		{fundedAt, wanted}: {fundedAt?: number; wanted?: () => boolean} = {},
 	) {
 		const {seats, cycles, gameOptions, clock} = table;
 		// THROUGH THE BALANCE CHECK, as every transaction the account pays for:
@@ -1034,7 +1043,7 @@ export function createTablesLobby(params: {
 					account: executor.account as never,
 				},
 			},
-			{balance, sender: executor.address},
+			{balance, sender: executor.address, fundedAt},
 		);
 		const inList = new Promise<`0x${string}`>((resolve) => {
 			listHasIt = resolve;
@@ -1046,10 +1055,15 @@ export function createTablesLobby(params: {
 				cycles,
 				gameOptions,
 			});
-			const hash = await executor.client.writeContract({
-				...(request as object),
-				chain: null,
-			} as never);
+			const hash = await askOnceFunded(
+				fundedAt,
+				() =>
+					executor.client.writeContract({
+						...(request as object),
+						chain: null,
+					} as never),
+				wanted,
+			);
 			// Whichever says so first: a node that lags may give the receipt late,
 			// or never.
 			const game = await Promise.race([createdBy(hash), inList]);
@@ -1080,6 +1094,11 @@ export function createTablesLobby(params: {
 		// Refused before it was sent. Any other failure may come after that, on a
 		// node that lags, so the table is still looked for.
 		if (isUserRejectionError(error)) created.forget();
+		if (error instanceof NoLongerWantedError) {
+			created.forget();
+			creating.set({step: 'Idle'});
+			return undefined;
+		}
 		// The modal has already said why and offered the remedy; the creator
 		// chose to stop, which is not a failure to paint again.
 		if (error instanceof InsufficientFundsError) {

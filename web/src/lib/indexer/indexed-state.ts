@@ -271,6 +271,8 @@ export function createIndexedState<Part extends string, Data, State>(
 				step: 'Loaded',
 				...options.present(shown.data, cycleNumber),
 			});
+			// what the node refuses still stands: this read is what was indexed before
+			if (lastError?.kind === 'chain') return;
 			status.set({loading: !atTip, lastSuccessfulFetch: Date.now()});
 		} catch (error) {
 			if (publishing !== run) return;
@@ -296,20 +298,25 @@ export function createIndexedState<Part extends string, Data, State>(
 		}
 		const error = next.error;
 		if (error !== lastError) {
+			const wasRefusedByTheChain = lastError?.kind === 'chain';
 			lastError = error;
 			if (error) {
 				const seamError = {message: error.message, cause: error.cause};
 				if (error.kind === 'query') {
 					status.update((s) => ({...s, error: seamError}));
 				} else {
-					// a refusal or a stop: the state is not current, and will not be
+					// a refusal or a stop: the state is not current, and will not be; or
+					// the node refuses the indexer, which is still trying
 					status.set({loading: false, error: seamError});
 				}
+			} else if (wasRefusedByTheChain) {
+				status.update(({error: _, ...s}) => ({...s, loading: true}));
 			}
 		}
 		// a new read or progress is published (which clears a failed query's
 		// error, as a read landing does), unless the indexer refused or stopped
-		if ((readMoved || progressMoved) && !(error && error.kind !== 'query')) {
+		const over = error?.kind === 'refused' || error?.kind === 'stopped';
+		if ((readMoved || progressMoved) && !over) {
 			void publish();
 		}
 	}

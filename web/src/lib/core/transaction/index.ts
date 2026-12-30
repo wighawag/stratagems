@@ -1,5 +1,6 @@
 export {InsufficientFundsError} from './InsufficientFundsError';
 export {isInsufficientFundsFailure} from './insufficient-funds-failure';
+export {askOnceFunded, NoLongerWantedError} from './just-funded';
 export {isUserRejectionError} from './user-rejection';
 export {
 	StoppedWaitingError,
