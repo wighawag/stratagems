@@ -46,6 +46,8 @@ import {sendMove} from '#lib/game/core/commit-reveal/send.js';
 import {
 	askOnceFunded,
 	NoLongerWantedError,
+	justFundedOn,
+	type JustFunded,
 	InsufficientFundsError,
 	isUserRejectionError,
 } from '#lib/core/transaction/index.js';
@@ -996,7 +998,7 @@ export function createTablesLobby(params: {
 			awaitingFunds = undefined;
 			creating.set({step: 'Creating', seats, cycles});
 			return await send(key, keyBalance(key.address), asked, {
-				fundedAt: Date.now(),
+				justFunded: justFundedOn(deps.deployments.get().chain),
 				wanted: () =>
 					keyThatCanCreate()?.address.toLowerCase() === asked.key.toLowerCase(),
 			});
@@ -1007,8 +1009,8 @@ export function createTablesLobby(params: {
 
 	/**
 	 * Send `createGame` from `executor`, through the balance check, and learn
-	 * the table's address from its receipt or from the list. `fundedAt`: when
-	 * the faucet paid `executor`, if it just did, which not every node has seen;
+	 * the table's address from its receipt or from the list. `justFunded`:
+	 * the faucet just paid `executor`, which not every node has seen;
 	 * `wanted`: whether it is still the key to create with after waiting for that.
 	 */
 	async function send(
@@ -1024,7 +1026,10 @@ export function createTablesLobby(params: {
 			gameOptions: `0x${string}`;
 			clock: TableClock;
 		},
-		{fundedAt, wanted}: {fundedAt?: number; wanted?: () => boolean} = {},
+		{
+			justFunded,
+			wanted,
+		}: {justFunded?: JustFunded; wanted?: () => boolean} = {},
 	) {
 		const {seats, cycles, gameOptions, clock} = table;
 		// THROUGH THE BALANCE CHECK, as every transaction the account pays for:
@@ -1043,7 +1048,7 @@ export function createTablesLobby(params: {
 					account: executor.account as never,
 				},
 			},
-			{balance, sender: executor.address, fundedAt},
+			{balance, sender: executor.address, justFunded},
 		);
 		const inList = new Promise<`0x${string}`>((resolve) => {
 			listHasIt = resolve;
@@ -1056,7 +1061,7 @@ export function createTablesLobby(params: {
 				gameOptions,
 			});
 			const hash = await askOnceFunded(
-				fundedAt,
+				justFunded,
 				() =>
 					executor.client.writeContract({
 						...(request as object),
