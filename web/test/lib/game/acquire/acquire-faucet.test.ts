@@ -362,5 +362,24 @@ describe('the faucet route, against the races and the order it promises', () => 
 		answer({status: 'funded', dispensed: 10n ** 16n} as never);
 		await claiming;
 		expect(sent).toEqual([]);
+		// and the dialog does not wait for a faucet that has answered
+		expect(get(acquisition).step).toBe('Idle');
+	});
+	it('registers nothing when the account changed while the purchase was mined', async () => {
+		vi.mocked(submitRegistration).mockClear();
+		const {acquisition, client, signer} = await atFunding();
+		client.writeContract.mockImplementationOnce(async () => {
+			signer.set({
+				status: 'ready',
+				address: OWNER,
+				account: OWNER,
+				client,
+			});
+			return '0xhash';
+		});
+		await acquisition.claim();
+		expect(client.writeContract).toHaveBeenCalledTimes(1);
+		expect(submitRegistration).not.toHaveBeenCalled();
+		expect(get(acquisition).step).toBe('Idle');
 	});
 });

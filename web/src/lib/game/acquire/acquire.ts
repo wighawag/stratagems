@@ -1053,7 +1053,12 @@ export function createAcquisition(params: {
 			const result = await params.fundSigner(payer.address);
 			// Cancelled, bought again, or another account while the faucet worked:
 			// this attempt is over, whatever the faucet said.
-			if (awaitingFunds !== mine || !stillFor(mine)) return;
+			if (awaitingFunds !== mine) return;
+			if (!stillFor(mine)) {
+				awaitingFunds = undefined;
+				state.set({step: 'Idle'});
+				return;
+			}
 			if (result.status === 'cancelled') {
 				// Closing the faucet is an answer, not a fault: the claim stays on offer.
 				state.set({step: 'Funding', address: payer.address});
@@ -1176,8 +1181,17 @@ export function createAcquisition(params: {
 				// wait the player was never asked about.
 				logger.debug(`registering: signer submits its own delegation`);
 				state.set({step: 'Registering'});
+				// Only the key the credential was given for: another account may be
+				// there since, whose key would pay for what is not its own.
+				const isTheDelegate = () => {
+					const $now = get(deps.signerExecutor);
+					return (
+						$now.status === 'ready' &&
+						$now.address.toLowerCase() === authorised.delegate.toLowerCase()
+					);
+				};
 				const $signer = get(deps.signerExecutor);
-				if ($signer.status === 'ready') {
+				if ($signer.status === 'ready' && isTheDelegate()) {
 					await submitRegistration({
 						registry: deps.delegation.registry,
 						client: $signer.client,
@@ -1193,6 +1207,7 @@ export function createAcquisition(params: {
 						}),
 						// the stipend it pays with came in the block just mined
 						fundedAt: stipend > 0n ? Date.now() : fundedAt,
+						wanted: isTheDelegate,
 					});
 					await deps.delegation.update();
 				}
