@@ -41,6 +41,7 @@ import {derived, get, readable, writable, type Readable} from 'svelte/store';
 import {logs} from 'named-logs';
 import {parseAbi, type Abi} from 'viem';
 import type {Context} from '#lib/context/types.js';
+import {operationsAsShown} from '#lib/account/not-found-yet.js';
 import {isRegistered} from '#lib/onchain/delegation.js';
 import {
 	InsufficientFundsError,
@@ -570,13 +571,18 @@ export function createAcquisition(params: {
 	 * stays a synchronous, IO-free construction (ADR-0002) and the server never
 	 * touches storage. That is also why `value` below resolves on demand rather
 	 * than being kept up to date by a permanent subscription here.
+	 *
+	 * AS THEY ARE SHOWN: one just paid for that the node has not heard of yet is
+	 * in flight, and offering it again would charge twice.
 	 */
-	const pending = derived(deps.accountData.watchField('operations'), ($ops) =>
-		findPendingAcquisition({
-			operations: $ops,
-			contract: acquisition.address,
-			functionName: acquisition.functionName,
-		}),
+	const pending = derived(
+		operationsAsShown(deps.accountData.watchField('operations')),
+		($ops) =>
+			findPendingAcquisition({
+				operations: $ops,
+				contract: acquisition.address,
+				functionName: acquisition.functionName,
+			}),
 	);
 
 	const state$ = derived([state, pending], ([$local, $pending]) =>

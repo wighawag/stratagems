@@ -123,7 +123,8 @@ async function advancesPending(page: Page): Promise<number> {
 		return operations.filter(
 			({metadata, state}) =>
 				metadata.functionName === 'advanceCycle' &&
-				(state === undefined || state.inclusion === 'InMemPool'),
+				(state === undefined ||
+					['InMemPool', 'NotFound'].includes(state.inclusion)),
 		).length;
 	});
 }
@@ -151,6 +152,68 @@ describe('A table for a fixed set of players', () => {
 	// browser context of its own, whose burner generates a fresh mnemonic, so
 	// its first account is nobody else's.
 	test.use({walletAccountIndex: 9});
+
+	/**
+	 * CREATED ON A NODE THAT LAGS, as one of a public RPC's many may: for some
+	 * seconds it has never heard of the transaction it was sent. The table opens
+	 * all the same, after a reload too: the lobby finds it in its list
+	 * (`#lib/game/lobby/created-table.js`).
+	 */
+	for (const reloaded of [false, true]) {
+		test(`opens for its creator once a lagging node has it${reloaded ? ', the page reloaded meanwhile' : ''}`, async ({
+			connectedPage: page,
+		}) => {
+			test.setTimeout(180_000);
+			const lag = 9_000;
+			let sentAt = Infinity;
+			let sent: () => void = () => {};
+			const isSent = new Promise<void>((resolve) => (sent = resolve));
+			await page.goto('/lobby/');
+			await expect(page.getByTestId('table-create')).toBeVisible();
+			await page.route('**/*', async (route) => {
+				let body: unknown;
+				try {
+					body = route.request().postDataJSON();
+				} catch {
+					return route.fallback();
+				}
+				const calls = (Array.isArray(body) ? body : [body]) as {
+					id: number;
+					method?: string;
+				}[];
+				if (calls.some((call) => call?.method === 'eth_sendRawTransaction')) {
+					const response = await route.fetch();
+					sentAt = Date.now();
+					await route.fulfill({response});
+					return sent();
+				}
+				const unheardOf =
+					Date.now() - sentAt < lag &&
+					calls.every((call) =>
+						/^eth_getTransaction(ByHash|Receipt)$/.test(call?.method ?? ''),
+					);
+				if (!unheardOf) return route.fallback();
+				const answers = calls.map(({id}) => ({
+					jsonrpc: '2.0',
+					id,
+					result: null,
+				}));
+				return route.fulfill({
+					json: Array.isArray(body) ? answers : answers[0],
+					headers: {'access-control-allow-origin': '*'},
+				});
+			});
+			await page.getByTestId('table-create').click();
+			await isSent;
+			if (reloaded) await page.reload();
+			await page.waitForURL(/[?&]game=0x[0-9a-fA-F]{40}/, {timeout: 60_000});
+			await expect(page.getByTestId('table-lobby')).toBeVisible({
+				timeout: 60_000,
+			});
+			// the start is offered to its creator only
+			await expect(page.getByTestId('table-start')).toBeVisible();
+		});
+	}
 
 	test('is created, joined by link, started, advanced early and by the clock, a vanished member forfeited, and played to its end', async ({
 		connectedPage,
