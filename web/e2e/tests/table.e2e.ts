@@ -215,6 +215,46 @@ describe('A table for a fixed set of players', () => {
 		});
 	}
 
+	/**
+	 * Opening the table leaves the page while the creation is still being written
+	 * to the account's data. The first save after the click is made to last here
+	 * until past the time the receipt is asked for again (four seconds), which is
+	 * when the table opens, and whether the browser would ask is noted instead of
+	 * asked.
+	 */
+	test('opens without the browser asking whether to leave, though a save is slow', async ({
+		connectedPage: page,
+	}) => {
+		test.setTimeout(180_000);
+		await page.addInitScript(() => {
+			const encrypt = crypto.subtle.encrypt.bind(crypto.subtle);
+			crypto.subtle.encrypt = async (...args) => {
+				if (sessionStorage.getItem('next save') === 'slow') {
+					sessionStorage.setItem('next save', 'was slow');
+					await new Promise((resolve) => setTimeout(resolve, 4_500));
+				}
+				return encrypt(...args);
+			};
+			const asks = () => sessionStorage.setItem('asked to leave', 'yes');
+			BeforeUnloadEvent.prototype.preventDefault = asks;
+			Object.defineProperty(BeforeUnloadEvent.prototype, 'returnValue', {
+				set: asks,
+			});
+		});
+		await page.goto('/lobby/');
+		await expect(page.getByTestId('table-create')).toBeVisible();
+		await page.evaluate(() => sessionStorage.setItem('next save', 'slow'));
+		await page.getByTestId('table-create').click();
+		await page.waitForURL(/[?&]game=0x[0-9a-fA-F]{40}/, {timeout: 60_000});
+		const noted = (key: string) =>
+			page.evaluate((key) => sessionStorage.getItem(key), key);
+		expect(await noted('next save'), 'a save was slow').toBe('was slow');
+		expect(await noted('asked to leave')).toBe(null);
+		await expect(page.getByTestId('table-lobby')).toBeVisible({
+			timeout: 60_000,
+		});
+	});
+
 	test('is created, joined by link, started, advanced early and by the clock, a vanished member forfeited, and played to its end', async ({
 		connectedPage,
 		browser,
