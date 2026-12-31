@@ -1,6 +1,10 @@
 import {logs} from 'named-logs';
 import {writable, type Readable} from 'svelte/store';
 import type {PublicClient} from 'viem';
+import {
+	chainClockOf,
+	type ChainClock,
+} from '#lib/core/connection/chain-clock.js';
 
 const console = logs('game:chain-time', {
 	decoration: 'background: #222; padding: 0.2rem; color: #bada55',
@@ -21,6 +25,12 @@ export type SyncedTime = {
 export type ChainTimeStore = Readable<SyncedTime> & {
 	/** Chain time in seconds, right now, without going through the store. */
 	now(): number;
+	/**
+	 * How many times it was found too far ahead and set back. What the chain was
+	 * asked before that may be of a time that has not come. Only on a chain that
+	 * makes blocks on demand, whose time starts as this device's.
+	 */
+	timesSetBack?(): number;
 };
 
 function formatTime(timestamp: number): string {
@@ -40,12 +50,18 @@ function formatTime(timestamp: number): string {
  * local and chain time is known most precisely), and interpolates from there.
  *
  * Distinct from `core/clock`, which is only a UI ticker over `Date.now()`.
+ *
+ * A chain that makes blocks ONLY ON DEMAND has another one: its last block may be
+ * minutes old, so that block's time is not the chain's. See
+ * {@link createChainTimeOnDemand}.
  */
 export function createChainTime(params: {
 	publicClient: PublicClient;
 	minPollingInterval?: number;
 }): ChainTimeStore {
 	const {publicClient} = params;
+	const clock = chainClockOf(publicClient);
+	if (clock) return createChainTimeOnDemand({publicClient, clock});
 	const minPollingInterval = params.minPollingInterval ?? 200;
 
 	let syncing: Promise<LastSync | undefined> | undefined;
@@ -255,4 +271,68 @@ export function createChainTime(params: {
 	}
 
 	return {now, subscribe: time.subscribe};
+}
+
+/**
+ * The time of a chain that makes blocks only on demand: its clock's
+ * (`core/connection/chain-clock.ts`), which is this device's, corrected by the
+ * blocks the client sees. The reads of the game go by the same clock, so what is
+ * shown and what the node answers agree.
+ *
+ * It looks at the last block until one arrives, which is what a clock that is fast
+ * is corrected by, and then stops, as the other does. Once per block time: a quiet
+ * chain may take minutes to make one.
+ *
+ * The block time is the declared one. Measured over blocks nobody asked for, it
+ * would be minutes, and the advance's order would wait by it.
+ */
+function createChainTimeOnDemand(params: {
+	publicClient: PublicClient;
+	clock: ChainClock;
+}): ChainTimeStore {
+	const {publicClient, clock} = params;
+	const averageBlockTime = clock.blockTimeMs / 1000;
+	let lastSync: LastSync | undefined;
+	let aBlockArrived = false;
+
+	const time = writable<SyncedTime>({value: clock.now()}, () => {
+		if (typeof window === 'undefined') return;
+		const publish = () => time.set({value: clock.now(), lastSync});
+		let stopped = false;
+		let looking: ReturnType<typeof setTimeout> | undefined;
+
+		async function look() {
+			try {
+				const block = await publicClient.getBlock({blockTag: 'latest'});
+				if (stopped) return;
+				const blockNumber = Number(block.number);
+				if (!lastSync || blockNumber > lastSync.blockNumber) {
+					aBlockArrived = lastSync !== undefined;
+					lastSync = {timestampMS: Date.now(), blockNumber, averageBlockTime};
+				}
+				publish();
+			} catch (err) {
+				// The health banner is driven by the polling stores, not by this.
+				console.debug('Looking at the last block failed:', err);
+			}
+			if (!stopped && !aBlockArrived) {
+				looking = setTimeout(look, clock.blockTimeMs);
+			}
+		}
+
+		publish();
+		const ticking = setInterval(publish, 1000);
+		if (!aBlockArrived) void look();
+		return () => {
+			stopped = true;
+			clearInterval(ticking);
+			clearTimeout(looking);
+		};
+	});
+
+	return {
+		subscribe: time.subscribe,
+		now: clock.now,
+		timesSetBack: clock.timesSetBack,
+	};
 }

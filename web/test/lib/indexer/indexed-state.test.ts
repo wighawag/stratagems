@@ -1,6 +1,10 @@
 // No `.svelte.` infix, so this runs in the `server` project: node, no DOM.
 import {afterEach, describe, expect, it, vi} from 'vitest';
 import {get, writable, type Readable} from 'svelte/store';
+import {
+	createChainClock,
+	keepChainClock,
+} from '#lib/core/connection/chain-clock.js';
 import type {CycleConfig} from '#lib/game/core/cycle.js';
 import type {OnchainStateStatus} from '#lib/game/core/seams.js';
 import {createIndexedState} from '#lib/indexer/indexed-state.js';
@@ -160,11 +164,15 @@ function indexedState(options: {
 	gate?: Readable<boolean>;
 	wake?: WakeMode;
 	heads?: WakeSource;
+	/** The whole client, for a chain whose time is a clock's. */
+	publicClient?: {
+		getBlock(args: {blockNumber: bigint}): Promise<{timestamp: bigint}>;
+	};
 }) {
 	let hosts = 0;
 	const state = createIndexedState<'board', Data, State>({
 		provider: {request: async () => undefined} as never,
-		publicClient: {
+		publicClient: options.publicClient ?? {
 			getBlock: options.getBlock ?? (async () => ({timestamp: 0n})),
 		},
 		cycle: options.cycle ?? MANUAL,
@@ -245,6 +253,169 @@ describe("a game's indexed state", () => {
 		expect(asked).toEqual([1n, 4n]);
 		expect(get(state)).toMatchObject({step: 'Loaded', cycleNumber: 6});
 		stop();
+	});
+
+	describe('on a chain that makes blocks only on demand', () => {
+		// cycle 2 + n runs from 1000 + 100 n
+		const DEVICE = 1000;
+		afterEach(() => vi.useRealTimers());
+
+		/** A chain whose last block is `latest.number`, made at `latest.at`. */
+		async function quietChain(options: {
+			latest: {number: number; at: number};
+			now: number;
+			fails?: () => boolean;
+		}) {
+			vi.useFakeTimers({toFake: ['Date', 'setInterval', 'clearInterval']});
+			vi.setSystemTime(options.now * 1000);
+			const {latest} = options;
+			const asked: unknown[] = [];
+			const publicClient = {
+				getBlock: async (args: {blockNumber?: bigint; blockTag?: string}) => {
+					asked.push(args.blockTag ?? args.blockNumber);
+					if (args.blockTag && options.fails?.()) throw new Error('away');
+					return {number: BigInt(latest.number), timestamp: BigInt(latest.at)};
+				},
+			};
+			keepChainClock(
+				publicClient,
+				createChainClock({
+					properties: {blocksOnDemand: true, averageBlockTimeMs: 1000},
+				}),
+			);
+			const game = heldGame();
+			const {state} = indexedState({
+				spec: game.spec,
+				cycle: TIMED,
+				publicClient: publicClient as never,
+			});
+			const stop = state.subscribe(() => undefined);
+			await settle();
+			game.pending[0].answer({cells: 1}, latest.number);
+			fakes.progress[0].store.set({
+				phase: 'at-tip',
+				lastToBlock: latest.number,
+			});
+			await settle();
+			return {
+				state,
+				stop,
+				asked,
+				latest,
+				game,
+				async at(seconds: number) {
+					vi.setSystemTime((seconds - 1) * 1000);
+					vi.advanceTimersByTime(1000);
+					await settle();
+				},
+			};
+		}
+
+		it('is as of now while the chain has made no block since', async () => {
+			// the last block is of cycle 2, and it is cycle 4
+			const {state, stop} = await quietChain({
+				latest: {number: 4, at: DEVICE + 10},
+				now: DEVICE + 250,
+			});
+			expect(get(state)).toMatchObject({step: 'Loaded', cycleNumber: 4});
+			stop();
+		});
+
+		it('moves on when the clock ends the cycle, with no block and no read', async () => {
+			const {state, stop, at, asked} = await quietChain({
+				latest: {number: 4, at: DEVICE + 10},
+				now: DEVICE + 50,
+			});
+			expect(get(state)).toMatchObject({cycleNumber: 2});
+			asked.length = 0;
+			await at(DEVICE + 90);
+			expect(asked).toEqual([]);
+			await at(DEVICE + 101);
+			expect(get(state)).toMatchObject({cycleNumber: 3});
+			expect(asked).toEqual(['latest']);
+			stop();
+		});
+
+		it('stays in its cycle while a block it has not folded is there', async () => {
+			const {state, stop, at, latest, game} = await quietChain({
+				latest: {number: 4, at: DEVICE + 10},
+				now: DEVICE + 50,
+			});
+			latest.number = 5;
+			latest.at = DEVICE + 99;
+			await at(DEVICE + 103);
+			expect(get(state)).toMatchObject({cycleNumber: 2});
+			// folded, and what it changed is still being read
+			fakes.progress[0].store.set({phase: 'at-tip', lastToBlock: 5});
+			await settle();
+			expect(get(state)).toMatchObject({cells: 1, cycleNumber: 2});
+			await at(DEVICE + 104);
+			expect(get(state)).toMatchObject({cells: 1, cycleNumber: 2});
+			void state.update();
+			await settle();
+			game.pending[game.pending.length - 1].answer({cells: 9}, 5);
+			await settle();
+			expect(get(state)).toMatchObject({cells: 9, cycleNumber: 3});
+			stop();
+		});
+
+		it('moves on past a block that changed nothing, which is never read', async () => {
+			const {state, stop, at, latest} = await quietChain({
+				latest: {number: 4, at: DEVICE + 10},
+				now: DEVICE + 50,
+			});
+			latest.number = 5;
+			latest.at = DEVICE + 60;
+			vi.setSystemTime((DEVICE + 101) * 1000);
+			fakes.progress[0].store.set({phase: 'at-tip', lastToBlock: 5});
+			await settle();
+			expect(get(state)).toMatchObject({cycleNumber: 2});
+			await at(DEVICE + 104);
+			expect(get(state)).toMatchObject({cycleNumber: 3});
+			stop();
+		});
+
+		it('gives what the last block changed the time to be read', async () => {
+			const {state, stop, at} = await quietChain({
+				latest: {number: 4, at: DEVICE + 99},
+				now: DEVICE + 99.5,
+			});
+			await at(DEVICE + 100.5);
+			expect(get(state)).toMatchObject({cycleNumber: 2});
+			await at(DEVICE + 101.5);
+			expect(get(state)).toMatchObject({cycleNumber: 3});
+			stop();
+		});
+
+		it("does not wait longer when the device's clock is put back", async () => {
+			const {state, stop, at, latest} = await quietChain({
+				latest: {number: 4, at: DEVICE + 10},
+				now: DEVICE + 650,
+			});
+			expect(get(state)).toMatchObject({cycleNumber: 8});
+			latest.number = 5;
+			latest.at = DEVICE + 50;
+			fakes.progress[0].store.set({phase: 'at-tip', lastToBlock: 5});
+			await settle();
+			expect(get(state)).toMatchObject({cycleNumber: 2});
+			await at(DEVICE + 101);
+			expect(get(state)).toMatchObject({cycleNumber: 3});
+			stop();
+		});
+
+		it('asks again when the last block could not be read', async () => {
+			let away = true;
+			const {state, stop, at} = await quietChain({
+				latest: {number: 4, at: DEVICE + 10},
+				now: DEVICE + 250,
+				fails: () => away,
+			});
+			expect(get(state)).toMatchObject({cycleNumber: 2});
+			away = false;
+			await at(DEVICE + 251);
+			expect(get(state)).toMatchObject({cycleNumber: 4});
+			stop();
+		});
 	});
 
 	it('says the worker refused the tab, and that the indexer stopped', async () => {

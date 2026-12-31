@@ -281,3 +281,55 @@ describe('createCycleTrackers', () => {
 		expect(typeUnder('hybrid')).toBe('hybrid');
 	});
 });
+
+describe('a clock that was set back (a chain that makes blocks on demand)', () => {
+	it('forgets the cycles read while it was ahead', async () => {
+		let setBack = 0;
+		const chainTime = Object.assign(fakeChainTime(600), {
+			timesSetBack: () => setBack,
+		});
+		let reading: CycleReading = {
+			cycleNumber: 17,
+			isCommitPhase: true,
+			phaseStart: 600,
+			phaseEnd: 630,
+		};
+		const {cycleInfo, refresh} = createHybridCycleTrackers({
+			chainTime,
+			config: staticCycleConfig(config),
+			readCycle: async () => reading,
+		});
+		await refresh();
+		expect(cycleInfo.now().currentCycleNumber).toBe(17);
+
+		setBack++;
+		chainTime.set(5);
+		reading = nominal;
+		await refresh();
+		expect(cycleInfo.now()).toMatchObject({
+			currentCycleNumber: 2,
+			isCommitPhase: true,
+		});
+	});
+
+	it('does not keep an answer that was asked before', async () => {
+		let setBack = 0;
+		const chainTime = Object.assign(fakeChainTime(5), {
+			timesSetBack: () => setBack,
+		});
+		const answers: CycleReading[] = [
+			{cycleNumber: 17, isCommitPhase: true, phaseStart: 600, phaseEnd: 630},
+			nominal,
+		];
+		const {cycleInfo, refresh} = createHybridCycleTrackers({
+			chainTime,
+			config: staticCycleConfig(config),
+			readCycle: async () => {
+				if (answers.length === 2) setBack++;
+				return answers.shift()!;
+			},
+		});
+		await refresh();
+		expect(cycleInfo.now().currentCycleNumber).toBe(2);
+	});
+});
