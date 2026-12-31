@@ -831,10 +831,18 @@ export function createTablesLobby(params: {
 	 */
 	async function opens(table: `0x${string}`) {
 		const from = get(creating);
-		await deps.accountData
-			?.get()
-			?.flush(SAVED_WITHIN_MS)
-			.catch(() => undefined);
+		const data = deps.accountData?.get();
+		if (data) {
+			let timer: ReturnType<typeof setTimeout> | undefined;
+			// timed here too: `flush` looks at its own limit between saves only
+			await Promise.race([
+				data.flush(SAVED_WITHIN_MS).catch(() => undefined),
+				new Promise(
+					(resolve) => (timer = setTimeout(resolve, SAVED_WITHIN_MS)),
+				),
+			]);
+			clearTimeout(timer);
+		}
 		// said already, or another one is being created since
 		if (get(creating) !== from) return;
 		if (watched) created.forget();

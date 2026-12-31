@@ -96,7 +96,7 @@ describe('the note of a table being created', () => {
 });
 
 /** A chain whose tables and receipt the test decides, and pages of one tab on it. */
-function aTab() {
+function aTab(accountData?: {get(): {flush(): Promise<void>}}) {
 	const storage = mapStorage();
 	const clock = {
 		cyclePolicy: 2,
@@ -136,6 +136,7 @@ function aTab() {
 			ensureCanAfford: vi.fn(async (request: any) => request.contract),
 		},
 		accountBalance: readable({step: 'Loaded', value: 1n}),
+		accountData,
 	};
 	/** The lobby as a page makes it, and every table it was told to open. */
 	const page = () => {
@@ -218,6 +219,24 @@ describe('the lobby and the table being created', () => {
 		const back = tab.page();
 		await back.refresh();
 		expect(back.opened).toEqual([]);
+	});
+
+	it('is not opened once another one is being created, a save later', async () => {
+		let saved = () => {};
+		const flush = vi.fn(() => new Promise<void>((r) => (saved = r)));
+		const tab = aTab({get: () => ({flush})});
+		void tab.page().create(2);
+		await tab.sent();
+
+		const reloaded = tab.page();
+		tab.mined(at(3));
+		const looking = reloaded.refresh();
+		await vi.waitFor(() => expect(flush).toHaveBeenCalled());
+		void reloaded.create(5);
+		saved();
+		await looking;
+		expect(reloaded.opened).toEqual([]);
+		expect(get(reloaded.creating)).toMatchObject({step: 'Creating', seats: 5});
 	});
 
 	it('opens it once when the list has it before the receipt', async () => {
