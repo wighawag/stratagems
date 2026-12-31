@@ -145,7 +145,8 @@ export function createCommitRevealContractAdapter<
 
 	/** The chain's gas prices: which of the declared limits holds, and when. */
 	const rules = () => gasRulesOf(get(deps.deployments).chain);
-	const now = () => Date.now() / 1000;
+	/** The latest block, right before sending: a device's clock may be wrong. */
+	const look = () => rules().look(deps.publicClient, 'again');
 	/** The limit of a reveal step sent within the phase that opens then. */
 	const revealLimit = (opensAt: number) =>
 		gasLimit(
@@ -204,7 +205,7 @@ export function createCommitRevealContractAdapter<
 				contract,
 				encoding,
 				actionsPerReveal,
-				revealGas: revealLimit(now()),
+				revealGas: revealLimit(rules().now()),
 				player: params.onchainIdentity(identity),
 				actions,
 				secret,
@@ -221,8 +222,7 @@ export function createCommitRevealContractAdapter<
 		}: Parameters<CommitRevealAdapter<TIdentity, TAction>['commit']>[0] & {
 			scheduler?: RevealScheduler<TIdentity, TExtensions>;
 		}): Promise<CommitOutcome<TExtensions>> {
-			await params.beforeCommit?.();
-			await rules().look(deps.publicClient);
+			await Promise.all([params.beforeCommit?.(), look()]);
 			const executor = await ready();
 
 			// THE SCHEDULER IS ASKED FIRST, and only for the payment: who to pay
@@ -243,7 +243,7 @@ export function createCommitRevealContractAdapter<
 							actionsPerReveal,
 							// For when it will be SENT, which a scheduler cannot
 							// change afterwards.
-							revealGas: revealLimit(revealDueAt ?? now()),
+							revealGas: revealLimit(revealDueAt ?? rules().now()),
 							player: params.onchainIdentity(identity),
 							actions,
 							secret,
@@ -291,7 +291,13 @@ export function createCommitRevealContractAdapter<
 				chain: null,
 				// THE LIMIT, DECLARED BY THE DEPLOYMENT. See the reveal below
 				// for why this is passed rather than estimated.
-				gas: gasLimit(gas, 'commit', rules(), now(), now() + LANDS_WITHIN),
+				gas: gasLimit(
+					gas,
+					'commit',
+					rules(),
+					rules().now(),
+					rules().now() + LANDS_WITHIN,
+				),
 			});
 
 			// THE SCHEDULE GOES OUT ONCE THE COMMIT IS BROADCAST, beside the wait
@@ -390,10 +396,7 @@ export function createCommitRevealContractAdapter<
 				actionsPerReveal,
 				encoding,
 			});
-			const [onChain] = await Promise.all([
-				headOnChain(identity),
-				rules().look(deps.publicClient),
-			]);
+			const [onChain] = await Promise.all([headOnChain(identity), look()]);
 			if (onChain.cycleNumber === 0n) {
 				// SOMEBODY ELSE MAY HAVE OPENED IT, and anyone may: a scheduler, the
 				// player's other device, a stranger. A completed reveal zeroes the
@@ -456,7 +459,7 @@ export function createCommitRevealContractAdapter<
 					? 'The reveal'
 					: `Part ${i + 1} of ${chain.length} of the reveal`;
 
-			const limit = revealLimit(now());
+			const limit = revealLimit(rules().now());
 			const broadcasts: {index: number; hash: `0x${string}`}[] = [];
 			for (let i = from; i < chain.length; i++) {
 				const sent = await broadcastMove(deps, executor, {
