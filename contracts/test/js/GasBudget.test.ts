@@ -39,10 +39,26 @@ import {parseEther, zeroAddress} from 'viem';
  * on a reveal that is a missed reveal, which forfeits the stake. So the budget
  * must cover the worst case AND keep room above it; and it must not have drifted
  * so far above that nobody has re-measured in a long time.
+ *
+ * AND IT IS ASKED TWICE, because a chain charges one of two prices for the same
+ * code: those before Ethereum's Glamsterdam upgrade, and those after it, where
+ * new state is several times dearer. The deployment declares a pair for each
+ * (`rocketh/config.ts`), and each is held to the worst case under its own rules.
  */
-
-const {provider, networkHelpers} = await network.create();
-const {deployAll} = setupFixtures(provider);
+const RULES = [
+	{
+		when: 'before Glamsterdam',
+		hardfork: 'osaka',
+		commitGas: 'commitGas',
+		revealGas: 'revealGas',
+	},
+	{
+		when: 'after Glamsterdam',
+		hardfork: 'amsterdam',
+		commitGas: 'commitGasAfterGlamsterdam',
+		revealGas: 'revealGasAfterGlamsterdam',
+	},
+] as const;
 
 function cellAt(x: number, y: number): bigint {
 	const ux = BigInt.asUintN(32, BigInt(x));
@@ -65,15 +81,15 @@ const GENEROSITY_CEILING = 3n;
  * each in a different zone - so the headroom is not covering a shape the test
  * missed. It covers the two things the test cannot see: a chain that prices
  * some opcode differently from the one this runs on, and the contracts growing
- * a little between one re-measurement and the next.
+ * a little between one re-measurement and the next. After Glamsterdam it also
+ * covers what the simulator says too little: a limit has to cover the gas before
+ * refunds, and Sepolia asked for 2 to 3 per cent more than the gas used here.
  *
- * GAS USAGE IS OTHERWISE A PROPERTY OF THE CODE AND THE EVM REVISION RATHER
- * THAN OF THE CHAIN, which is why this is a margin and not a per-chain
- * measurement: `hardhat.config.ts` pins `evmVersion` on every profile, so the
- * same contracts cost the same gas wherever they run. What genuinely varies per
- * chain is the PRICE, and that is `expectedWorstGasPrice` in the chain
- * properties, which is already declared per chain and is what turns these
- * figures into money.
+ * GAS USAGE IS OTHERWISE A PROPERTY OF THE CODE AND THE CHAIN'S RULES (the two
+ * above), which is why this is a margin and not a per-chain measurement. What
+ * else varies per chain is the PRICE, and that is `expectedWorstGasPrice` in the
+ * chain properties, which is what turns these figures into money. A chain with
+ * gas costs of its own needs its own measurement.
  *
  * It is deliberately looser than the margin the figures actually carry (12% to
  * 28%). A tripwire set exactly at the current value fires on the first trivial
@@ -82,7 +98,28 @@ const GENEROSITY_CEILING = 3n;
  */
 const MINIMUM_HEADROOM_PERCENT = 10n;
 
-describe('the declared gas budget', function () {
+/**
+ * THE LIMIT EACH WORST CASE IS SENT WITH: a twentieth less than what is declared,
+ * so that the declared one is seen to be enough. The gas a receipt tells is after
+ * refunds, which a limit has to cover first, so a comparison with it alone would
+ * let a limit through that a transaction runs out of.
+ */
+const tight = (declared: bigint) => (declared * 100n) / 105n;
+
+/** A chain with those rules, and everything deployed on it when a test asks. */
+async function chainUnder(rules: (typeof RULES)[number]) {
+	const {provider, networkHelpers} = await network.create({
+		override: {hardfork: rules.hardfork},
+	});
+	return {rules, provider, networkHelpers, ...setupFixtures(provider)};
+}
+
+const theDeclaredBudget = ({
+	rules,
+	provider,
+	networkHelpers,
+	deployAll,
+}: Awaited<ReturnType<typeof chainUnder>>) => {
 	it('covers the worst commit and the worst reveal these contracts can produce', async function () {
 		const fixtures = await networkHelpers.loadFixture(deployAll);
 		const {
@@ -98,8 +135,8 @@ describe('the declared gas budget', function () {
 			getTimestamp,
 		} = fixtures;
 
-		const declaredCommit = BigInt(linkedData.commitGas);
-		const declaredReveal = BigInt(linkedData.revealGas);
+		const declaredCommit = BigInt(linkedData[rules.commitGas]);
+		const declaredReveal = BigInt(linkedData[rules.revealGas]);
 
 		const player = unnamedAccounts[0];
 		const {cycleNumber: start} = getCycleNumber(await getTimestamp());
@@ -126,6 +163,7 @@ describe('the declared gas budget', function () {
 				parseEther('10'),
 				zeroAddress,
 			],
+			gas: tight(declaredCommit),
 		});
 		const commitUsed = BigInt(commitReceipt.gasUsed);
 
@@ -141,18 +179,19 @@ describe('the declared gas budget', function () {
 				chunks[0].furtherActions,
 				zeroAddress,
 			],
+			gas: tight(declaredReveal),
 		});
 		const revealUsed = BigInt(revealReceipt.gasUsed);
 
 		assert.ok(
 			commitUsed <= declaredCommit,
-			`a first commit costs ${commitUsed} gas and the deployment declares commitGas ${declaredCommit}. ` +
+			`a first commit costs ${commitUsed} gas and the deployment declares ${rules.commitGas} ${declaredCommit}. ` +
 				`Raise it in contracts/rocketh/config.ts: the client sizes a new player's gas stipend from it, ` +
 				`and if it is ever passed as a LIMIT this is a missed reveal rather than a slow one.`,
 		);
 		assert.ok(
 			revealUsed <= declaredReveal,
-			`a full fresh chunk of ${actionsPerReveal} costs ${revealUsed} gas and the deployment declares revealGas ${declaredReveal}. ` +
+			`a full fresh chunk of ${actionsPerReveal} costs ${revealUsed} gas and the deployment declares ${rules.revealGas} ${declaredReveal}. ` +
 				`Raise it in contracts/rocketh/config.ts, and note that a chunk is what this bounds: ` +
 				`raising actionsPerReveal raises this figure roughly in proportion.`,
 		);
@@ -165,12 +204,12 @@ describe('the declared gas budget', function () {
 			(measured * (100n + MINIMUM_HEADROOM_PERCENT)) / 100n;
 		assert.ok(
 			declaredCommit >= required(commitUsed),
-			`commitGas is declared at ${declaredCommit} against a measured ${commitUsed}, which is less than ${MINIMUM_HEADROOM_PERCENT}% of headroom. ` +
+			`${rules.commitGas} is declared at ${declaredCommit} against a measured ${commitUsed}, which is less than ${MINIMUM_HEADROOM_PERCENT}% of headroom. ` +
 				`It is passed as a gas LIMIT, so it has to be a ceiling rather than a close fit.`,
 		);
 		assert.ok(
 			declaredReveal >= required(revealUsed),
-			`revealGas is declared at ${declaredReveal} against a measured ${revealUsed}, which is less than ${MINIMUM_HEADROOM_PERCENT}% of headroom. ` +
+			`${rules.revealGas} is declared at ${declaredReveal} against a measured ${revealUsed}, which is less than ${MINIMUM_HEADROOM_PERCENT}% of headroom. ` +
 				`It is passed as a gas LIMIT on every reveal, and a reveal that runs out of gas is a missed reveal, which forfeits the stake.`,
 		);
 
@@ -179,15 +218,15 @@ describe('the declared gas budget', function () {
 		// stipend and it means nobody has re-measured in a long time.
 		assert.ok(
 			declaredCommit <= commitUsed * GENEROSITY_CEILING,
-			`commitGas is declared at ${declaredCommit} against a measured ${commitUsed}, more than ${GENEROSITY_CEILING}x. Re-measure it.`,
+			`${rules.commitGas} is declared at ${declaredCommit} against a measured ${commitUsed}, more than ${GENEROSITY_CEILING}x. Re-measure it.`,
 		);
 		assert.ok(
 			declaredReveal <= revealUsed * GENEROSITY_CEILING,
-			`revealGas is declared at ${declaredReveal} against a measured ${revealUsed}, more than ${GENEROSITY_CEILING}x. Re-measure it.`,
+			`${rules.revealGas} is declared at ${declaredReveal} against a measured ${revealUsed}, more than ${GENEROSITY_CEILING}x. Re-measure it.`,
 		);
 
 		console.log(
-			`gas budget: commit ${commitUsed}/${declaredCommit}, reveal ${revealUsed}/${declaredReveal} at ${actionsPerReveal} actions per reveal`,
+			`gas budget, ${rules.when}: commit ${commitUsed}/${declaredCommit}, reveal ${revealUsed}/${declaredReveal} at ${actionsPerReveal} actions per reveal`,
 		);
 	});
 
@@ -213,7 +252,7 @@ describe('the declared gas budget', function () {
 			getCycleNumber,
 			getTimestamp,
 		} = fixtures;
-		const declaredCommit = BigInt(linkedData.commitGas);
+		const declaredCommit = BigInt(linkedData[rules.commitGas]);
 
 		const player = unnamedAccounts[0];
 		const {cycleNumber: start} = getCycleNumber(await getTimestamp());
@@ -245,6 +284,7 @@ describe('the declared gas budget', function () {
 				freshPayee,
 			],
 			value: parseEther('0.0012'),
+			gas: tight(declaredCommit),
 		});
 		const used = BigInt(receipt.gasUsed);
 		const balanceAfter = await provider.request({
@@ -259,11 +299,13 @@ describe('the declared gas budget', function () {
 
 		assert.ok(
 			declaredCommit >= (used * (100n + MINIMUM_HEADROOM_PERCENT)) / 100n,
-			`a first commit paying a fresh payee costs ${used} gas and the deployment declares commitGas ${declaredCommit}, ` +
+			`a first commit paying a fresh payee costs ${used} gas and the deployment declares ${rules.commitGas} ${declaredCommit}, ` +
 				`which is less than ${MINIMUM_HEADROOM_PERCENT}% of headroom. It is the gas LIMIT of every commit, ` +
 				`so a scheduled player's first turn would run out of gas. Raise it in contracts/rocketh/config.ts.`,
 		);
-		console.log(`gas budget: paid first commit ${used}/${declaredCommit}`);
+		console.log(
+			`gas budget, ${rules.when}: paid first commit ${used}/${declaredCommit}`,
+		);
 	});
 
 	it('is what the credits multiplier is derived from, so the two cannot drift apart', async function () {
@@ -275,7 +317,14 @@ describe('the declared gas budget', function () {
 		// these two in `rocketh/config.ts` rather than typed out again, because
 		// the last time it was a second copy it merged cleanly into a branch
 		// whose contracts cost 30% less and priced a credit 58% too high.
-		const sum = BigInt(linkedData.commitGas) + BigInt(linkedData.revealGas);
+		const sum =
+			BigInt(linkedData[rules.commitGas]) + BigInt(linkedData[rules.revealGas]);
 		assert.ok(sum > 0n, 'the deployment declares no gas budget at all');
 	});
-});
+};
+
+for (const rules of RULES) {
+	const chain = await chainUnder(rules);
+	describe(`the declared gas budget, ${rules.when}`, () =>
+		theDeclaredBudget(chain));
+}

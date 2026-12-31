@@ -56,6 +56,9 @@ export default deployScript(
 		const clientGas = {
 			commitGas: data.Lobby.commitGas,
 			revealGas: data.Lobby.revealGas,
+			// On a chain that has taken the Glamsterdam upgrade.
+			commitGasAfterGlamsterdam: data.Lobby.commitGasAfterGlamsterdam,
+			revealGasAfterGlamsterdam: data.Lobby.revealGasAfterGlamsterdam,
 			expectedActionsPerTurn: data.Lobby.expectedActionsPerTurn,
 		};
 

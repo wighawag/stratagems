@@ -11,6 +11,7 @@ vi.mock('#lib/ui/delegation/register-delegate.js', () => ({
 	submitRegistration: vi.fn(async () => undefined),
 }));
 
+import {REGISTRATION_GAS} from '#lib/ui/credits/top-up-flow.js';
 import {createAcquisition, stipendFor} from '#lib/game/acquire/index.js';
 import {
 	fetchDelegation,
@@ -338,8 +339,8 @@ describe('the faucet route, against the races and the order it promises', () => 
 	});
 
 	it('keeps back the gas of buying AND of registering, at the chain fee', async () => {
-		// 750,000 gas at 1 wei: a key holding the price plus 600,000 (the
-		// purchase alone) is still short of its own registration.
+		// At 1 wei per gas: a key holding the price plus 600,000 (the purchase
+		// alone) is still short of its own registration.
 		const fee = 1n;
 		const {acquisition, fundSigner} = await atFunding({
 			maxFeePerGas: fee,
@@ -349,7 +350,7 @@ describe('the faucet route, against the races and the order it promises', () => 
 		expect(fundSigner).not.toHaveBeenCalled();
 		const enough = await atFunding({
 			maxFeePerGas: fee,
-			keyBalance: PRICE + 750_000n,
+			keyBalance: PRICE + 600_000n + REGISTRATION_GAS,
 		});
 		expect(enough.sent).toHaveLength(1);
 	});

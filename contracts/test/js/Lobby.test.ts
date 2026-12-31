@@ -25,8 +25,15 @@ import {
  * persistent world beside it keeps open entry.
  */
 
-const {provider, networkHelpers} = await network.create();
-const {deployAll} = setupFixtures(provider);
+/** A chain of its own, with everything deployed when a test asks. */
+async function createChain(override?: {hardfork: string}) {
+	const {provider, networkHelpers} = await network.create(
+		override && {override},
+	);
+	return {provider, networkHelpers, ...setupFixtures(provider)};
+}
+const usual = await createChain();
+const {provider} = usual;
 
 const SECRET =
 	'0x00000000000000000000000000000000000000000000000000000000000ab0b1';
@@ -71,8 +78,9 @@ async function createTable(
 	seats: number,
 	cycles = CYCLES,
 	gameOptions: `0x${string}` = NO_OPTIONS,
-	options?: {clock?: TableClock},
+	options?: {clock?: TableClock; chain?: typeof usual},
 ) {
+	const {provider, networkHelpers, deployAll} = options?.chain ?? usual;
 	const fixtures = await networkHelpers.loadFixture(deployAll);
 	const {env} = fixtures;
 	// Blocks between the deployment and the table, as a table created later has.
@@ -514,8 +522,14 @@ describe('games for a fixed set of players', function () {
 		await expect(table.advance()).toBeRejectedWith(/GameEnded/);
 	});
 
-	it("keeps a table's commit and worst reveal under the lobby's declared gas", async function () {
-		const table = await createTable(2);
+	async function keepsUnderTheDeclaredGas(
+		hardfork: string,
+		commitGas: string,
+		revealGas: string,
+	) {
+		const table = await createTable(2, CYCLES, NO_OPTIONS, {
+			chain: await createChain({hardfork}),
+		});
 		await table.join(table.creator);
 		await table.join(table.alice);
 		const startReceipt = await table.start(table.creator);
@@ -551,19 +565,30 @@ describe('games for a fixed set of players', function () {
 			],
 		});
 
-		const linkedData = table.Factory.linkedData as {
-			commitGas: string;
-			revealGas: string;
-		};
+		const linkedData = table.Factory.linkedData as Record<string, string>;
 		const startUsed = BigInt(startReceipt.gasUsed);
 		const commitUsed = BigInt(commitReceipt.gasUsed);
 		const revealUsed = BigInt(revealReceipt.gasUsed);
 		console.log(
-			`lobby gas: start ${startUsed} (two members), commit ${commitUsed}/${linkedData.commitGas}, reveal ${revealUsed}/${linkedData.revealGas}`,
+			`lobby gas (${hardfork}): start ${startUsed} (two members), commit ${commitUsed}/${linkedData[commitGas]}, reveal ${revealUsed}/${linkedData[revealGas]}`,
 		);
-		expect(commitUsed < BigInt(linkedData.commitGas)).toEqual(true);
-		expect(revealUsed < BigInt(linkedData.revealGas)).toEqual(true);
-	});
+		// The tenth above it is GasBudget.test.ts's rule: the figures are limits.
+		for (const [used, declared] of [
+			[commitUsed, linkedData[commitGas]],
+			[revealUsed, linkedData[revealGas]],
+		] as const) {
+			expect(used * 110n <= BigInt(declared) * 100n).toEqual(true);
+		}
+	}
+	// Under both of the prices a chain may charge: see `GasBudget.test.ts`.
+	it("keeps a table's commit and worst reveal under the lobby's declared gas", () =>
+		keepsUnderTheDeclaredGas('osaka', 'commitGas', 'revealGas'));
+	it('keeps them under what it declares for after Glamsterdam', () =>
+		keepsUnderTheDeclaredGas(
+			'amsterdam',
+			'commitGasAfterGlamsterdam',
+			'revealGasAfterGlamsterdam',
+		));
 });
 
 /**

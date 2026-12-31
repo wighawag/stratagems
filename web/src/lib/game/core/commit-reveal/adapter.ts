@@ -20,7 +20,9 @@ import type {
 	RevealTransaction,
 	SchedulerPayment,
 } from '../seams';
+import {gasRulesOf} from '#lib/core/connection/gas-rules.js';
 import {receiptPollingInterval} from '../reveal-window';
+import {gasLimit, type GasBudget} from './config';
 import {
 	buildChainedCommitment,
 	buildCommitmentChain,
@@ -33,6 +35,9 @@ import type {
 	OnchainIdentity,
 } from './contract';
 import {broadcastMove, confirmMove, type MoveDeps} from './send';
+
+/** How long a commit is given to land, in seconds: for the limit it needs then. */
+const LANDS_WITHIN = 60;
 
 /** Two heads as the chain means them: hex case is not a difference. */
 function sameHead(a: string, b: string): boolean {
@@ -95,7 +100,7 @@ export type CommitRevealAdapterParams<
 	 */
 	actionsPerReveal: number;
 	/** Gas LIMITS for one commit and one reveal step, declared by the deploy. */
-	gas: {commit: bigint; reveal: bigint};
+	gas: GasBudget;
 	/**
 	 * The reveal phase, in seconds, which sizes how often a receipt is looked
 	 * for (`game/core/reveal-window.ts`).
@@ -137,6 +142,19 @@ export function createCommitRevealContractAdapter<
 	 * default made a ten-second reveal phase hold three chunks instead of nine.
 	 */
 	const receiptPoll = receiptPollingInterval(params.revealPhaseDuration);
+
+	/** The chain's gas prices: which of the declared limits holds, and when. */
+	const rules = () => gasRulesOf(get(deps.deployments).chain);
+	const now = () => Date.now() / 1000;
+	/** The limit of a reveal step sent within the phase that opens then. */
+	const revealLimit = (opensAt: number) =>
+		gasLimit(
+			gas,
+			'reveal',
+			rules(),
+			opensAt,
+			opensAt + params.revealPhaseDuration,
+		);
 
 	async function ready() {
 		const {connection, signerExecutor} = deps;
@@ -186,7 +204,7 @@ export function createCommitRevealContractAdapter<
 				contract,
 				encoding,
 				actionsPerReveal,
-				revealGas: gas.reveal,
+				revealGas: revealLimit(now()),
 				player: params.onchainIdentity(identity),
 				actions,
 				secret,
@@ -204,6 +222,7 @@ export function createCommitRevealContractAdapter<
 			scheduler?: RevealScheduler<TIdentity, TExtensions>;
 		}): Promise<CommitOutcome<TExtensions>> {
 			await params.beforeCommit?.();
+			await rules().look(deps.publicClient);
 			const executor = await ready();
 
 			// THE SCHEDULER IS ASKED FIRST, and only for the payment: who to pay
@@ -222,7 +241,9 @@ export function createCommitRevealContractAdapter<
 							contract,
 							encoding,
 							actionsPerReveal,
-							revealGas: gas.reveal,
+							// For when it will be SENT, which a scheduler cannot
+							// change afterwards.
+							revealGas: revealLimit(revealDueAt ?? now()),
 							player: params.onchainIdentity(identity),
 							actions,
 							secret,
@@ -270,7 +291,7 @@ export function createCommitRevealContractAdapter<
 				chain: null,
 				// THE LIMIT, DECLARED BY THE DEPLOYMENT. See the reveal below
 				// for why this is passed rather than estimated.
-				gas: gas.commit,
+				gas: gasLimit(gas, 'commit', rules(), now(), now() + LANDS_WITHIN),
 			});
 
 			// THE SCHEDULE GOES OUT ONCE THE COMMIT IS BROADCAST, beside the wait
@@ -369,7 +390,10 @@ export function createCommitRevealContractAdapter<
 				actionsPerReveal,
 				encoding,
 			});
-			const onChain = await headOnChain(identity);
+			const [onChain] = await Promise.all([
+				headOnChain(identity),
+				rules().look(deps.publicClient),
+			]);
 			if (onChain.cycleNumber === 0n) {
 				// SOMEBODY ELSE MAY HAVE OPENED IT, and anyone may: a scheduler, the
 				// player's other device, a stranger. A completed reveal zeroes the
@@ -432,6 +456,7 @@ export function createCommitRevealContractAdapter<
 					? 'The reveal'
 					: `Part ${i + 1} of ${chain.length} of the reveal`;
 
+			const limit = revealLimit(now());
 			const broadcasts: {index: number; hash: `0x${string}`}[] = [];
 			for (let i = from; i < chain.length; i++) {
 				const sent = await broadcastMove(deps, executor, {
@@ -466,11 +491,11 @@ export function createCommitRevealContractAdapter<
 					// runs different ones (ADR-0003, template-commit-reveal `work`); a
 					// gas-budget test fails if the
 					// worst case a chunk can reach ever grows within 10% of it; and
-					// gas USAGE is a property of the code and the pinned EVM revision
-					// rather than of the chain, so what varies per deployment is the
-					// PRICE, which is `expectedWorstGasPrice` and is declared per
-					// chain already.
-					gas: gas.reveal,
+					// where the chain's gas prices change (Glamsterdam), the
+					// deployment declares both figures and `limit` takes the one that
+					// holds when this lands. What else varies per deployment is the
+					// PRICE, which is `expectedWorstGasPrice`.
+					gas: limit,
 				});
 				broadcasts.push({index: i, hash: sent});
 			}

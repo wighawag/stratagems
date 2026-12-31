@@ -1,4 +1,4 @@
-import {describe, expect, it} from 'vitest';
+import {afterEach, beforeEach, describe, expect, it, vi} from 'vitest';
 import {readable, writable} from 'svelte/store';
 import {decodeFunctionData, zeroAddress} from 'viem';
 import {createCommitRevealContractAdapter} from '#lib/game/core/commit-reveal/adapter.js';
@@ -8,6 +8,7 @@ import {
 	NO_FURTHER_ACTIONS,
 } from '#lib/game/core/commit-reveal/chain.js';
 import {createMissedReveal} from '#lib/game/core/commit-reveal/missed-reveal.js';
+import type {GasBudget} from '#lib/game/core/commit-reveal/config.js';
 import type {ActionEncoding} from '#lib/game/core/commit-reveal/contract.js';
 
 /**
@@ -102,14 +103,17 @@ function fakeDeps(onChain: {
 	return {deps, sends, reads, log};
 }
 
-function adapterFor(deps: ReturnType<typeof fakeDeps>['deps']) {
+function adapterFor(
+	deps: ReturnType<typeof fakeDeps>['deps'],
+	gas: GasBudget = {commit: 11n, reveal: 22n},
+) {
 	return createCommitRevealContractAdapter<bigint, Move>({
 		deps,
 		contract,
 		encoding: MOVE,
 		onchainIdentity: (token) => token,
 		actionsPerReveal: 2,
-		gas: {commit: 11n, reveal: 22n},
+		gas,
 		revealPhaseDuration: 10,
 		// The game's bond policy: one unit per move, capped at the reserve.
 		bondFor: (actions, reserve) =>
@@ -276,8 +280,9 @@ describe("the base's adapter, with a reveal scheduler (P3)", () => {
 		// A manually advanced chain has no reveal time: `null` says so here,
 		// because a default parameter would swallow an explicit `undefined`.
 		revealDueAt: number | null = 1234,
+		gas?: GasBudget,
 	) {
-		const adapter = adapterFor(fake.deps);
+		const adapter = adapterFor(fake.deps, gas);
 		const {hash} = adapter.buildCommitment({actions: turn, secret: SECRET});
 		return adapter.commit<Extensions>({
 			identity: TOKEN,
@@ -289,6 +294,55 @@ describe("the base's adapter, with a reveal scheduler (P3)", () => {
 			scheduler: s,
 		});
 	}
+
+	describe('on a chain that changes its gas prices', () => {
+		const NOW = Date.UTC(2027, 0, 26, 14, 0, 0) / 1000;
+		const UPGRADE = NOW + 600;
+		beforeEach(() => {
+			vi.useFakeTimers({now: NOW * 1000, toFake: ['Date']});
+		});
+		afterEach(() => {
+			vi.useRealTimers();
+		});
+		const onIt = () => {
+			const fake = fakeDeps({reserve: 10n});
+			fake.deps.deployments = readable({
+				chain: {id: 12345, properties: {glamsterdamTime: UPGRADE}},
+			}) as never;
+			return fake;
+		};
+		const gas = {
+			commit: 11n,
+			reveal: 22n,
+			afterGlamsterdam: {commit: 111n, reveal: 222n},
+		};
+
+		it('hands a scheduler the limit of when it will be sent, not of now', async () => {
+			for (const [due, limit] of [
+				[UPGRADE - 60, 22n],
+				// the prices change while the phase is open
+				[UPGRADE - 5, 222n],
+				[UPGRADE + 60, 222n],
+			] as const) {
+				const fake = onIt();
+				const {scheduler: s, calls} = scheduler();
+				await commitWith(s, fake, due, gas);
+				expect(calls.prepare[0].transactions.map((t) => t.gas)).toEqual([
+					limit,
+					limit,
+				]);
+				// while the commit is sent now, at the prices of now
+				expect(fake.sends[0].gas).toBe(11n);
+			}
+		});
+
+		it('sends its own at the limits of now', async () => {
+			vi.setSystemTime(UPGRADE * 1000);
+			const fake = onIt();
+			await commitWith(scheduler().scheduler, fake, UPGRADE + 60, gas);
+			expect(fake.sends[0].gas).toBe(111n);
+		});
+	});
 
 	it('exposes the reveal as one transaction per chunk, in order, nobody paid', () => {
 		const {deps} = fakeDeps({});
