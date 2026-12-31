@@ -33,9 +33,9 @@ import type {StratagemsConfig} from './game-config';
 /**
  * Gas to keep back when asking whether a payer can afford the deposit: the
  * stake with its stipend (`addToReserveAndFund`) measured 191,660 on a fork of
- * Base (step D, `contracts/scripts/dry-run-alpha2.ts`), so about 30% over it,
- * as the rail asks ("generously rounded"). For the dearest chain, though: 757,608
- * on Sepolia, since Ethereum's Glamsterdam upgrade.
+ * Base (step D, `contracts/scripts/dry-run-alpha2.ts`), and 757,608 on Sepolia,
+ * since Ethereum's Glamsterdam upgrade. For the dearer of the two, rounded up as
+ * the rail asks ("generously rounded").
  */
 const DEPOSIT_GAS = 900_000n;
 

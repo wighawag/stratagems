@@ -107,7 +107,9 @@ export const config = {
 				// that had run a while showed a base fee of a few wei; a fresh box
 				// starts at 1 gwei (step L3, L3-17 of
 				// work/plans/join-template-commit-reveal.md). At 1 gwei the stake's
-				// stipend is about 0.717 ETH, inside the box faucet's 1 ETH claim.
+				// stipend is about 0.717 ETH, inside the box faucet's 1 ETH claim. On a
+				// box that has taken the Glamsterdam upgrade it is about 1.93 ETH, which
+				// is more than one claim.
 				expectedWorstGasPrice: parseEther('1', 'gwei'),
 				...CREDITS_GAS,
 				supportsSendRawTransactionSync: false,
@@ -117,7 +119,7 @@ export const config = {
 		// blocks measured on 2026-10-30, the 99th-percentile tip reaching 3.2 gwei
 		// in a spike. 0.02 gwei is four times the base fee: it sizes the stake's
 		// stipend (`signerStipend`: this price x (commitGas + revealGas) x 100 turns,
-		// 0.0143 ETH) and is the most fuzd is authorised to pay per gas for a
+		// 0.0143 ETH, and 0.0386 once Base takes the Glamsterdam upgrade) and is the most fuzd is authorised to pay per gas for a
 		// scheduled reveal. A spike above it leaves fuzd's reveal waiting, which the
 		// browser's fallback at half the reveal phase covers.
 		8453: {
