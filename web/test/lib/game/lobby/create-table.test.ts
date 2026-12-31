@@ -159,6 +159,21 @@ describe('creating a table', () => {
 		expect(get(store.creating).step).toBe('Created');
 	});
 
+	it('says so all the same when that save never ends', async () => {
+		vi.useFakeTimers();
+		try {
+			const {store} = withASave(new Promise(() => {}));
+			const creating = store.create(2);
+			await vi.advanceTimersByTimeAsync(4_000);
+			expect(get(store.creating).step).toBe('Creating');
+			await vi.advanceTimersByTimeAsync(1_500);
+			await creating;
+			expect(get(store.creating).step).toBe('Created');
+		} finally {
+			vi.useRealTimers();
+		}
+	});
+
 	it('goes back to idle, sending nothing, when the creator stops at the insufficient-funds modal', async () => {
 		const {store, writeContract} = setup(async () => {
 			throw new InsufficientFundsError(0n, 1n);
