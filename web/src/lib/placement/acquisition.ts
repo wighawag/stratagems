@@ -25,9 +25,10 @@ import type {PlacementConfig} from './config';
  * A contract call with a value transfer plus an ERC20 mint and a reserve
  * credit, generously rounded: being short here offers a payer who then fails in
  * the wallet, while being generous only sends someone to the other payment
- * method a little early.
+ * method a little early. For the dearest chain: 747,283 measured for a table's
+ * purchase since Ethereum's Glamsterdam upgrade (207,763 before).
  */
-const PURCHASE_GAS = 400_000n;
+const PURCHASE_GAS = 800_000n;
 
 export function createStakeAcquisition(params: {
 	config: PlacementConfig;
@@ -40,7 +41,9 @@ export function createStakeAcquisition(params: {
 		address: config.sale.address,
 		functionName: table ? 'purchaseAt' : 'purchase',
 		price: config.sale.price,
-		stipend: config.sale.stipend,
+		get stipend() {
+			return config.sale.stipend;
+		},
 		gas: PURCHASE_GAS,
 		request: ({owner, stipendTo, stipend}) => ({
 			abi: deployments.contracts.StakeSale.abi as Abi,

@@ -414,6 +414,8 @@ export function setupFixtures(provider: EthereumProvider) {
 				// `GasBudget.test.ts`.
 				commitGas: string;
 				revealGas: string;
+				commitGasAfterGlamsterdam: string;
+				revealGasAfterGlamsterdam: string;
 			};
 
 			let _timeOverride: {timestamp: number; whenMs: number} | undefined;

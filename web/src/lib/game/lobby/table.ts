@@ -738,9 +738,10 @@ export type TablesLobby = {
 
 /**
  * Gas to keep back when asking whether this browser's key can create a table:
- * a clone and its roster, generously rounded.
+ * a clone and its roster, generously rounded. For the dearest chain: 991,742
+ * measured since Ethereum's Glamsterdam upgrade (227,590 before).
  */
-export const CREATE_TABLE_GAS = 400_000n;
+export const CREATE_TABLE_GAS = 1_100_000n;
 
 /** How long a table just created waits for the account's data to be saved. */
 const SAVED_WITHIN_MS = 5_000;
