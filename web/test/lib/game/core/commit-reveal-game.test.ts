@@ -249,6 +249,24 @@ describe('where a cycle ends', () => {
 		stop();
 	});
 
+	it('ends again the cycles a clock ended too early, once it was set back', () => {
+		let setBack = 0;
+		const cycleInfo = writable({currentCycleNumber: 16});
+		const ended: number[] = [];
+		const stop = onEachCycleEnd({
+			cycleInfo,
+			run: ({cycleNumber}) => ended.push(cycleNumber),
+			timesSetBack: () => setBack,
+		});
+		cycleInfo.set({currentCycleNumber: 17});
+		expect(ended).toEqual([16]);
+		setBack++;
+		cycleInfo.set({currentCycleNumber: 2});
+		cycleInfo.set({currentCycleNumber: 3});
+		expect(ended).toEqual([16, 2]);
+		stop();
+	});
+
 	it("wakes the board and calls the game's hook when this browser's advance ends the cycle, and not before", async () => {
 		let chainCycle = 2;
 		const boardWake = vi.fn();

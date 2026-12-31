@@ -5,7 +5,12 @@ import type {
 	UnderlyingEthereumProvider,
 } from '@etherplay/connect';
 import type {Account} from 'viem';
-import {isUserRejectionError} from '#lib/core/transaction/index.js';
+import {
+	askOnceFunded,
+	NoLongerWantedError,
+	type JustFunded,
+	isUserRejectionError,
+} from '#lib/core/transaction/index.js';
 import {walletAutoApproves} from '#lib/core/connection/connection-flow.js';
 import {
 	causeChain,
@@ -67,8 +72,10 @@ export type DelegationAccount = {
  * {@link walletAutoApproves} reads that the way the connection flow does, so
  * any wallet that declares it gets the same wording and no wallet is named.
  *
- * Only affects WORDING. Nothing branches on it, so a wallet this fails to
- * recognise merely gets the wording that suits the overwhelming majority.
+ * It decides WORDING, and, where players are given an account
+ * (`./play-key.ts`), which account is that one: a wallet this fails to recognise
+ * gets the wording that suits the overwhelming majority, and is taken for the
+ * player's own, which is never sent from without a word.
  */
 export function signsWithoutPrompt(
 	$connection: Connection<UnderlyingEthereumProvider>,
@@ -140,7 +147,8 @@ export type DelegationSource = Pick<
  * credential, whose renewal costs a popup in the middle of a game.
  *
  * The user has already been shown what a live signature means (see the consent
- * step in the top-up flow); this is only the request.
+ * step in the top-up flow), but where players are made ready without a word
+ * (`./play-key.ts`), whose wallet is then what asks; this is only the request.
  */
 export async function fetchDelegation(params: {
 	connection: DelegationSource;
@@ -283,16 +291,29 @@ export async function submitRegistration(params: {
 	/** What to pass as `account`: a local account, or an address for a wallet. */
 	account: Account | `0x${string}`;
 	request: RegistrationRequest;
+	/**
+	 * That account is this browser's key and was just funded (`justFundedOn`): a
+	 * node that has not seen the funds yet is asked again.
+	 */
+	justFunded?: JustFunded;
+	/** Read before each time it is asked: `cancelled` once it is not wanted. */
+	wanted?: () => boolean;
 }): Promise<RegisterResult> {
-	const {registry, client, publicClient, account, request} = params;
+	const {registry, client, publicClient, account, request, justFunded, wanted} =
+		params;
 
 	try {
-		const hash = await client.writeContract({
-			...request,
-			address: registry.address,
-			abi: registry.abi,
-			account,
-		});
+		const hash = await askOnceFunded(
+			justFunded,
+			() =>
+				client.writeContract({
+					...request,
+					address: registry.address,
+					abi: registry.abi,
+					account,
+				}),
+			wanted,
+		);
 
 		const receipt = await publicClient.waitForTransactionReceipt({hash});
 		// A reverted registration is a failure with a receipt, so it never throws.
@@ -312,7 +333,9 @@ export async function submitRegistration(params: {
 		}
 		return {status: 'registered'};
 	} catch (error) {
-		if (isUserRejectionError(error)) return {status: 'cancelled'};
+		if (isUserRejectionError(error) || error instanceof NoLongerWantedError) {
+			return {status: 'cancelled'};
+		}
 		if (isCredentialRejection(error)) return {status: 'stale-credential'};
 		console.error('Failed to register the signer as a delegate:', error);
 		return {

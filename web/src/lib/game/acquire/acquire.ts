@@ -41,8 +41,13 @@ import {derived, get, readable, writable, type Readable} from 'svelte/store';
 import {logs} from 'named-logs';
 import {parseAbi, type Abi} from 'viem';
 import type {Context} from '#lib/context/types.js';
+import {notFoundYetMs, operationsAsShown} from '#lib/account/not-found-yet.js';
 import {isRegistered} from '#lib/onchain/delegation.js';
 import {
+	askOnceFunded,
+	NoLongerWantedError,
+	justFundedOn,
+	type JustFunded,
 	InsufficientFundsError,
 	isUserRejectionError,
 	txErrorSummary,
@@ -570,13 +575,21 @@ export function createAcquisition(params: {
 	 * stays a synchronous, IO-free construction (ADR-0002) and the server never
 	 * touches storage. That is also why `value` below resolves on demand rather
 	 * than being kept up to date by a permanent subscription here.
+	 *
+	 * AS THEY ARE SHOWN: one just paid for that the node has not heard of yet is
+	 * in flight, and offering it again would charge twice.
 	 */
-	const pending = derived(deps.accountData.watchField('operations'), ($ops) =>
-		findPendingAcquisition({
-			operations: $ops,
-			contract: acquisition.address,
-			functionName: acquisition.functionName,
-		}),
+	const pending = derived(
+		operationsAsShown(
+			deps.accountData.watchField('operations'),
+			notFoundYetMs(deps.deployments.get().chain),
+		),
+		($ops) =>
+			findPendingAcquisition({
+				operations: $ops,
+				contract: acquisition.address,
+				functionName: acquisition.functionName,
+			}),
 	);
 
 	const state$ = derived([state, pending], ([$local, $pending]) =>
@@ -1045,7 +1058,12 @@ export function createAcquisition(params: {
 			const result = await params.fundSigner(payer.address);
 			// Cancelled, bought again, or another account while the faucet worked:
 			// this attempt is over, whatever the faucet said.
-			if (awaitingFunds !== mine || !stillFor(mine)) return;
+			if (awaitingFunds !== mine) return;
+			if (!stillFor(mine)) {
+				awaitingFunds = undefined;
+				state.set({step: 'Idle'});
+				return;
+			}
 			if (result.status === 'cancelled') {
 				// Closing the faucet is an answer, not a fault: the claim stays on offer.
 				state.set({step: 'Funding', address: payer.address});
@@ -1062,20 +1080,43 @@ export function createAcquisition(params: {
 				return;
 			}
 			awaitingFunds = undefined;
-			await purchase(payer, authorised);
+			await purchase(payer, authorised, {
+				justFunded: justFundedOn(deps.deployments.get().chain),
+				wanted: () => stillFor(mine),
+			});
 		} catch (error) {
 			if (awaitingFunds !== mine) return;
 			fail(error);
 		}
 	}
 
-	/** Send the acquiring call from the payer, then let the signer register. */
+	/**
+	 * Send the acquiring call from the payer, then let the signer register.
+	 *
+	 * `justFunded`: the faucet just paid the payer, this browser's key, which not
+	 * every node has seen (`core/transaction/just-funded`). The
+	 * waits that takes are long enough for another account to be there after them,
+	 * and what was gathered is not for that one: `wanted`.
+	 */
 	async function purchase(
 		payer: Awaited<ReturnType<typeof payerFor>>,
 		authorised: Awaited<ReturnType<typeof credentialIfNeeded>>,
+		{
+			justFunded,
+			wanted,
+		}: {justFunded?: JustFunded; wanted?: () => boolean} = {},
 	) {
 		const $owner = get(owner);
 		if (!$owner) return;
+		const payerClient = payer.client as unknown as {
+			writeContract: (request: unknown) => Promise<`0x${string}`>;
+		};
+		const write = (request: unknown) =>
+			askOnceFunded(
+				justFunded,
+				() => payerClient.writeContract(request),
+				wanted,
+			);
 
 		try {
 			// Only fund a signer that is going to be registered, and never the payer
@@ -1097,7 +1138,7 @@ export function createAcquisition(params: {
 				state.set({step: 'Approving'});
 				await approveIfShort({
 					publicClient: deps.publicClient as never,
-					writer: payer.client as never,
+					writer: {writeContract: write},
 					account: payer.account,
 					payer: payer.address,
 					spender: acquisition.address,
@@ -1131,13 +1172,9 @@ export function createAcquisition(params: {
 			// writer.
 			const checked = await deps.balanceCheck.ensureCanAfford(
 				{contract: request as never},
-				{balance: payer.balance, sender: payer.address},
+				{balance: payer.balance, sender: payer.address, justFunded},
 			);
-			const hash = await (
-				payer.client as unknown as {
-					writeContract: (r: unknown) => Promise<`0x${string}`>;
-				}
-			).writeContract(checked);
+			const hash = await write(checked);
 
 			// Waiting matters here. `writeContract` resolves on BROADCAST, and the
 			// next two things that happen both depend on this having landed: the
@@ -1156,8 +1193,17 @@ export function createAcquisition(params: {
 				// wait the player was never asked about.
 				logger.debug(`registering: signer submits its own delegation`);
 				state.set({step: 'Registering'});
+				// Only the key the credential was given for: another account may be
+				// there since, whose key would pay for what is not its own.
+				const isTheDelegate = () => {
+					const $now = get(deps.signerExecutor);
+					return (
+						$now.status === 'ready' &&
+						$now.address.toLowerCase() === authorised.delegate.toLowerCase()
+					);
+				};
 				const $signer = get(deps.signerExecutor);
-				if ($signer.status === 'ready') {
+				if ($signer.status === 'ready' && isTheDelegate()) {
 					await submitRegistration({
 						registry: deps.delegation.registry,
 						client: $signer.client,
@@ -1171,6 +1217,12 @@ export function createAcquisition(params: {
 							value: 0n,
 							credential: authorised.credential,
 						}),
+						// the stipend it pays with came in the block just mined
+						justFunded:
+							stipend > 0n
+								? justFundedOn(deps.deployments.get().chain)
+								: justFunded,
+						wanted: isTheDelegate,
 					});
 					await deps.delegation.update();
 				}
@@ -1197,7 +1249,7 @@ export function createAcquisition(params: {
 		// about; reporting it back to them as an error, in viem's words, is the
 		// app telling them off for using it correctly. Back to Idle, so the button
 		// simply reads as ready again.
-		if (isUserRejectionError(error)) {
+		if (isUserRejectionError(error) || error instanceof NoLongerWantedError) {
 			state.set({step: 'Idle'});
 			return;
 		}

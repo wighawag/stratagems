@@ -90,7 +90,7 @@ function setup(
 			address: CREATOR,
 		}),
 		connection: {ensureConnected: vi.fn(async () => undefined)},
-		deployments: {get: () => ({})},
+		deployments: {get: () => ({chain: {}})},
 		balanceCheck: {ensureCanAfford: vi.fn(ensureCanAfford)},
 		accountBalance: readable({step: 'Loaded', value: 0n}),
 	};
@@ -235,7 +235,7 @@ function hosted(
 		accountExecutor: readable({status: 'cannot-send'}),
 		signerExecutor: signer,
 		connection: {ensureConnected: vi.fn(async () => undefined)},
-		deployments: {get: () => ({})},
+		deployments: {get: () => ({chain: {}})},
 		gasFee: readable(
 			options.fee === undefined
 				? {step: 'Idle'}
@@ -279,6 +279,47 @@ describe('creating a table from an account that cannot send', () => {
 			account: KEY,
 		});
 		expect(get(store.creating).step).toBe('Created');
+	});
+
+	it('creates it although the node asked has not seen the funds yet, and says nothing of being short', async () => {
+		const {store, deps, keyWrite} = hosted();
+		await store.create(2);
+		keyWrite.mockRejectedValueOnce(
+			new Error('insufficient funds for gas * price + value: balance 0'),
+		);
+		vi.useFakeTimers();
+		try {
+			const claiming = store.claim();
+			await vi.runAllTimersAsync();
+			expect((await claiming)?.toLowerCase()).toBe(TABLE);
+		} finally {
+			vi.useRealTimers();
+		}
+		expect(keyWrite).toHaveBeenCalledTimes(2);
+		expect(
+			(deps.balanceCheck.ensureCanAfford.mock.calls[0] as unknown[])[1],
+		).toMatchObject({
+			sender: KEY,
+			justFunded: expect.objectContaining({within: 36_000}),
+		});
+	});
+
+	it('creates nothing when the account changed while the node had not seen the funds', async () => {
+		const {store, keyWrite, signer} = hosted();
+		await store.create(2);
+		keyWrite.mockRejectedValue(new Error('insufficient funds for gas'));
+		vi.useFakeTimers();
+		try {
+			const claiming = store.claim();
+			await vi.advanceTimersByTimeAsync(0);
+			signer.set({status: 'not-connected'});
+			await vi.runAllTimersAsync();
+			expect(await claiming).toBeUndefined();
+		} finally {
+			vi.useRealTimers();
+		}
+		expect(keyWrite).toHaveBeenCalledTimes(1);
+		expect(get(store.creating)).toEqual({step: 'Idle'});
 	});
 
 	it('creates it straight away when the key already holds enough', async () => {

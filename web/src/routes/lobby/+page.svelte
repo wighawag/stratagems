@@ -65,22 +65,23 @@
 	const short = (address: string) =>
 		`${address.slice(0, 6)}...${address.slice(-4)}`;
 
-	async function create() {
-		const table = await tablesLobby?.create(seats, {
+	function create() {
+		return tablesLobby?.create(seats, {
 			cycles: clampTableCycles(cycles),
 			clock: speeds?.offered.find((offered) => offered.id === speed)?.clock,
 			...(gameOptions
 				? {gameOptions: encodeTableOptions(gameOptions, optionValues)}
 				: {}),
 		});
-		// A table is a context of its own: a page load, not a navigation.
-		if (table) location.assign(linkTo(table));
 	}
 
-	async function claim() {
-		const table = await tablesLobby?.claim();
-		if (table) location.assign(linkTo(table));
-	}
+	// The table this tab was creating, however it was learnt, after a reload too.
+	// A table is a context of its own: a page load, not a navigation.
+	$effect(() => {
+		if ($creating?.step === 'Created') {
+			location.assign(linkTo($creating.table));
+		}
+	});
 
 	onMount(() => {
 		void tablesLobby?.refresh();
@@ -180,7 +181,7 @@
 						class="mt-2"
 						data-testid="table-get-funds"
 						disabled={$creating.claiming}
-						onclick={() => void claim()}
+						onclick={() => void tablesLobby.claim()}
 						>{$creating.claiming
 							? 'Waiting for the faucet...'
 							: 'Get test funds'}</Button

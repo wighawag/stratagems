@@ -242,15 +242,23 @@ export function resumeWhenGasArrives<TAction>(params: {
  * end. A first reading too far on (a Manual tracker's placeholder, cycle 2
  * until the first read; a timed clock on the wall clock before chain time has
  * synced) costs at most one early end, and never hides a later one: an end is
- * a step up from the last reading, not from the highest.
+ * a step up from the last reading, not from the highest. Cycles ended by a clock
+ * that was then set back (`timesSetBack`) have yet to end, so they are forgotten.
  */
 export function onEachCycleEnd(params: {
 	cycleInfo: Readable<{currentCycleNumber: number}>;
 	run: (ended: {cycleNumber: number}) => void;
+	/** The chain time's, where it can be ahead (`ChainTimeStore.timesSetBack`). */
+	timesSetBack?: () => number;
 }): () => void {
 	let last: number | undefined;
 	let lastEnded: number | undefined;
+	let setBack = params.timesSetBack?.();
 	return params.cycleInfo.subscribe(($cycle) => {
+		if (setBack !== params.timesSetBack?.()) {
+			setBack = params.timesSetBack?.();
+			lastEnded = undefined;
+		}
 		const current = $cycle.currentCycleNumber;
 		const previous = last;
 		last = current;
@@ -1108,6 +1116,7 @@ export function createCommitRevealGame<T extends GameTypes>(
 		// whatever the game does once per cycle.
 		const unsubscribeCycleEnd = onEachCycleEnd({
 			cycleInfo,
+			timesSetBack: chainTime.timesSetBack,
 			run: (ended) => {
 				onchainState.wake?.();
 				parts.onCycleEnd?.(ended);

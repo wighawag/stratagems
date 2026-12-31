@@ -9,15 +9,15 @@
   "module": "dist/index.js",
   "types": "dist/index.d.ts",
   "dependencies": {
-    "@etherfold/processor-entities": "^0.6.1",
+    "@etherfold/processor-entities": "^0.6.2",
     "stratagems-common": "workspace:*"
   },
   "devDependencies": {
-    "@etherfold/browser": "^0.15.0",
-    "@etherfold/graphql": "^0.2.5",
+    "@etherfold/browser": "^0.16.0",
+    "@etherfold/graphql": "^0.2.6",
     "@types/node": "^20.14.2",
     "esbuild": "0.28.2",
-    "etherfold": "0.13.3",
+    "etherfold": "0.13.4",
     "fake-indexeddb": "^6.2.5",
     "ghostrun": "^0.4.0",
     "ldenv": "^0.10.1",

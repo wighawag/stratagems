@@ -91,7 +91,7 @@ function hostedAccount(
 		balanceCheck: {
 			ensureCanAfford: vi.fn(async (request: any) => request.contract),
 		},
-		deployments: readable({}),
+		deployments: {get: () => ({chain: {}})},
 		publicClient: {
 			getBalance: vi.fn(async () => keyBalance),
 			waitForTransactionReceipt: vi.fn(async () => ({status: 'success'})),
@@ -123,7 +123,8 @@ function hostedAccount(
 		faucetCanFund: true,
 		fundSigner: options.fundSigner === false ? undefined : fundSigner,
 	});
-	return {acquisition, sent, fundSigner, client, signer};
+	const {balanceCheck} = deps;
+	return {acquisition, sent, fundSigner, client, signer, balanceCheck};
 }
 
 describe('paying through the faucet, for an account that cannot send', () => {
@@ -194,6 +195,59 @@ describe('paying through the faucet, for an account that cannot send', () => {
 		expect(sent[0].args).toEqual([OWNER, undefined, 0n]);
 		expect(sent[0].value).toBe(PRICE);
 		expect(submitRegistration).toHaveBeenCalledTimes(1);
+		expect(get(acquisition).step).toBe('Idle');
+	});
+
+	it('buys although the node asked has not seen the funds yet, once', async () => {
+		const {acquisition, sent, client, balanceCheck} = hostedAccount();
+		await acquisition.buy();
+		await acquisition.choose('faucet');
+		await acquisition.confirmConsent();
+		client.writeContract.mockRejectedValueOnce(
+			new Error('insufficient funds for gas * price + value: balance 0'),
+		);
+		vi.useFakeTimers();
+		try {
+			const claiming = acquisition.claim();
+			await vi.runAllTimersAsync();
+			await claiming;
+		} finally {
+			vi.useRealTimers();
+		}
+		expect(client.writeContract).toHaveBeenCalledTimes(2);
+		expect(sent).toHaveLength(1);
+		expect(get(acquisition).step).toBe('Idle');
+		// and its registration, sent from the same funds, waits for them too
+		expect(vi.mocked(submitRegistration).mock.calls[0][0]).toMatchObject({
+			justFunded: expect.objectContaining({within: 36_000}),
+		});
+		expect(
+			(balanceCheck.ensureCanAfford.mock.calls[0] as unknown[])[1],
+		).toMatchObject({
+			sender: KEY,
+			justFunded: expect.objectContaining({within: 36_000}),
+		});
+	});
+
+	it('buys nothing when the account changed while the node had not seen the funds', async () => {
+		const {acquisition, client, signer} = hostedAccount();
+		await acquisition.buy();
+		await acquisition.choose('faucet');
+		await acquisition.confirmConsent();
+		client.writeContract.mockRejectedValue(
+			new Error('insufficient funds for gas'),
+		);
+		vi.useFakeTimers();
+		try {
+			const claiming = acquisition.claim();
+			await vi.advanceTimersByTimeAsync(0);
+			signer.set({status: 'not-connected'});
+			await vi.runAllTimersAsync();
+			await claiming;
+		} finally {
+			vi.useRealTimers();
+		}
+		expect(client.writeContract).toHaveBeenCalledTimes(1);
 		expect(get(acquisition).step).toBe('Idle');
 	});
 
@@ -311,5 +365,24 @@ describe('the faucet route, against the races and the order it promises', () => 
 		answer({status: 'funded', dispensed: 10n ** 16n} as never);
 		await claiming;
 		expect(sent).toEqual([]);
+		// and the dialog does not wait for a faucet that has answered
+		expect(get(acquisition).step).toBe('Idle');
+	});
+	it('registers nothing when the account changed while the purchase was mined', async () => {
+		vi.mocked(submitRegistration).mockClear();
+		const {acquisition, client, signer} = await atFunding();
+		client.writeContract.mockImplementationOnce(async () => {
+			signer.set({
+				status: 'ready',
+				address: OWNER,
+				account: OWNER,
+				client,
+			});
+			return '0xhash';
+		});
+		await acquisition.claim();
+		expect(client.writeContract).toHaveBeenCalledTimes(1);
+		expect(submitRegistration).not.toHaveBeenCalled();
+		expect(get(acquisition).step).toBe('Idle');
 	});
 });

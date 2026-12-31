@@ -176,6 +176,11 @@ export default defineConfig({
 	// second full run per id would double the cost. The default run leaves that
 	// suite out.
 	//
+	// A run that sets E2E_AUTO_ACCOUNT (`pnpm test:e2e:auto-account`) is on a
+	// build whose players are given an account (PUBLIC_AUTO_ACCOUNT, read when the
+	// app is built), and runs ONLY the suite about that: every other one connects
+	// a wallet, which such a build does by itself.
+	//
 	// A run that sets E2E_REAL_WALLETS (`pnpm test:e2e:wallets`, the same
 	// script in its real-wallet mode) runs ONLY the real-wallet smoke tests
 	// (e2e/wallets/): MetaMask through dappwright, one worker, since some of
@@ -199,65 +204,74 @@ export default defineConfig({
 						use: {...devices['Desktop Chrome']},
 					},
 				]
-			: [
-					{
-						name: 'chromium',
-						use: {...devices['Desktop Chrome']},
-						testIgnore: [
-							/fuzd(-fallback)?\.e2e\.ts$/,
-							'**/dev-chain-id.e2e.ts',
-						],
-					},
-					...(FUZD_SUITE
-						? [
-								{
-									name: 'fuzd-up',
-									testDir: './e2e/fuzd',
-									testMatch: /start\.setup\.ts$/,
-									// `E2E_FUZD_ONLY=1 pnpm test:e2e --project fuzd` runs the fuzd
-									// suite alone, without waiting out every other suite first.
-									dependencies: env.E2E_FUZD_ONLY ? [] : ['chromium'],
-									teardown: 'fuzd-down',
-								},
-								{
-									name: 'fuzd-down',
-									testDir: './e2e/fuzd',
-									testMatch: /stop\.teardown\.ts$/,
-								},
-								{
-									// The fuzd suite, AND the template's own game suite run again with
-									// fuzd live: the same turns, now paid for and revealed by fuzd as
-									// the phase opens, with the browser as the fallback. Less the two
-									// suites whose claim is the BROWSER'S own reveal, which a live fuzd
-									// beats to it: the progress of a multi-chunk reveal this browser
-									// sends, and a reveal missed because the tab went away (with fuzd
-									// it is not missed, which is `fuzd.e2e.ts`'s claim).
-									name: 'fuzd',
-									use: {...devices['Desktop Chrome']},
-									testMatch: /(fuzd|game)\.e2e\.ts$/,
-									grepInvert:
-										/A turn bigger than one transaction|A missed reveal/,
-									dependencies: ['fuzd-up'],
-								},
-								{
-									// fuzd frozen, which nothing else may see: after every other suite.
-									name: 'fuzd-fallback',
-									use: {...devices['Desktop Chrome']},
-									testMatch: /fuzd-fallback\.e2e\.ts$/,
-									dependencies: ['fuzd-up', 'fuzd'],
-								},
-							]
-						: []),
-					// Uncomment to add more browsers
-					// {
-					// 	name: 'firefox',
-					// 	use: {...devices['Desktop Firefox']},
-					// },
-					// {
-					// 	name: 'webkit',
-					// 	use: {...devices['Desktop Safari']},
-					// },
-				],
+			: env.E2E_AUTO_ACCOUNT
+				? [
+						{
+							name: 'auto-account',
+							testMatch: '**/auto-account.e2e.ts',
+							use: {...devices['Desktop Chrome']},
+						},
+					]
+				: [
+						{
+							name: 'chromium',
+							use: {...devices['Desktop Chrome']},
+							testIgnore: [
+								/fuzd(-fallback)?\.e2e\.ts$/,
+								'**/dev-chain-id.e2e.ts',
+								'**/auto-account.e2e.ts',
+							],
+						},
+						...(FUZD_SUITE
+							? [
+									{
+										name: 'fuzd-up',
+										testDir: './e2e/fuzd',
+										testMatch: /start\.setup\.ts$/,
+										// `E2E_FUZD_ONLY=1 pnpm test:e2e --project fuzd` runs the fuzd
+										// suite alone, without waiting out every other suite first.
+										dependencies: env.E2E_FUZD_ONLY ? [] : ['chromium'],
+										teardown: 'fuzd-down',
+									},
+									{
+										name: 'fuzd-down',
+										testDir: './e2e/fuzd',
+										testMatch: /stop\.teardown\.ts$/,
+									},
+									{
+										// The fuzd suite, AND the template's own game suite run again with
+										// fuzd live: the same turns, now paid for and revealed by fuzd as
+										// the phase opens, with the browser as the fallback. Less the two
+										// suites whose claim is the BROWSER'S own reveal, which a live fuzd
+										// beats to it: the progress of a multi-chunk reveal this browser
+										// sends, and a reveal missed because the tab went away (with fuzd
+										// it is not missed, which is `fuzd.e2e.ts`'s claim).
+										name: 'fuzd',
+										use: {...devices['Desktop Chrome']},
+										testMatch: /(fuzd|game)\.e2e\.ts$/,
+										grepInvert:
+											/A turn bigger than one transaction|A missed reveal/,
+										dependencies: ['fuzd-up'],
+									},
+									{
+										// fuzd frozen, which nothing else may see: after every other suite.
+										name: 'fuzd-fallback',
+										use: {...devices['Desktop Chrome']},
+										testMatch: /fuzd-fallback\.e2e\.ts$/,
+										dependencies: ['fuzd-up', 'fuzd'],
+									},
+								]
+							: []),
+						// Uncomment to add more browsers
+						// {
+						// 	name: 'firefox',
+						// 	use: {...devices['Desktop Firefox']},
+						// },
+						// {
+						// 	name: 'webkit',
+						// 	use: {...devices['Desktop Safari']},
+						// },
+					],
 
 	// Web server configuration
 	// NOTE: reuseExistingServer is false to ensure Playwright always starts a fresh
