@@ -742,6 +742,9 @@ export type TablesLobby = {
  */
 export const CREATE_TABLE_GAS = 400_000n;
 
+/** How long a table just created waits for the account's data to be saved. */
+const SAVED_WITHIN_MS = 5_000;
+
 /**
  * The lobby's store. The table is created from the ACCOUNT (the wallet), not
  * the browser's key: its creator is whoever sends it, and the creator should
@@ -767,6 +770,7 @@ export function createTablesLobby(params: {
 		| 'accountBalance'
 		| 'signerExecutor'
 		| 'gasFee'
+		| 'accountData'
 	>;
 	lobby: TableLobby;
 	/**
@@ -810,14 +814,29 @@ export function createTablesLobby(params: {
 			const read = await readTables(deps.publicClient, factory());
 			tables.set({step: 'Loaded', tables: read});
 			const table = created.found(read);
-			if (table) (listHasIt ?? opens)(table);
+			if (table) await (listHasIt ?? opens)(table);
 		} catch (error) {
 			tables.set({step: 'Failed', message: messageOf(error)});
 		}
 	}
 
-	/** The table being created is there: noted still, for a page left meanwhile. */
-	function opens(table: `0x${string}`) {
+	/**
+	 * The table being created is there: noted still, for a page left meanwhile.
+	 *
+	 * SAID ONCE WHAT THE CREATION LEFT TO SAVE IS SAVED. A page opens the table by
+	 * leaving for it, and its transaction has just been recorded in the account's
+	 * data, or its receipt has: left while that is being written, the browser asks
+	 * whether to leave (found on conquest, on playnet). A save that fails or takes
+	 * too long does not hold the table back.
+	 */
+	async function opens(table: `0x${string}`) {
+		const from = get(creating);
+		await deps.accountData
+			?.get()
+			?.flush(SAVED_WITHIN_MS)
+			.catch(() => undefined);
+		// said already, or another one is being created since
+		if (get(creating) !== from) return;
 		if (watched) created.forget();
 		awaitingFunds = undefined;
 		creating.set({step: 'Created', table});
@@ -1072,7 +1091,7 @@ export function createTablesLobby(params: {
 			// Whichever says so first: a node that lags may give the receipt late,
 			// or never.
 			const game = await Promise.race([createdBy(hash), inList]);
-			opens(game);
+			await opens(game);
 			void refresh();
 			return game;
 		} finally {
