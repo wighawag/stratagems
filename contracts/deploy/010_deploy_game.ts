@@ -51,6 +51,9 @@ export default deployScript(
 		const clientGas = {
 			commitGas: data.Game.commitGas,
 			revealGas: data.Game.revealGas,
+			// On a chain that has taken the Glamsterdam upgrade.
+			commitGasAfterGlamsterdam: data.Game.commitGasAfterGlamsterdam,
+			revealGasAfterGlamsterdam: data.Game.revealGasAfterGlamsterdam,
 			// AN EXPECTATION, NOT A BOUND, and the contract could not enforce it if
 			// it wanted to: it is how many actions a turn is expected to carry, which
 			// is what lets the client size anything in TURNS. `revealGas` bounds one

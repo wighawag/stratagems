@@ -1,4 +1,4 @@
-import {describe, expect, it} from 'vitest';
+import {afterEach, beforeEach, describe, expect, it, vi} from 'vitest';
 import {readable, writable} from 'svelte/store';
 import {decodeFunctionData, zeroAddress} from 'viem';
 import {createCommitRevealContractAdapter} from '#lib/game/core/commit-reveal/adapter.js';
@@ -8,6 +8,7 @@ import {
 	NO_FURTHER_ACTIONS,
 } from '#lib/game/core/commit-reveal/chain.js';
 import {createMissedReveal} from '#lib/game/core/commit-reveal/missed-reveal.js';
+import type {GasBudget} from '#lib/game/core/commit-reveal/config.js';
 import type {ActionEncoding} from '#lib/game/core/commit-reveal/contract.js';
 
 /**
@@ -102,14 +103,17 @@ function fakeDeps(onChain: {
 	return {deps, sends, reads, log};
 }
 
-function adapterFor(deps: ReturnType<typeof fakeDeps>['deps']) {
+function adapterFor(
+	deps: ReturnType<typeof fakeDeps>['deps'],
+	gas: GasBudget = {commit: 11n, reveal: 22n},
+) {
 	return createCommitRevealContractAdapter<bigint, Move>({
 		deps,
 		contract,
 		encoding: MOVE,
 		onchainIdentity: (token) => token,
 		actionsPerReveal: 2,
-		gas: {commit: 11n, reveal: 22n},
+		gas,
 		revealPhaseDuration: 10,
 		// The game's bond policy: one unit per move, capped at the reserve.
 		bondFor: (actions, reserve) =>
@@ -276,8 +280,9 @@ describe("the base's adapter, with a reveal scheduler (P3)", () => {
 		// A manually advanced chain has no reveal time: `null` says so here,
 		// because a default parameter would swallow an explicit `undefined`.
 		revealDueAt: number | null = 1234,
+		gas?: GasBudget,
 	) {
-		const adapter = adapterFor(fake.deps);
+		const adapter = adapterFor(fake.deps, gas);
 		const {hash} = adapter.buildCommitment({actions: turn, secret: SECRET});
 		return adapter.commit<Extensions>({
 			identity: TOKEN,
@@ -289,6 +294,115 @@ describe("the base's adapter, with a reveal scheduler (P3)", () => {
 			scheduler: s,
 		});
 	}
+
+	describe('on a chain that changes its gas prices', () => {
+		const NOW = Date.UTC(2027, 0, 26, 14, 0, 0) / 1000;
+		const UPGRADE = NOW + 600;
+		beforeEach(() => {
+			vi.useFakeTimers({now: NOW * 1000, toFake: ['Date']});
+		});
+		afterEach(() => {
+			vi.useRealTimers();
+		});
+		let chainId = 7_000;
+		/** A chain of its own for each test: what is known of one is kept. */
+		const onIt = (
+			properties: Record<string, number> = {glamsterdamTime: UPGRADE},
+			block: () => unknown = () => ({timestamp: BigInt(NOW)}),
+		) => {
+			const chain = buildCommitmentChain({
+				actions: turn,
+				secret: SECRET,
+				actionsPerReveal: 2,
+				encoding: MOVE,
+			});
+			const fake = fakeDeps({
+				reserve: 10n,
+				commitment: {hash: chain[0].hash, cycleNumber: 3n, bond: 4n},
+			});
+			fake.deps.deployments = readable({
+				chain: {id: chainId++, properties},
+			}) as never;
+			Object.assign(fake.deps.publicClient, {
+				getBlock: async () => block(),
+			});
+			return fake;
+		};
+		const gas = {
+			commit: 11n,
+			reveal: 22n,
+			afterGlamsterdam: {commit: 111n, reveal: 222n},
+		};
+		const HASH = `0x${'ab'.repeat(32)}`;
+		const reveal = async (fake: ReturnType<typeof onIt>, limits = gas) => {
+			await adapterFor(fake.deps, limits).reveal({
+				identity: TOKEN,
+				actions: turn,
+				secret: SECRET,
+			});
+			return fake.sends
+				.filter((send) => send.functionName === 'reveal')
+				.map((send) => send.gas);
+		};
+
+		it('hands a scheduler the limit of when it will be sent, not of now', async () => {
+			for (const [due, limit] of [
+				[UPGRADE - 60, 22n],
+				// the prices change while the phase is open
+				[UPGRADE - 5, 222n],
+				[UPGRADE + 60, 222n],
+			] as const) {
+				const fake = onIt();
+				const {scheduler: s, calls} = scheduler();
+				await commitWith(s, fake, due, gas);
+				expect(calls.prepare[0].transactions.map((t) => t.gas)).toEqual([
+					limit,
+					limit,
+				]);
+				// while the commit is sent now, at the prices of now
+				expect(fake.sends[0].gas).toBe(11n);
+			}
+		});
+
+		it('sends its own at the limits of now', async () => {
+			expect(await reveal(onIt())).toEqual([22n, 22n]);
+			vi.setSystemTime(UPGRADE * 1000);
+			const upgraded = () => ({
+				timestamp: BigInt(UPGRADE),
+				blockAccessListHash: HASH,
+			});
+			expect(await reveal(onIt(undefined, upgraded))).toEqual([222n, 222n]);
+			const fake = onIt(undefined, upgraded);
+			await commitWith(scheduler().scheduler, fake, UPGRADE + 60, gas);
+			expect(fake.sends[0].gas).toBe(111n);
+		});
+
+		it('goes by the chain where the device is slow', async () => {
+			// it still says 14:00, and the chain has had the upgrade
+			const block = () => ({timestamp: BigInt(UPGRADE + 1)});
+			expect(await reveal(onIt(undefined, block))).toEqual([222n, 222n]);
+		});
+
+		it('asks for no more than the old rules admit where the device is fast', async () => {
+			vi.setSystemTime((UPGRADE + 60) * 1000);
+			const fake = onIt(undefined, () => ({timestamp: BigInt(UPGRADE - 3)}));
+			const big = {
+				...gas,
+				afterGlamsterdam: {commit: 111n, reveal: 18_600_000n},
+			};
+			expect(await reveal(fake, big)).toEqual([16_777_216n, 16_777_216n]);
+		});
+
+		it('sees by its blocks an upgrade nobody declared, between a commit and its reveal', async () => {
+			let block: unknown = {timestamp: BigInt(NOW)};
+			const fake = onIt({}, () => block);
+			await commitWith(scheduler().scheduler, fake, NOW + 20, gas);
+			expect(fake.sends[0].gas).toBe(11n);
+			vi.setSystemTime((NOW + 20) * 1000);
+			block = {timestamp: BigInt(NOW + 19), blockAccessListHash: HASH};
+			expect(await reveal(fake)).toEqual([222n, 222n]);
+		});
+	});
 
 	it('exposes the reveal as one transaction per chunk, in order, nobody paid', () => {
 		const {deps} = fakeDeps({});

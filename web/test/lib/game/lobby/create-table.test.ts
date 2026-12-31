@@ -2,6 +2,7 @@ import {describe, expect, it, vi} from 'vitest';
 import {get, readable, writable} from 'svelte/store';
 import {encodeAbiParameters, encodeEventTopics, parseAbi} from 'viem';
 import {
+	CREATE_TABLE_GAS,
 	createTablesLobby,
 	DEFAULT_TABLE_CYCLES,
 	FACTORY_ABI,
@@ -428,10 +429,10 @@ describe('creating a table from the key, against the races', () => {
 	});
 
 	it('keeps back the gas of creating, at the chain fee', async () => {
-		const short = hosted({fee: 1n, keyBalance: 399_999n});
+		const short = hosted({fee: 1n, keyBalance: CREATE_TABLE_GAS - 1n});
 		await short.store.create(2);
 		expect(get(short.store.creating).step).toBe('Funding');
-		const enough = hosted({fee: 1n, keyBalance: 400_000n});
+		const enough = hosted({fee: 1n, keyBalance: CREATE_TABLE_GAS});
 		await enough.store.create(2);
 		expect(enough.keyWrite).toHaveBeenCalledTimes(1);
 	});

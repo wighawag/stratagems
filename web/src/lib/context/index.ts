@@ -44,11 +44,11 @@ import {accountDataSync} from '#lib/sync/index.js';
 /**
  * THE GAME'S TABLES, if it has any: the `lobby` its `#app-specific` module
  * exports. Optional, read off the module rather than imported by name, so a
- * game with no tables declares nothing and compiles unedited.
+ * game with no tables declares nothing and compiles unedited. Asked with `in`
+ * first, as `./toasts.ts` does and for the reason it gives.
  */
-export const lobby: TableLobby | undefined = (
-	app as unknown as {lobby?: TableLobby}
-).lobby;
+export const lobby: TableLobby | undefined =
+	'lobby' in app ? (app as unknown as {lobby?: TableLobby}).lobby : undefined;
 
 /**
  * The table this page is at: `?game=<address>`, when the game has tables.
