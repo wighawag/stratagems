@@ -222,8 +222,9 @@ export function createCommitRevealContractAdapter<
 		}: Parameters<CommitRevealAdapter<TIdentity, TAction>['commit']>[0] & {
 			scheduler?: RevealScheduler<TIdentity, TExtensions>;
 		}): Promise<CommitOutcome<TExtensions>> {
-			await Promise.all([params.beforeCommit?.(), look()]);
+			await params.beforeCommit?.();
 			const executor = await ready();
+			await look();
 
 			// THE SCHEDULER IS ASKED FIRST, and only for the payment: who to pay
 			// and how much, which the commitment then carries, so paying and
