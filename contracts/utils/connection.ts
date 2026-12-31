@@ -26,8 +26,16 @@ export type Connection = {
  * ONE connection to the network hardhat runs this process against (Hardhat 3:
  * `network.create()`), shared by everything in the process: the deploys, the
  * fixtures (`loadFixture` snapshots THIS connection's chain) and the viem clients.
+ *
+ * On the rules of `TEST_HARDFORK` where a suite sets it, before it imports this
+ * (`test/Stratagems.gas-after-glamsterdam.test.ts`): those of Hardhat's default
+ * otherwise. The caps are what a chain has with Amsterdam's: Hardhat 3.18 keeps the
+ * ones from before it, which refuse the deployment of anything large.
  */
-const hardhatConnection = await network.create();
+const hardfork = process.env['TEST_HARDFORK'];
+const hardhatConnection = await network.create(
+	hardfork ? {override: {hardfork, blockGasLimit: 200_000_000n, transactionGasCap: 200_000_000n}} : undefined,
+);
 export const networkName = hardhatConnection.networkName;
 export const hardhatProvider = hardhatConnection.provider;
 export const loadFixture = hardhatConnection.networkHelpers.loadFixture;

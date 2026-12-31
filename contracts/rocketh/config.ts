@@ -10,6 +10,16 @@ import type {
 import {parseEther} from 'viem';
 import {CLIENT_GAS} from '../deploy/.config/gas.js';
 
+/**
+ * What a credit stands for, a commit and a reveal step, on either side of the
+ * Glamsterdam upgrade (see `.config/gas.ts`).
+ */
+const CREDITS_GAS = {
+	creditsGasMultiplier: CLIENT_GAS.commitGas + CLIENT_GAS.revealGas,
+	creditsGasMultiplierAfterGlamsterdam:
+		CLIENT_GAS.commitGasAfterGlamsterdam + CLIENT_GAS.revealGasAfterGlamsterdam,
+} as const;
+
 export const config = {
 	accounts: {
 		deployer: {
@@ -66,7 +76,7 @@ export const config = {
 		31337: {
 			properties: {
 				expectedWorstGasPrice: parseEther('1', 'gwei'),
-				creditsGasMultiplier: CLIENT_GAS.commitGas + CLIENT_GAS.revealGas,
+				...CREDITS_GAS,
 				supportsSendRawTransactionSync: false,
 			},
 		},
@@ -99,7 +109,7 @@ export const config = {
 				// work/plans/join-template-commit-reveal.md). At 1 gwei the stake's
 				// stipend is about 0.717 ETH, inside the box faucet's 1 ETH claim.
 				expectedWorstGasPrice: parseEther('1', 'gwei'),
-				creditsGasMultiplier: CLIENT_GAS.commitGas + CLIENT_GAS.revealGas,
+				...CREDITS_GAS,
 				supportsSendRawTransactionSync: false,
 			},
 		},
@@ -113,7 +123,7 @@ export const config = {
 		8453: {
 			properties: {
 				expectedWorstGasPrice: parseEther('0.02', 'gwei'),
-				creditsGasMultiplier: CLIENT_GAS.commitGas + CLIENT_GAS.revealGas,
+				...CREDITS_GAS,
 				supportsSendRawTransactionSync: false,
 			},
 		},

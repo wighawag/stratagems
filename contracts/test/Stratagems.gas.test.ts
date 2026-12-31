@@ -15,6 +15,10 @@
  * neighbourhood its own so no slot is warm: each move updates four cells, their
  * owners' points, and its own. The chunk whose every neighbour is found dead
  * (step D) is measured too, and costs less.
+ *
+ * ASKED TWICE, for a chain charges one of two prices for the same code: this file
+ * holds the figures for before Ethereum's Glamsterdam upgrade, and
+ * `Stratagems.gas-after-glamsterdam.test.ts` runs it again for those after it.
  */
 import {expect, describe, it} from 'vitest';
 import {encodeAbiParameters, keccak256, parseEther, zeroAddress} from 'viem';
@@ -29,6 +33,21 @@ type Move = {position: bigint; color: Color};
 const SECRET = '0x00000000000000000000000000000000000000000000000000000000000000a1';
 const MINIMUM_HEADROOM_PERCENT = 10n;
 const GENEROSITY_CEILING = 3n;
+
+/** The pair of the rules this runs under (`utils/connection.ts`), by the names it has in the deployment. */
+const after = process.env['TEST_HARDFORK'] === 'amsterdam';
+const COMMIT_GAS = after ? 'commitGasAfterGlamsterdam' : 'commitGas';
+const REVEAL_GAS = after ? 'revealGasAfterGlamsterdam' : 'revealGas';
+
+/**
+ * THE LIMIT EACH WORST CASE IS SENT WITH: less than what is declared, so that the
+ * declared one is seen to be enough. The gas a receipt tells is after refunds,
+ * which a limit has to cover first: after Glamsterdam the chunk of the living case
+ * uses 13.9M here and runs out of anything under 14.2M. And Hardhat 3.18 has an
+ * earlier draft of those rules: Sepolia asked for 16.15M. Hence a sixth less for
+ * them, where a twentieth is enough for the settled ones.
+ */
+const tight = (declared: bigint) => (declared * 100n) / (after ? 120n : 105n);
 
 function hashOf(moves: Move[]): `0x${string}` {
 	return keccak256(
@@ -49,7 +68,7 @@ function hashOf(moves: Move[]): `0x${string}` {
 	).slice(0, 50) as `0x${string}`;
 }
 
-describe('the declared gas budget', function () {
+describe(`the declared gas budget, ${after ? 'after' : 'before'} Glamsterdam`, function () {
 	it('covers the worst commit and the worst reveal chunk', async function () {
 		const env = await loadFixture(deployStratagemsWithTestConfig);
 		const {publicClient} = await getConnection();
@@ -93,6 +112,7 @@ describe('the declared gas budget', function () {
 			[BigInt(player), hashOf(moves), parseEther(`${chunk}`), zeroAddress],
 			{
 				account: player,
+				gas: tight(CLIENT_GAS[COMMIT_GAS]),
 			},
 		);
 		const commitUsed = (await publicClient.getTransactionReceipt({hash: commitHash})).gasUsed;
@@ -100,7 +120,7 @@ describe('the declared gas budget', function () {
 		await increaseTime(env.config.commitPhaseDuration);
 		const revealHash = await S.write.reveal([BigInt(player), moves, SECRET, zeroBytes24, zeroAddress], {
 			account: env.stratagemsAdmin,
-			gas: 16_000_000n,
+			gas: tight(CLIENT_GAS[REVEAL_GAS]),
 		});
 		const revealReceipt = await publicClient.getTransactionReceipt({hash: revealHash});
 		expect(revealReceipt.status).to.equal('success');
@@ -113,8 +133,8 @@ describe('the declared gas budget', function () {
 		console.log(`gas: first commit ${commitUsed}, a chunk of ${chunk} placements ${revealUsed}`);
 
 		for (const [name, used, declared] of [
-			['commitGas', commitUsed, CLIENT_GAS.commitGas],
-			['revealGas', revealUsed, CLIENT_GAS.revealGas],
+			[COMMIT_GAS, commitUsed, CLIENT_GAS[COMMIT_GAS]],
+			[REVEAL_GAS, revealUsed, CLIENT_GAS[REVEAL_GAS]],
 		] as const) {
 			expect(
 				used * (100n + MINIMUM_HEADROOM_PERCENT) <= declared * 100n,
@@ -190,7 +210,7 @@ describe('the declared gas budget', function () {
 		await increaseTime(env.config.commitPhaseDuration);
 		const revealHash = await S.write.reveal([BigInt(player), moves, SECRET, zeroBytes24, zeroAddress], {
 			account: env.stratagemsAdmin,
-			gas: 16_000_000n,
+			gas: tight(CLIENT_GAS[REVEAL_GAS]),
 		});
 		const receipt = await publicClient.getTransactionReceipt({hash: revealHash});
 		expect(receipt.status).to.equal('success');
@@ -204,8 +224,8 @@ describe('the declared gas budget', function () {
 
 		console.log(`gas: a chunk of ${chunk} placements, every neighbour dying ${used}`);
 		expect(
-			used * (100n + MINIMUM_HEADROOM_PERCENT) <= CLIENT_GAS.revealGas * 100n,
-			`a chunk whose neighbours die costs ${used} gas and revealGas is ${CLIENT_GAS.revealGas}, which is less than ` +
+			used * (100n + MINIMUM_HEADROOM_PERCENT) <= CLIENT_GAS[REVEAL_GAS] * 100n,
+			`a chunk whose neighbours die costs ${used} gas and ${REVEAL_GAS} is ${CLIENT_GAS[REVEAL_GAS]}, which is less than ` +
 				`${MINIMUM_HEADROOM_PERCENT}% above it: a missed reveal. Raise it in contracts/deploy/.config/gas.ts.`,
 		).to.equal(true);
 	});
@@ -238,7 +258,7 @@ describe('the declared gas budget', function () {
 		await S.write.addToReserve([BigInt(player), parseEther('100')], {account: player});
 		const commitHash = await S.write.makeCommitment(
 			[BigInt(player), hashOf(moves), parseEther(`${chunk}`), freshPayee],
-			{account: player, value: parseEther('0.0012')},
+			{account: player, value: parseEther('0.0012'), gas: tight(CLIENT_GAS[COMMIT_GAS])},
 		);
 		const receipt = await publicClient.getTransactionReceipt({hash: commitHash});
 		expect(receipt.status).to.equal('success');
@@ -249,8 +269,8 @@ describe('the declared gas budget', function () {
 		console.log(`gas: paid first commit ${used}`);
 
 		expect(
-			used * (100n + MINIMUM_HEADROOM_PERCENT) <= CLIENT_GAS.commitGas * 100n,
-			`a first commit paying a fresh payee costs ${used} gas and commitGas is ${CLIENT_GAS.commitGas}, ` +
+			used * (100n + MINIMUM_HEADROOM_PERCENT) <= CLIENT_GAS[COMMIT_GAS] * 100n,
+			`a first commit paying a fresh payee costs ${used} gas and ${COMMIT_GAS} is ${CLIENT_GAS[COMMIT_GAS]}, ` +
 				`which is less than ${MINIMUM_HEADROOM_PERCENT}% above it. It is the gas LIMIT of every commit, so a ` +
 				`scheduled player's first turn would run out of gas. Raise it in contracts/deploy/.config/gas.ts.`,
 		).to.equal(true);

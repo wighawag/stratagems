@@ -8,8 +8,10 @@
  * config extends this with what only it has (a cost per action, a sale, a
  * camera).
  */
+import type {GasRules} from '#lib/core/connection/gas-rules.js';
 import {resolveCycleConfig, type CycleConfig} from '../cycle';
 import {
+	optionalBigInt,
 	readAddress,
 	readBigInt,
 	readNumber,
@@ -117,11 +119,12 @@ export type CommitRevealLinkedData = DeclaredValues & {
  * another game's build (ADR-0003, template-commit-reveal `work`). The
  * gas-budget test fails if the worst case
  * a chunk can reach ever comes within 10% of it, so the headroom is a tested
- * property rather than an accident of when it was last looked at. And gas USAGE
- * is a property of the contract code and the pinned EVM revision rather than of
- * the chain, so the figure travels: what genuinely varies per deployment is the
- * gas PRICE, which is `expectedWorstGasPrice` in the chain properties and is
- * declared per chain already.
+ * property rather than an accident of when it was last looked at. And what
+ * a chain charges for the same code is one of two things, before or after
+ * Ethereum's Glamsterdam upgrade (`#lib/core/connection/gas-rules.js`), so the
+ * deployment declares both and {@link gasLimit} takes the one that will hold
+ * when the transaction lands. Apart from that, what varies per deployment is the
+ * gas PRICE, which is `expectedWorstGasPrice` in the chain properties.
  *
  * What it buys is the reason to take the risk at all: the cost of a move becomes
  * a ceiling stated in advance instead of an estimate, which is the only way gas
@@ -132,12 +135,47 @@ export type CommitRevealLinkedData = DeclaredValues & {
 export type GasBudget = {
 	commit: bigint;
 	reveal: bigint;
+	/**
+	 * The same two on a chain that has taken the Glamsterdam upgrade. A
+	 * deployment that does not declare them (it was made for one side only) has
+	 * the figures above on both.
+	 */
+	afterGlamsterdam?: {commit: bigint; reveal: bigint};
 };
+
+/**
+ * The most gas one transaction may ask for before Glamsterdam (EIP-7825). After
+ * it the cap is on execution alone, and new state may take a limit above it.
+ */
+const TRANSACTION_GAS_CAP = 16_777_216n;
+
+/**
+ * The limit to send a commit, or a reveal step, with: the one that will hold
+ * when it lands, which is somewhere `from` and `until` (unix seconds).
+ *
+ * A reveal is sent, or handed to a scheduler, at a time the client knows. Where
+ * the chain changes its prices within that time either may hold, so it gets the
+ * dearer one, as far as the cheaper rules admit it.
+ */
+export function gasLimit(
+	gas: GasBudget,
+	kind: 'commit' | 'reveal',
+	rules: Pick<GasRules, 'repriced'>,
+	from: number,
+	until: number = from,
+): bigint {
+	const before = gas[kind];
+	const after = gas.afterGlamsterdam?.[kind] ?? before;
+	if (rules.repriced(from)) return after;
+	if (!rules.repriced(until) || after <= before) return before;
+	return after < TRANSACTION_GAS_CAP ? after : TRANSACTION_GAS_CAP;
+}
 
 /**
  * Read the base's half of a game's config off its `linkedData`.
  *
- * Every number is REQUIRED. `actionsPerReveal` and the gas cannot be guessed
+ * Every number is REQUIRED, but for the gas after Glamsterdam, which stands at
+ * the figures before it where a deployment says nothing of it. `actionsPerReveal` and the gas cannot be guessed
  * (a guess is a chain the contract cannot follow, or a limit measured against
  * other contracts), and `expectedActionsPerTurn` cannot be measured or derived
  * at all: it is the game's statement about how its players behave, and a client
@@ -146,13 +184,21 @@ export type GasBudget = {
 export function resolveCommitRevealConfig(
 	linkedData: CommitRevealLinkedData,
 ): CommitRevealConfig {
+	const commit = readBigInt(linkedData, 'commitGas');
+	const reveal = readBigInt(linkedData, 'revealGas');
 	return {
 		cycle: resolveCycleConfig(linkedData),
 		actionsPerReveal: readNumber(linkedData, 'actionsPerReveal'),
 		expectedActionsPerTurn: readNumber(linkedData, 'expectedActionsPerTurn'),
 		gas: {
-			commit: readBigInt(linkedData, 'commitGas'),
-			reveal: readBigInt(linkedData, 'revealGas'),
+			commit,
+			reveal,
+			afterGlamsterdam: {
+				commit:
+					optionalBigInt(linkedData, 'commitGasAfterGlamsterdam') ?? commit,
+				reveal:
+					optionalBigInt(linkedData, 'revealGasAfterGlamsterdam') ?? reveal,
+			},
 		},
 		tokenAddress: readAddress(linkedData, 'tokens'),
 	};
@@ -193,14 +239,18 @@ const TURNS_OF_GAS = 100n;
  * extra transaction, which is the cost the chunk imposes and the reason a long
  * turn honestly costs more than a short one.
  */
-function gasPerExpectedTurn(config: CommitRevealConfig): bigint {
+function gasPerExpectedTurn(
+	config: CommitRevealConfig,
+	repriced: boolean,
+): bigint {
+	const gas = (repriced && config.gas.afterGlamsterdam) || config.gas;
 	const reveals = BigInt(
 		Math.max(
 			1,
 			Math.ceil(config.expectedActionsPerTurn / config.actionsPerReveal),
 		),
 	);
-	return config.gas.commit + config.gas.reveal * reveals;
+	return gas.commit + gas.reveal * reveals;
 }
 
 /**
@@ -214,8 +264,11 @@ function gasPerExpectedTurn(config: CommitRevealConfig): bigint {
 export function signerStipend(
 	config: CommitRevealConfig,
 	worstGasPrice: bigint,
+	/** The chain's gas prices, as they are now. Without them, the old ones. */
+	rules?: Pick<GasRules, 'repriced'>,
 ): bigint {
-	return worstGasPrice * gasPerExpectedTurn(config) * TURNS_OF_GAS;
+	const gas = gasPerExpectedTurn(config, rules?.repriced() ?? false);
+	return worstGasPrice * gas * TURNS_OF_GAS;
 }
 
 /**

@@ -32,6 +32,7 @@ import {
 	type AccountDataSync,
 } from '#lib/account/sync.js';
 import {establishRemoteConnection} from '#lib/core/connection/index.js';
+import {gasRulesOf} from '#lib/core/connection/gas-rules.js';
 import {
 	createSignInChoice,
 	withSignInChoice,
@@ -2062,6 +2063,10 @@ export function createCoreContext<App extends AppContext>(params: {
 			const unsubscribeFromBalance = accountBalance.subscribe(() => {});
 			// we trigger it so it is always availabe
 			const unsubscribeFromGasFee = gasFee.subscribe(() => {});
+
+			// What a credit is worth depends on the chain's gas prices, which a
+			// chain nobody declared an upgrade for can only be asked about.
+			if (credits) void gasRulesOf(chain).look(publicClient);
 
 			tabLeader.start();
 

@@ -61,6 +61,24 @@
  * so neither declared figure moves: the living case is 12.3% under
  * `revealGas`, still over the 10% the gas test asks.
  *
+ * and (2026-12-31) on either side of ETHEREUM'S GLAMSTERDAM UPGRADE, which makes
+ * new state several times dearer (EIP-8037, EIP-8038), as the least LIMIT with
+ * which each succeeds, on nodes of Base and of Sepolia, from the state Hardhat's
+ * chain had before it:
+ *
+ *                                                      before        after
+ *   first commit paying a fresh payee                 155,152      596,271
+ *   the full chunk of the living case               6,341,123   16,150,273
+ *
+ * A chain takes the upgrade at its own time, and the client takes the pair that
+ * holds where, and when, a transaction lands. ONE FIGURE FOR BOTH CANNOT BE: 15%
+ * over the dearer chunk is more than the 16,777,216 a transaction may ask for
+ * before the upgrade (EIP-7825; after it, new state may exceed it).
+ *
+ * BASE HAS NO DATE FOR IT, and plans prices of its own (its price of new state is
+ * not chosen, 2026-12-31): measure there before trusting the second pair with a
+ * reveal on Base.
+ *
  * Each declared figure carries a margin over its reading, because it sizes a
  * reservation and is a limit: over-reserving costs a slightly larger stipend,
  * under-reserving costs a player their bond.
@@ -80,6 +98,9 @@ export const CLIENT_GAS = {
 	 * above), so the living case is the worst and this stands for Base.
 	 */
 	revealGas: 7_000_000n,
+	/** The same two on a chain that has taken the Glamsterdam upgrade: the readings above plus 15%. */
+	commitGasAfterGlamsterdam: 690_000n,
+	revealGasAfterGlamsterdam: 18_600_000n,
 	/**
 	 * How many moves a turn is EXPECTED to carry: an expectation, not a maximum
 	 * (the client caps a turn at 30 moves, under one chunk of 32). Ten is a

@@ -34,12 +34,13 @@ import type {StratagemsConfig} from './game-config';
  * Gas to keep back when asking whether a payer can afford the deposit: the
  * stake with its stipend (`addToReserveAndFund`) measured 191,660 on a fork of
  * Base (step D, `contracts/scripts/dry-run-alpha2.ts`), so about 30% over it,
- * as the rail asks ("generously rounded").
+ * as the rail asks ("generously rounded"). For the dearest chain, though: 757,608
+ * on Sepolia, since Ethereum's Glamsterdam upgrade.
  */
-const DEPOSIT_GAS = 250_000n;
+const DEPOSIT_GAS = 900_000n;
 
-/** Gas kept back for the approval at a table: 46,031 measured, rounded up. */
-const APPROVAL_GAS = 60_000n;
+/** Gas kept back for the approval at a table, rounded up: 128,087, likewise. */
+const APPROVAL_GAS = 140_000n;
 
 export function createStakeAcquisition(params: {
 	config: StratagemsConfig;
@@ -60,7 +61,9 @@ export function createStakeAcquisition(params: {
 		address: Stratagems.address,
 		functionName: 'addToReserveAndFund',
 		price: 0n,
-		stipend: config.stipend,
+		get stipend() {
+			return config.stipend;
+		},
 		gas: params.atTable ? DEPOSIT_GAS + APPROVAL_GAS : DEPOSIT_GAS,
 		...(params.atTable
 			? {

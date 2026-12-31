@@ -6,6 +6,7 @@
  * recorded), so a change in the deploy cannot leave the client describing
  * another game.
  */
+import {gasRulesOf} from '#lib/core/connection/gas-rules.js';
 import type {TypedDeployments} from '#lib/core/connection/types.js';
 import {
 	bondForWholeChunks,
@@ -70,6 +71,7 @@ export function resolveStratagemsConfig(
 	const numTokensPerGems = readBigInt(linkedData, 'numTokensPerGems');
 	const worstGasPrice =
 		optionalBigInt(deployments.chain.properties, 'expectedWorstGasPrice') ?? 0n;
+	const rules = gasRulesOf(deployments.chain);
 	return {
 		...base,
 		numTokensPerGems,
@@ -79,7 +81,10 @@ export function resolveStratagemsConfig(
 			decimals: Number(linkedData.currency.decimals),
 		},
 		stakeAmount: numTokensPerGems * BigInt(base.actionsPerReveal),
-		stipend: signerStipend(base, worstGasPrice),
+		// read when it is paid: it follows the chain's gas prices
+		get stipend() {
+			return signerStipend(base, worstGasPrice, rules);
+		},
 		cellSize: 10,
 		camera: {
 			initialVisible: {width: 24, height: 24},
