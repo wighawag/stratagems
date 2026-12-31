@@ -390,6 +390,10 @@ export function createHybridCycleTrackers(params: {
 	 * the answers about it are not always.
 	 */
 	let known: CycleReading | undefined;
+	// What was established before the clock was set back was of a time that has
+	// not come, and would stand until it does.
+	const timesSetBack = () => chainTime.timesSetBack?.() ?? 0;
+	let knownSince = timesSetBack();
 
 	const subscribers = new Set<(value: CycleInfo) => void>();
 	let timer: ReturnType<typeof setInterval> | undefined;
@@ -420,7 +424,11 @@ export function createHybridCycleTrackers(params: {
 	}
 
 	async function refresh() {
+		const asked = timesSetBack();
 		const reading = await readCycle();
+		if (asked !== timesSetBack()) return refresh();
+		if (knownSince !== asked) known = undefined;
+		knownSince = asked;
 		known = known ? laterReading(known, reading) : reading;
 		publish();
 	}

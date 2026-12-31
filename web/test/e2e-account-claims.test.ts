@@ -57,7 +57,7 @@ function claimedIndices(source: string): number[] {
  * default account instead of taking one from a pool every node sizes for its
  * own suites.
  */
-const RUNS_ALONE = new Set(['dev-chain-id.e2e.ts']);
+const RUNS_ALONE = new Set(['dev-chain-id.e2e.ts', 'auto-account.e2e.ts']);
 
 /** A file that submits a transaction: it either connects a wallet or sends one. */
 function sendsTransactions(source: string): boolean {

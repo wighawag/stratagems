@@ -156,6 +156,11 @@ export const config = {
 	// configuration would produce a confident, wrong move count, so
 	// web/src/lib/core/connection/credits.ts falls back to native currency
 	// unless it knows what an action actually costs.
+	//
+	// A chain that makes a block only when a transaction waits for one (playnet)
+	// says `blocksOnDemand: true`, with `averageBlockTimeMs` for how long that
+	// takes: its last block may be minutes old, so the app then goes by the clock
+	// and asks the node as of now (web/src/lib/core/connection/chain-clock.ts).
 	chains: {
 		// A LAN box (github:wighawag/ethereum-lan-node): its dev chain, which no
 		// public chain list knows. A game's LAN package (ethereum-lan-node's
