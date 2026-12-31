@@ -9,6 +9,7 @@ import {
 	type Placement,
 } from './utils/index.js';
 import {parseEther, zeroAddress} from 'viem';
+import {config} from '../../rocketh/config.js';
 
 /**
  * THE DECLARED GAS BUDGET IS A CLAIM ABOUT THESE CONTRACTS, so these contracts
@@ -51,12 +52,14 @@ const RULES = [
 		hardfork: 'osaka',
 		commitGas: 'commitGas',
 		revealGas: 'revealGas',
+		creditsGasMultiplier: 'creditsGasMultiplier',
 	},
 	{
 		when: 'after Glamsterdam',
 		hardfork: 'amsterdam',
 		commitGas: 'commitGasAfterGlamsterdam',
 		revealGas: 'revealGasAfterGlamsterdam',
+		creditsGasMultiplier: 'creditsGasMultiplierAfterGlamsterdam',
 	},
 ] as const;
 
@@ -319,7 +322,10 @@ const theDeclaredBudget = ({
 		// whose contracts cost 30% less and priced a credit 58% too high.
 		const sum =
 			BigInt(linkedData[rules.commitGas]) + BigInt(linkedData[rules.revealGas]);
-		assert.ok(sum > 0n, 'the deployment declares no gas budget at all');
+		assert.strictEqual(
+			config.chains[31337].properties[rules.creditsGasMultiplier],
+			sum,
+		);
 	});
 };
 
