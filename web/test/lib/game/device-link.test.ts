@@ -1,6 +1,12 @@
 import {describe, expect, it} from 'vitest';
 import {get, writable} from 'svelte/store';
-import {owesReveal, revealOwedIn, tableQuery} from '#lib/game/device-link.js';
+import type {Context} from '#lib/context/types.js';
+import {
+	owesReveal,
+	revealOwedIn,
+	tableQuery,
+	type WithTurn,
+} from '#lib/game/device-link.js';
 
 const TABLE = '0x00000000000000000000000000000000000000AA';
 
@@ -29,10 +35,10 @@ describe('changing player', () => {
 	});
 
 	it('reads the turn of an app built later, and of one that has none', () => {
-		let app: object = {};
+		let app: WithTurn = {};
 		const owed = revealOwedIn(() => app);
 		const submission = writable<{step: 'Idle' | 'Committed'}>({step: 'Idle'});
-		app = {submission};
+		app = {game: {submission}};
 		const seen: boolean[] = [];
 		const stop = owed.subscribe((now) => seen.push(now));
 		submission.set({step: 'Committed'});
@@ -40,5 +46,13 @@ describe('changing player', () => {
 		stop();
 		expect(seen).toEqual([false, true, false]);
 		expect(get(revealOwedIn(() => ({})))).toBe(false);
+	});
+
+	it('has the turn where this app’s context does', () => {
+		// by its type: a context that keeps it elsewhere does not compile here
+		const turnOf = (
+			context: Context,
+		): WithTurn & {game: {submission: unknown}} => context;
+		expect(turnOf).toBeTypeOf('function');
 	});
 });
