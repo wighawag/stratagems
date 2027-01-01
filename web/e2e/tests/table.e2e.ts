@@ -52,6 +52,9 @@ async function cycleOf(page: Page): Promise<{
 
 /** The chain's last block, as the page's own client reads it. */
 async function headOf(page: Page): Promise<number> {
+	await page.waitForFunction(
+		() => (globalThis as unknown as {context?: unknown}).context !== undefined,
+	);
 	return page.evaluate(async () => {
 		const context = (globalThis as unknown as {context: any}).context;
 		return Number(await context.publicClient.getBlockNumber());
