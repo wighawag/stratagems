@@ -161,6 +161,7 @@ export function openContext(): ContextOpeningStore<PageContext> {
 	return createContextOpening<PageContext>({
 		table,
 		implementation: () => lobby!.implementation(deployments.get()).address,
+		chain: () => deployments.get().chain,
 		reader: () =>
 			tableReaderFor({
 				nodeURL: resolveURLForThisPage(PUBLIC_NODE_URL),

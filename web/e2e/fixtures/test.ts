@@ -877,7 +877,8 @@ export async function connectWalletDevMode(
 			await dialog
 				.locator('.overflow-y-auto > button', {hasText: 'Burner Wallet'})
 				.first()
-				.click();
+				.click({timeout: DIALOG_CLICK_TIMEOUT})
+				.catch(() => {});
 		} else if (/accounts available, choose one/i.test(text)) {
 			await pickSignableAccount(dialog, accountIndex);
 		} else if (/confirm sign in/i.test(text)) {
@@ -932,7 +933,8 @@ export async function connectWalletDevMode(
 				.isVisible({timeout: 1000})
 				.catch(() => false);
 			if (entryVisible) {
-				await entry.click();
+				// bounded as above: the click before may have closed this already
+				await entry.click({timeout: DIALOG_CLICK_TIMEOUT}).catch(() => {});
 			} else {
 				// Unknown dialog (e.g. a transient step): wait for it to change.
 				await page.waitForTimeout(500);
@@ -1125,7 +1127,8 @@ export async function connectPaymentWallet(
 				await dialog
 					.locator('.overflow-y-auto > button', {hasText: 'Burner Wallet'})
 					.first()
-					.click();
+					.click({timeout: DIALOG_CLICK_TIMEOUT})
+					.catch(() => {});
 				acted = true;
 				break;
 			}
@@ -1140,7 +1143,9 @@ export async function connectPaymentWallet(
 				.getByRole('button', {name: /connect .*wallet/i})
 				.first();
 			if (await connectEntry.isVisible().catch(() => false)) {
-				await connectEntry.click();
+				await connectEntry
+					.click({timeout: DIALOG_CLICK_TIMEOUT})
+					.catch(() => {});
 				acted = true;
 				break;
 			}

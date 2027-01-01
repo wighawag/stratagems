@@ -6,6 +6,7 @@ import {
 	stake,
 	submissionStep,
 } from '../fixtures/game';
+import {lagTheNodeOf} from '../fixtures/lagging-node';
 
 /**
  * A TABLE, end to end, in two browsers: a game for a fixed set of players at
@@ -46,6 +47,17 @@ async function cycleOf(page: Page): Promise<{
 			phaseStart: Number(cycle.phaseStart),
 			phaseEnd: Number(cycle.phaseEnd),
 		};
+	});
+}
+
+/** The chain's last block, as the page's own client reads it. */
+async function headOf(page: Page): Promise<number> {
+	await page.waitForFunction(
+		() => (globalThis as unknown as {context?: unknown}).context !== undefined,
+	);
+	return page.evaluate(async () => {
+		const context = (globalThis as unknown as {context: any}).context;
+		return Number(await context.publicClient.getBlockNumber());
 	});
 }
 
@@ -214,6 +226,43 @@ describe('A table for a fixed set of players', () => {
 			await expect(page.getByTestId('table-start')).toBeVisible();
 		});
 	}
+
+	/**
+	 * CREATED, THEN ASKED OF A NODE THAT DOES NOT HAVE IT YET: the nodes that
+	 * answer the table's page first are at the block before the creation, so there
+	 * is nothing at its address, and then no code behind the roster's read either.
+	 * The page says it is still looking, and opens.
+	 */
+	test('opens though the nodes asked first are a block behind', async ({
+		connectedPage: page,
+	}) => {
+		test.setTimeout(180_000);
+		/** The head before the table was created; the page is at the table once set. */
+		let before: number | undefined;
+		let codes = 0;
+		let calls = 0;
+		const node = await lagTheNodeOf(page, {
+			lags: (method) => {
+				if (before === undefined) return false;
+				if (method === 'eth_getCode') return ++codes <= 2;
+				return method === 'eth_call' && codes > 0 && ++calls <= 2;
+			},
+			sees: () => before!,
+		});
+		await page.goto('/lobby/');
+		await expect(page.getByTestId('table-create')).toBeVisible();
+		before = await headOf(page);
+		await page.getByTestId('table-create').click();
+		// looked for from before the page is at the table: it shows a few seconds only
+		await expect(
+			page.getByTestId('table-gate').getByText(/Still looking/),
+		).toBeVisible({timeout: 60_000});
+		await expect(page.getByTestId('table-lobby')).toBeVisible({
+			timeout: 60_000,
+		});
+		expect(node.lagged()).toBe(4);
+		await expect(page.getByTestId('table-start')).toBeVisible();
+	});
 
 	/**
 	 * Opening the table leaves the page while the creation is still being written
