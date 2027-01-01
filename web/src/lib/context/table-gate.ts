@@ -17,6 +17,10 @@
  * same-host notation included), else the browser's injected wallet when it is
  * on the deployment's chain (an `eth_call` asks for no account), else nothing,
  * which it says.
+ *
+ * NOTHING AT THE ADDRESS IS LOOKED FOR AGAIN for a little over a block of the
+ * chain (`#lib/game/lobby/not-seen-yet.js`), and the page says so: whoever just
+ * created the table is sent here at once, and a node may not have it yet.
  */
 import {writable, type Readable} from 'svelte/store';
 import {createPublicClient, custom, http, type EIP1193Provider} from 'viem';
@@ -25,6 +29,8 @@ import {
 	type ResolvedTable,
 	type TableResolution,
 } from '#lib/game/lobby/table.js';
+import {onceTableSeen, tableNotSeenMs} from '#lib/game/lobby/not-seen-yet.js';
+import type {ChainWithBlockTime} from '#lib/core/connection/block-time.js';
 import {resolveAppRpcUrl} from '#lib/core/connection/rpc-config.js';
 
 /** What the gate reads a table with: the two calls `resolveTable` makes. */
@@ -32,7 +38,12 @@ export type TableReader = Parameters<typeof resolveTable>[0];
 
 export type ContextOpening<C> =
 	| {step: 'Ready'; context: C}
-	| {step: 'Opening'; address: `0x${string}`}
+	| {
+			step: 'Opening';
+			address: `0x${string}`;
+			/** Nothing was found there yet, and it is looked for again. */
+			lookingAgain?: true;
+	  }
 	| {step: 'NotATable'; address: `0x${string}`; reason: string}
 	| {step: 'Unreachable'; address: `0x${string}`; message: string};
 
@@ -55,6 +66,8 @@ export function createContextOpening<C>(params: {
 	/** The reader, or why there is none (a sentence for the player). */
 	reader: () => Promise<TableReader>;
 	compose: (table?: ResolvedTable) => C;
+	/** The chain the table is on, whose block time says how long it is looked for. */
+	chain?: () => ChainWithBlockTime;
 	/** For a test: what resolves the table. */
 	resolve?: typeof resolveTable;
 }): ContextOpeningStore<C> {
@@ -78,7 +91,11 @@ export function createContextOpening<C>(params: {
 		let resolution: TableResolution;
 		try {
 			const reader = await params.reader();
-			resolution = await resolve(reader, table!, params.implementation());
+			resolution = await onceTableSeen(
+				() => resolve(reader, table!, params.implementation()),
+				tableNotSeenMs(params.chain?.()),
+				() => state.set({step: 'Opening', address: table!, lookingAgain: true}),
+			);
 		} catch (error) {
 			opening = false;
 			state.set({
