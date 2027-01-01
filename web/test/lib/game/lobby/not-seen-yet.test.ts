@@ -7,6 +7,7 @@ import {
 	tableNotSeenMs,
 } from '#lib/game/lobby/not-seen-yet.js';
 import {
+	createTablesLobby,
 	createTableStore,
 	LOBBY_ABI,
 	resolveTable,
@@ -213,5 +214,36 @@ describe("the table's own store, read right after", () => {
 	it('says any other failure at once', async () => {
 		const store = await storeWhoseReads(new Error('fetch failed'));
 		expect(get(store)).toEqual({step: 'Failed', message: 'fetch failed'});
+	});
+});
+
+describe("the lobby's list", () => {
+	it('stays as it was while a node has no roster for a table another one lists', async () => {
+		let fail: unknown;
+		const lobby = createTablesLobby({
+			deps: {
+				publicClient: {
+					readContract: async ({functionName}: {functionName: string}) => {
+						if (fail) throw fail;
+						// how many tables there are, then which
+						return functionName === 'numGames' ? 0n : [];
+					},
+				},
+				deployments: {get: () => ({chain: FAST})},
+			} as never,
+			lobby: {factory: () => ({address: IMPLEMENTATION})} as never,
+			storage: {getItem: () => null, setItem() {}, removeItem() {}} as never,
+		});
+		fail = await readOfNothing();
+		await lobby.refresh();
+		expect(get(lobby.tables).step, 'nothing was ever listed').toBe('Failed');
+		fail = undefined;
+		await lobby.refresh();
+		fail = await readOfNothing();
+		await lobby.refresh();
+		expect(get(lobby.tables).step).toBe('Loaded');
+		fail = new Error('fetch failed');
+		await lobby.refresh();
+		expect(get(lobby.tables).step).toBe('Failed');
 	});
 });

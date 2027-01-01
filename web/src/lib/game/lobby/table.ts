@@ -841,6 +841,8 @@ export function createTablesLobby(params: {
 			const table = created.found(read);
 			if (table) await (listHasIt ?? opens)(table);
 		} catch (error) {
+			// a node behind has no table the one that listed them has: the next read
+			if (get(tables).step === 'Loaded' && isNothingThere(error)) return;
 			tables.set({step: 'Failed', message: messageOf(error)});
 		}
 	}

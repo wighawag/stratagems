@@ -36,9 +36,11 @@
 		<p class="max-w-md font-mono text-xs break-all text-muted-foreground">
 			{opening.address}
 		</p>
+		<!-- a page load: this page's context is decided once, as it loads -->
 		<a
 			class="rounded-md border px-4 py-2 text-sm hover:bg-muted"
 			href={lobbyHref}
+			data-sveltekit-reload
 		>
 			See the tables
 		</a>

@@ -253,10 +253,10 @@ describe('A table for a fixed set of players', () => {
 		await expect(page.getByTestId('table-create')).toBeVisible();
 		before = await headOf(page);
 		await page.getByTestId('table-create').click();
-		await page.waitForURL(/[?&]game=0x[0-9a-fA-F]{40}/, {timeout: 60_000});
+		// looked for from before the page is at the table: it shows a few seconds only
 		await expect(
 			page.getByTestId('table-gate').getByText(/Still looking/),
-		).toBeVisible();
+		).toBeVisible({timeout: 60_000});
 		await expect(page.getByTestId('table-lobby')).toBeVisible({
 			timeout: 60_000,
 		});

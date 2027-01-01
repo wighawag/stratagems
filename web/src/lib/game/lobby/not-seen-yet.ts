@@ -54,7 +54,8 @@ export async function onceTableSeen(
 		if (resolution.kind === 'table' || !resolution.nothingThere) {
 			return resolution;
 		}
-		if (performance.now() - start >= within) return resolution;
+		// a first look may itself have lasted that long, on a node slow to answer
+		if (!first && performance.now() - start >= within) return resolution;
 		if (first) onWaiting?.();
 		await new Promise((resolve) =>
 			setTimeout(resolve, TABLE_NOT_SEEN_PAUSE_MS),
