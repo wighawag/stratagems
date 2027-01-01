@@ -86,7 +86,11 @@ import {adoptStoredPlayer, resolveBurnerWallet} from './burner.js';
 import {autoAccountDeclaration} from './auto-account.js';
 import {pageAddress} from '#lib/core/connection/page-address.js';
 import {deviceLinkDeclaration} from './device-link.js';
-import {revealOwedIn, tableQuery} from '#lib/game/device-link.js';
+import {
+	revealOwedIn,
+	tableQuery,
+	type WithTurn,
+} from '#lib/game/device-link.js';
 import {privateLinks} from '#lib/private-links.js';
 import {
 	createDeviceLink,
@@ -1832,7 +1836,10 @@ export function createCoreContext<App extends AppContext>(params: {
 					// the app's, or a commit-reveal game's (#lib/game/device-link)
 					query: deviceLinkDeclared.query ?? tableQuery(params.table),
 					acting: derived(
-						[inFlight, deviceLinkDeclared.busy ?? revealOwedIn(() => app)],
+						[
+							inFlight,
+							deviceLinkDeclared.busy ?? revealOwedIn(() => app as WithTurn),
+						],
 						([$inFlight, $busy]) => $inFlight.dispatching > 0 || $busy,
 					),
 					// the app's way, or what its data has yet to share, where it syncs
