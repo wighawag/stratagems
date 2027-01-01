@@ -162,11 +162,15 @@ web/test/routes/demo
 # counts the greetings each account has sent, and its tests fold
 # GreetingsRegistry. The contract is omitted above, so none of them can build or
 # run here. The framework half (`#lib/indexer/`, `contracts/utils/`) is kept
-# and tested here, except the store's test, which folds GreetingsRegistry.
+# and tested here, except the store's tests, which fold GreetingsRegistry, and
+# the suite of the index on a node a block behind, which counts greetings (its
+# fixture `web/e2e/fixtures/lagging-node.ts` is kept: `table.e2e.ts` uses it).
 web/src/lib/onchain/indexer
 web/test/lib/onchain/indexer.test.ts
 web/test/lib/indexer/indexed.test.ts
+web/test/lib/indexer/stopped.test.ts
 web/e2e/tests/greeting-counts.e2e.ts
+web/e2e/tests/lagging-node.e2e.ts
 
 # The template's own reads and merge, tested against `GreetingsRegistry` and the
 # `Message` shape it returns. Both seams survive and are this game's now:

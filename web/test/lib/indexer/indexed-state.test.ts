@@ -10,6 +10,7 @@ import type {OnchainStateStatus} from '#lib/game/core/seams.js';
 import {createIndexedState} from '#lib/indexer/indexed-state.js';
 import type {StateFollowerSpec, StateRead} from '#lib/indexer/follower.js';
 import {CHAIN_REFUSES_AFTER_MS} from '#lib/indexer/indexed.js';
+import {RESTART_AFTER_MS} from '#lib/indexer/stopped.js';
 import {createHeads, type WakeSource} from '#lib/indexer/heads.js';
 import type {WakeMode} from '#lib/indexer/wake.js';
 
@@ -418,7 +419,7 @@ describe("a game's indexed state", () => {
 		});
 	});
 
-	it('says the worker refused the tab, and that the indexer stopped', async () => {
+	it('says the worker refused the tab', async () => {
 		const refusedGame = heldGame();
 		const refused = indexedState({spec: refusedGame.spec}).state;
 		const stopRefused = refused.subscribe(() => undefined);
@@ -430,18 +431,34 @@ describe("a game's indexed state", () => {
 			error: {message: 'the indexer refused this tab', cause: 'busy'},
 		});
 		stopRefused();
+	});
 
-		const stoppedGame = heldGame();
-		const stopped = indexedState({spec: stoppedGame.spec}).state;
-		const stopStopped = stopped.subscribe(() => undefined);
-		await settle();
-		fakes.progress[1].store.set({phase: 'catching-up', failure: 'gone'});
-		await settle();
-		expect(lastStatus(stopped)).toEqual({
-			loading: false,
-			error: {message: 'the indexer stopped', cause: 'gone'},
-		});
-		stopStopped();
+	it('starts an index that stopped again, and says so once that did not help', async () => {
+		vi.useFakeTimers();
+		try {
+			const game = heldGame();
+			const stopped = indexedState({spec: game.spec}).state;
+			const stop = stopped.subscribe(() => undefined);
+			const gone = {phase: 'catching-up', failure: 'gone'};
+			for (const [nth, wait] of RESTART_AFTER_MS.entries()) {
+				await vi.advanceTimersByTimeAsync(0);
+				expect(fakes.progress).toHaveLength(nth + 1);
+				fakes.progress[nth].store.set(gone);
+				await vi.advanceTimersByTimeAsync(wait - 1);
+				expect(lastStatus(stopped).error).toBeUndefined();
+				expect(fakes.progress).toHaveLength(nth + 1);
+				await vi.advanceTimersByTimeAsync(1);
+				expect(fakes.progress[nth].closed).toBe(1);
+			}
+			fakes.progress[RESTART_AFTER_MS.length].store.set(gone);
+			expect(lastStatus(stopped)).toEqual({
+				loading: false,
+				error: {message: 'the indexer stopped', cause: 'gone'},
+			});
+			stop();
+		} finally {
+			vi.useRealTimers();
+		}
 	});
 
 	it('says a read failed and keeps the last good state', async () => {
@@ -573,6 +590,11 @@ describe("a game's indexed state", () => {
 	});
 
 	it('says what the node refuses once the indexer gets no further, and no more once it does', async () => {
+		// in our words: the node's may hold its URL, so they are the cause
+		const REFUSED = {
+			message: 'the node refuses what the indexer asks',
+			cause: {message: expect.stringMatching(/personal token/)},
+		};
 		vi.useFakeTimers();
 		// a worker is started in a browser only
 		vi.stubGlobal('window', {});
@@ -603,7 +625,7 @@ describe("a game's indexed state", () => {
 			await vi.advanceTimersByTimeAsync(1);
 			expect(lastStatus(state)).toMatchObject({
 				loading: false,
-				error: {message: expect.stringMatching(/personal token/)},
+				error: REFUSED,
 			});
 
 			// what was indexed before is still shown, and the refusal still said
@@ -612,7 +634,7 @@ describe("a game's indexed state", () => {
 			expect(get(state)).toMatchObject({step: 'Loaded', cells: 4});
 			expect(lastStatus(state)).toMatchObject({
 				loading: false,
-				error: {message: expect.stringMatching(/personal token/)},
+				error: REFUSED,
 			});
 
 			fakes.progress[0].store.set({phase: 'catching-up', lastToBlock: 7});

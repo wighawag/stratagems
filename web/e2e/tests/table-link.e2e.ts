@@ -60,6 +60,10 @@ describe('an invite link that is not a table', () => {
 		await page.goto('/?game=0x000000000000000000000000000000000000dEaD');
 		await expectRefused(page, /There is no contract at this address/);
 		expect(complaints).toEqual([]);
+		// the way out leads out
+		await page.getByRole('link', {name: 'See the tables'}).click();
+		await expect(page.getByTestId('table-gate')).toHaveCount(0);
+		await expect(page).toHaveURL(/\/lobby\/$/);
 	});
 
 	test("is refused when its contract is not one of this game's tables", async ({
