@@ -21,6 +21,12 @@
 >
 	{#if opening.step === 'Opening'}
 		<p class="text-lg font-semibold">Opening the table</p>
+		{#if opening.lookingAgain}
+			<p class="max-w-md text-sm text-muted-foreground" role="status">
+				Nothing is there yet. Still looking: a table that was just created can
+				take a few seconds to show.
+			</p>
+		{/if}
 		<p class="max-w-md font-mono text-xs break-all text-muted-foreground">
 			{opening.address}
 		</p>
