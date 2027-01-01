@@ -2,6 +2,7 @@ import {chromeBar} from '#lib/core/ui/chrome.js';
 import type {SurfaceChrome} from '#lib/ui/chrome.js';
 import OfflineWorldNavbar from '#lib/ui/offline-world/OfflineWorldNavbar.svelte';
 import OfflineWorldBar from '#lib/ui/offline-world/OfflineWorldBar.svelte';
+import IndexStoppedBanner from '#lib/ui/index-stopped/IndexStoppedBanner.svelte';
 import * as offline from '#app-specific/offline';
 
 /**
@@ -68,8 +69,14 @@ export const OFFLINE_WORLD_CHROME: SurfaceChrome = {
 				'is why it takes space in the flow like every other bar instead of ' +
 				'floating over the board.',
 		),
+		chromeBar(
+			'index-stopped',
+			IndexStoppedBanner,
+			"The app's own bar, and true here: what stopped is an index this page " +
+				'reads, which is the world the player is looking at.',
+		),
 	],
-	// AND NONE OF THE APP'S FOUR, which is a decision rather than an omission.
+	// AND NONE OF THE APP'S OTHERS, which is a decision rather than an omission.
 	// `sending`, `nonce-cache` and `rpc-health` all report the APP's connection,
 	// its dispatch ledger and its RPC - none of which is the chain this page is
 	// playing against, so each would be a bar describing somebody else's world,
