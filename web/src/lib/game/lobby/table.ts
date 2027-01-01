@@ -61,6 +61,7 @@ import {
 	type CreationAsked,
 	type CreationStorage,
 } from './created-table';
+import {isNothingThere, tableNotSeenMs} from './not-seen-yet';
 import {tableAtRoster, type TableSeat} from './seats';
 
 /** The lobby's routes, as `ICommitRevealLobby` declares them. */
@@ -408,7 +409,16 @@ export type ResolvedTable = {
 
 export type TableResolution =
 	| {kind: 'table'; table: ResolvedTable}
-	| {kind: 'not-a-table'; address: `0x${string}`; reason: string};
+	| {
+			kind: 'not-a-table';
+			address: `0x${string}`;
+			reason: string;
+			/**
+			 * The node asked has nothing at the address, which one that is behind
+			 * says of a table just created too: see `./not-seen-yet.ts`.
+			 */
+			nothingThere?: true;
+	  };
 
 /**
  * THE RUNTIME CODE OF AN EIP-1167 CLONE of `implementation`: 45 bytes, the
@@ -460,7 +470,8 @@ type TableResolver = Pick<
  * runs this game's rules, so staking there is what the player meant; anything
  * else (another contract, an empty address, a clone of something else) is
  * refused before a single control exists. Throws when the chain could not be
- * read, which is not an answer about the address.
+ * read, which is not an answer about the address. Looks ONCE: whoever reads a
+ * public chain looks again while there is nothing (`./not-seen-yet.ts`).
  *
  * The code alone does not say the FACTORY made it (anyone may clone the
  * implementation and open its roster), and need not: what a stake trusts is
@@ -479,6 +490,7 @@ export async function resolveTable(
 			kind: 'not-a-table',
 			address,
 			reason: 'There is no contract at this address.',
+			nothingThere: true,
 		};
 	}
 	const clock = tableClockOfCode(code, implementation);
@@ -496,11 +508,23 @@ export async function resolveTable(
 			reason: 'This table runs on a clock this app does not follow.',
 		};
 	}
-	const [roster] = (await reader.readContract({
-		address,
-		abi: LOBBY_ABI,
-		functionName: 'getRoster',
-	})) as readonly [{seats: number; openedAtBlock: number}, readonly bigint[]];
+	let roster: {seats: number; openedAtBlock: number};
+	try {
+		[roster] = (await reader.readContract({
+			address,
+			abi: LOBBY_ABI,
+			functionName: 'getRoster',
+		})) as readonly [typeof roster, readonly bigint[]];
+	} catch (error) {
+		// Not the node that gave the code, and it has none.
+		if (!isNothingThere(error)) throw error;
+		return {
+			kind: 'not-a-table',
+			address,
+			reason: 'The contract at this address does not answer.',
+			nothingThere: true,
+		};
+	}
 	if (Number(roster.seats) === 0) {
 		return {
 			kind: 'not-a-table',
@@ -817,6 +841,8 @@ export function createTablesLobby(params: {
 			const table = created.found(read);
 			if (table) await (listHasIt ?? opens)(table);
 		} catch (error) {
+			// a node behind has no table the one that listed them has: the next read
+			if (get(tables).step === 'Loaded' && isNothingThere(error)) return;
 			tables.set({step: 'Failed', message: messageOf(error)});
 		}
 	}
@@ -1228,6 +1254,10 @@ export function createTableStore(params: {
 	const state = writable<TableState>({step: 'Loading'});
 	const action = writable<TableAction>({step: 'Idle'});
 	let roster: Roster | undefined;
+	const opened = performance.now();
+	/** Whether a node that has no table here is taken for one that is behind. */
+	const mayNotBeSeen = () =>
+		performance.now() - opened < tableNotSeenMs(deps.deployments.get().chain);
 
 	/** Whether this browser's key created the table. */
 	function keyIsCreator(creator: `0x${string}`): boolean {
@@ -1262,7 +1292,10 @@ export function createTableStore(params: {
 			roster = await readRoster(deps.publicClient, table);
 			publish();
 		} catch (error) {
-			if (!roster) state.set({step: 'Failed', message: messageOf(error)});
+			if (roster) return;
+			// still loading: the next poll may reach a node that has the table
+			if (isNothingThere(error) && mayNotBeSeen()) return;
+			state.set({step: 'Failed', message: messageOf(error)});
 		}
 	}
 
