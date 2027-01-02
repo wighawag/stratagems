@@ -581,7 +581,7 @@ export function createSubmission<
 		// what is stored may already be this cycle's committed turn.
 		if (!isReady()) return undefined;
 		// `Idle` is allowed only for a game that has asked for it: see
-		// `commitWhenIdle`. Everything below already copes with an empty action list
+		// `commitWhenIdle`. `commit` already copes with an empty action list
 		// (the commitment hashes it, the reveal discloses it, and a contract's action
 		// loop simply does nothing), so what is being decided here is only whether an
 		// empty turn is worth sending.
@@ -605,8 +605,12 @@ export function createSubmission<
 		return {actions, player, info};
 	}
 
-	/** The commit whose secret is being made, if any: whose, and for which cycle. */
-	let preparing: {generation: number; cycleNumber: number} | undefined;
+	/**
+	 * The commit whose secret is being made, if any: whose, for which cycle, and
+	 * whether the last ask was for an empty turn.
+	 */
+	let preparing:
+		{generation: number; cycleNumber: number; empty: boolean} | undefined;
 
 	/**
 	 * ONE COMMIT AT A TIME. The state says `Committing` only once the secret is
@@ -626,13 +630,15 @@ export function createSubmission<
 		const {player} = asked;
 		const cycleNumber = asked.info.currentCycleNumber;
 		const startedIn = generation;
+		const empty = asked.actions.length === 0;
 		if (
 			preparing?.generation === startedIn &&
 			preparing.cycleNumber === cycleNumber
 		) {
+			preparing.empty = empty;
 			return;
 		}
-		const mine = {generation: startedIn, cycleNumber};
+		const mine = {generation: startedIn, cycleNumber, empty};
 		preparing = mine;
 		let secret: `0x${string}`;
 		try {
@@ -648,8 +654,8 @@ export function createSubmission<
 		const turn = turnToCommit();
 		if (!turn || turn.info.currentCycleNumber !== cycleNumber) return;
 		const {actions, info} = turn;
-		// A plan withdrawn meanwhile is not an empty turn the player asked for.
-		if (asked.actions.length > 0 && actions.length === 0) return;
+		// A plan withdrawn meanwhile is not an empty turn anybody asked for.
+		if (actions.length === 0 && !mine.empty) return;
 		const {hash} = adapter.buildCommitment({actions, secret});
 
 		// Persisted BEFORE the call, so a reload during the wallet prompt cannot

@@ -1072,6 +1072,27 @@ describe('one commit at a time', () => {
 		stop();
 	});
 
+	it('sends ONE commitment while the first is still on its way', async () => {
+		let land = () => {};
+		const {submission, calls, asked, setTime, stop} = withHeldSecrets({
+			commit: () =>
+				new Promise((resolve) => (land = () => resolve({hash: '0xcommit'}))),
+		});
+		submission.plan([{cellID: 1n}]);
+		const first = submission.commit();
+		asked[0].give();
+		await vi.waitFor(() => expect(calls.commit).toHaveLength(1));
+		expect(submission.value.step).toBe('Committing');
+		for (const time of [37, 37.2, 37.4]) setTime(time);
+		await submission.commit();
+		land();
+		await first;
+		expect(asked).toHaveLength(1);
+		expect(calls.commit).toHaveLength(1);
+		expect(submission.value.step).toBe('Committed');
+		stop();
+	});
+
 	it('commits again after a commit that failed', async () => {
 		let fails = true;
 		const {submission, calls, asked, stop} = withHeldSecrets({
@@ -1219,6 +1240,22 @@ describe('one commit at a time', () => {
 			expect(submission.value).toEqual(shown);
 			stop();
 		}
+	});
+
+	it('sends the empty turn asked for after a plan was withdrawn', async () => {
+		const {submission, calls, asked, stop} = withHeldSecrets({
+			commitWhenIdle: () => true,
+		});
+		submission.plan([{cellID: 1n}]);
+		const first = submission.commit();
+		submission.plan([]);
+		await submission.commit();
+		asked[0].give();
+		await first;
+		expect(asked).toHaveLength(1);
+		expect(calls.commit).toHaveLength(1);
+		expect(calls.commit[0]).toMatchObject({actions: []});
+		stop();
 	});
 
 	it('does not hold up the next cycle with a secret that came too late', async () => {
