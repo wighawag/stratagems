@@ -998,6 +998,266 @@ describe('a game where silence costs the player their stake', () => {
 	});
 });
 
+describe('one commit at a time', () => {
+	const other = '0x2222222222222222222222222222222222222222' as const;
+	const tick = () => new Promise((resolve) => setTimeout(resolve, 0));
+	const SECRET = `0x${'ab'.repeat(32)}` as const;
+
+	/** A game whose secret the test hands over when it wants to. */
+	function withHeldSecrets(
+		overrides?: Parameters<typeof fakeAdapter>[0] & {
+			commitWhenIdle?: () => boolean;
+		},
+	) {
+		const {cycleInfo, setTime} = fakeCycles(0);
+		const {adapter, calls} = fakeAdapter(overrides);
+		const who = writable<`0x${string}` | undefined>(player);
+		const asked: {
+			cycleNumber: number;
+			identity: `0x${string}`;
+			give: () => void;
+			refuse: (error: unknown) => void;
+		}[] = [];
+		const submission = createSubmission({
+			cycleInfo,
+			adapter,
+			storage: fakeStorage<Action>(),
+			identity: who,
+			commitWhenIdle: overrides?.commitWhenIdle,
+			makeSecret: (params) =>
+				new Promise<`0x${string}`>((resolve, reject) =>
+					asked.push({
+						...params,
+						give: () => resolve(SECRET),
+						refuse: reject,
+					}),
+				),
+		});
+		const stop = submission.start();
+		return {submission, calls, asked, who, setTime, stop};
+	}
+
+	it('sends ONE commitment while the clock moves through the lock', async () => {
+		// The cycle store changes several times a second, and the secret is awaited
+		// even when it is there at once: each change used to send a commitment.
+		const {cycleInfo, setTime} = fakeCycles(0);
+		const {adapter, calls} = fakeAdapter();
+		const submission = createSubmission({
+			cycleInfo,
+			adapter,
+			storage: fakeStorage<Action>(),
+			identity,
+			commitWhenIdle: () => true,
+			makeSecret: async () => SECRET,
+		});
+		const stop = submission.start();
+		for (const time of [37, 37.2, 37.4, 37.6]) setTime(time);
+		await vi.waitFor(() => expect(submission.value.step).toBe('Committed'));
+		await tick();
+		expect(calls.commit).toHaveLength(1);
+		stop();
+	});
+
+	it('sends ONE commitment for two presses in a row', async () => {
+		const {submission, calls, asked, stop} = withHeldSecrets();
+		submission.plan([{cellID: 1n}]);
+		const first = submission.commit();
+		// says nothing: the turn is on its way
+		await submission.commit();
+		expect(asked).toHaveLength(1);
+		asked[0].give();
+		await first;
+		expect(calls.commit).toHaveLength(1);
+		expect(submission.value.step).toBe('Committed');
+		stop();
+	});
+
+	it('commits again after a commit that failed', async () => {
+		let fails = true;
+		const {submission, calls, asked, stop} = withHeldSecrets({
+			commit: async () => {
+				if (fails) throw new Error('no gas');
+				return {hash: '0xcommit'};
+			},
+		});
+		submission.plan([{cellID: 1n}]);
+		const first = submission.commit();
+		asked[0].give();
+		await first;
+		expect(submission.value.step).toBe('Error');
+
+		fails = false;
+		const second = submission.commit();
+		asked[1].give();
+		await second;
+		expect(calls.commit).toHaveLength(2);
+		expect(submission.value.step).toBe('Committed');
+		stop();
+	});
+
+	it('may be asked again by whoever is told that it failed', async () => {
+		let fails = true;
+		const {submission, calls, asked, stop} = withHeldSecrets({
+			commit: async () => {
+				if (fails) throw new Error('no gas');
+				return {hash: '0xcommit'};
+			},
+		});
+		const unsubscribe = submission.subscribe(({step}) => {
+			if (step !== 'Error') return;
+			fails = false;
+			void submission.commit();
+		});
+		submission.plan([{cellID: 1n}]);
+		const first = submission.commit();
+		asked[0].give();
+		await first;
+		expect(asked).toHaveLength(2);
+		asked[1].give();
+		await vi.waitFor(() => expect(submission.value.step).toBe('Committed'));
+		expect(calls.commit).toHaveLength(2);
+		unsubscribe();
+		stop();
+	});
+
+	it('sends nothing once the commit phase has closed, and keeps the plan', async () => {
+		const {submission, calls, asked, setTime, stop} = withHeldSecrets();
+		submission.plan([{cellID: 1n}]);
+		const first = submission.commit();
+		setTime(41);
+		asked[0].give();
+		await first;
+		expect(calls.commit).toHaveLength(0);
+		expect(submission.value.step).toBe('Planning');
+		stop();
+	});
+
+	it('commits again after a secret that could not be made', async () => {
+		const {submission, calls, asked, stop} = withHeldSecrets();
+		submission.plan([{cellID: 1n}]);
+		const first = submission.commit();
+		asked[0].refuse(new Error('the signer said no'));
+		await expect(first).rejects.toThrow('the signer said no');
+
+		const second = submission.commit();
+		asked[1].give();
+		await second;
+		expect(calls.commit).toHaveLength(1);
+		expect(submission.value.step).toBe('Committed');
+		stop();
+	});
+
+	it("is not held up by another account's commit, whose end frees nothing", async () => {
+		const {submission, calls, asked, who, stop} = withHeldSecrets();
+		submission.plan([{cellID: 1n}]);
+		const theirs = submission.commit();
+
+		who.set(other);
+		submission.plan([{cellID: 2n}]);
+		const ours = submission.commit();
+		expect(asked.map(({identity}) => identity)).toEqual([player, other]);
+
+		// the first account's secret arrives late: it is not sent, and the second
+		// account's commit is still the one under way
+		asked[0].give();
+		await theirs;
+		expect(calls.commit).toHaveLength(0);
+		await submission.commit();
+		expect(asked).toHaveLength(2);
+
+		asked[1].give();
+		await ours;
+		expect(calls.commit).toHaveLength(1);
+		expect(calls.commit[0]).toMatchObject({
+			identity: other,
+			actions: [{cellID: 2n}],
+		});
+		stop();
+	});
+
+	it('commits what is planned once the secret is there, not what was planned before', async () => {
+		// The second press says nothing, so the first has to carry what it meant.
+		const {submission, calls, asked, stop} = withHeldSecrets();
+		submission.plan([{cellID: 1n}]);
+		const first = submission.commit();
+		submission.plan([{cellID: 1n}, {cellID: 2n}]);
+		await submission.commit();
+		asked[0].give();
+		await first;
+		expect(calls.commit).toHaveLength(1);
+		expect(calls.commit[0]).toMatchObject({
+			actions: [{cellID: 1n}, {cellID: 2n}],
+		});
+		expect(submission.value).toMatchObject({
+			step: 'Committed',
+			actions: [{cellID: 1n}, {cellID: 2n}],
+		});
+		stop();
+	});
+
+	it('sends nothing for a turn withdrawn, or already committed elsewhere, meanwhile', async () => {
+		for (const meanwhile of ['withdrawn', 'committed elsewhere']) {
+			// in a game that sends empty turns too: a withdrawn plan is not one
+			const {submission, calls, asked, stop} = withHeldSecrets({
+				commitWhenIdle: () => true,
+			});
+			submission.plan([{cellID: 1n}]);
+			const first = submission.commit();
+			if (meanwhile === 'withdrawn') submission.plan([]);
+			else {
+				submission.adopt({
+					cycleNumber: asked[0].cycleNumber,
+					actions: [{cellID: 3n}],
+					secret: SECRET,
+					committed: true,
+				});
+			}
+			const shown = submission.value;
+			asked[0].give();
+			await first;
+			expect(calls.commit).toHaveLength(0);
+			expect(submission.value).toEqual(shown);
+			stop();
+		}
+	});
+
+	it('does not hold up the next cycle with a secret that came too late', async () => {
+		const {submission, calls, asked, setTime, stop} = withHeldSecrets();
+		submission.plan([{cellID: 1n}]);
+		const late = submission.commit();
+
+		setTime(44);
+		submission.plan([{cellID: 2n}]);
+		const next = submission.commit();
+		expect(asked).toHaveLength(2);
+		expect(asked[1].cycleNumber).toBe(asked[0].cycleNumber + 1);
+
+		// a secret of the cycle before opens nothing in this one
+		asked[0].give();
+		await late;
+		expect(calls.commit).toHaveLength(0);
+		asked[1].give();
+		await next;
+		expect(calls.commit).toHaveLength(1);
+		expect(calls.commit[0]).toMatchObject({actions: [{cellID: 2n}]});
+		stop();
+	});
+
+	it('reveals once, whoever asks', async () => {
+		const {submission, calls, asked, setTime, stop} = withHeldSecrets();
+		submission.plan([{cellID: 1n}]);
+		const committing = submission.commit();
+		asked[0].give();
+		await committing;
+		setTime(41);
+		setTime(41.2);
+		await Promise.all([submission.reveal(), submission.reveal()]);
+		await vi.waitFor(() => expect(submission.value.step).toBe('Revealed'));
+		expect(calls.reveal).toHaveLength(1);
+		stop();
+	});
+});
+
 /**
  * Taking up a submission this browser did not create.
  *
