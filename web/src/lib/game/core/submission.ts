@@ -572,10 +572,14 @@ export function createSubmission<
 		set({step: 'Planning', cycleNumber, actions});
 	}
 
-	async function commit() {
+	/**
+	 * What a commit would send now, or nothing when there is nothing to send:
+	 * asked before the secret is made and again once it is there.
+	 */
+	function turnToCommit() {
 		// Not before the storage is ready: the secret has to be stored first, and
 		// what is stored may already be this cycle's committed turn.
-		if (!isReady()) return;
+		if (!isReady()) return undefined;
 		// `Idle` is allowed only for a game that has asked for it: see
 		// `commitWhenIdle`. Everything below already copes with an empty action list
 		// (the commitment hashes it, the reveal discloses it, and a contract's action
@@ -584,24 +588,68 @@ export function createSubmission<
 		const idleButOwed =
 			nothingPendingFor(cycleInfo.now().currentCycleNumber) && commitWhenIdle();
 		if ($state.step !== 'Planning' && $state.step !== 'Error' && !idleButOwed) {
-			return;
+			return undefined;
 		}
 		const actions = currentActions();
-		if (actions.length === 0 && !idleButOwed) return;
+		if (actions.length === 0 && !idleButOwed) return undefined;
 
 		const player = currentIdentity();
-		if (!hasIdentity(player)) return;
+		if (!hasIdentity(player)) return undefined;
 
 		const info = cycleInfo.now();
 		if (!info.isCommitPhase) {
 			// The commit phase closed while the player was deciding. Their moves
 			// are kept, but this cycle is gone.
+			return undefined;
+		}
+		return {actions, player, info};
+	}
+
+	/** The commit whose secret is being made, if any: whose, and for which cycle. */
+	let preparing: {generation: number; cycleNumber: number} | undefined;
+
+	/**
+	 * ONE COMMIT AT A TIME. The state says `Committing` only once the secret is
+	 * there, and making it is awaited, while the automatic commit asks at every
+	 * change of the cycle's store: each ask used to send a transaction of its own
+	 * (four to six for one turn, measured by conquest on playnet), and so did End
+	 * turn pressed twice. An ask while the secret is being made says nothing, and
+	 * from `Committing` on the state refuses it.
+	 *
+	 * Only a secret for THIS context and THIS cycle holds another ask up: one left
+	 * behind by an account switch or a cycle that turned sends nothing any more,
+	 * and when it ends it frees only itself.
+	 */
+	async function commit() {
+		const asked = turnToCommit();
+		if (!asked) return;
+		const {player} = asked;
+		const cycleNumber = asked.info.currentCycleNumber;
+		const startedIn = generation;
+		if (
+			preparing?.generation === startedIn &&
+			preparing.cycleNumber === cycleNumber
+		) {
 			return;
 		}
-		const cycleNumber = info.currentCycleNumber;
-		const startedIn = generation;
-		const secret = await makeSecret({cycleNumber, identity: player});
+		const mine = {generation: startedIn, cycleNumber};
+		preparing = mine;
+		let secret: `0x${string}`;
+		try {
+			secret = await makeSecret({cycleNumber, identity: player});
+		} finally {
+			if (preparing === mine) preparing = undefined;
+		}
+		// NOTHING BELOW IS AWAITED BEFORE `Committing` IS SET: that is what keeps a
+		// second ask out from here.
 		if (generation !== startedIn) return;
+		// ASKED AGAIN, since the plan may have changed, been withdrawn, or been
+		// replaced by a turn committed elsewhere, and the secret is this cycle's.
+		const turn = turnToCommit();
+		if (!turn || turn.info.currentCycleNumber !== cycleNumber) return;
+		const {actions, info} = turn;
+		// A plan withdrawn meanwhile is not an empty turn the player asked for.
+		if (asked.actions.length > 0 && actions.length === 0) return;
 		const {hash} = adapter.buildCommitment({actions, secret});
 
 		// Persisted BEFORE the call, so a reload during the wallet prompt cannot
